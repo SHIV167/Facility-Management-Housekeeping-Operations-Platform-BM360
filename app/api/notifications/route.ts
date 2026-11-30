@@ -1,26 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { query } from '@/lib/db'
 
-const DDL = `CREATE TABLE IF NOT EXISTS notifications (
-  id SERIAL PRIMARY KEY,
-  title TEXT NOT NULL,
-  message TEXT DEFAULT '',
-  type TEXT DEFAULT 'info',
-  agency_id INT,
-  complaint_id INT,
-  link TEXT DEFAULT '',
-  zone TEXT DEFAULT '',
-  read BOOLEAN DEFAULT FALSE,
-  created_at TIMESTAMPTZ DEFAULT now()
-)`
-
-async function ensure() {
-  await query(DDL).catch(() => {})
-  await query(`ALTER TABLE notifications ADD COLUMN IF NOT EXISTS zone TEXT DEFAULT ''`).catch(() => {})
-}
-
 export async function GET(req: NextRequest) {
-  await ensure()
   const agencyId = new URL(req.url).searchParams.get('agency_id')
   const unreadOnly = new URL(req.url).searchParams.get('unread') === '1'
   const params: any[] = []
@@ -44,7 +25,6 @@ async function queryOneCount(agencyId: number | null) {
 }
 
 export async function POST(req: NextRequest) {
-  await ensure()
   const b = await req.json()
   const rows = await query(
     `INSERT INTO notifications (title, message, type, agency_id, complaint_id, link) VALUES ($1,$2,$3,$4,$5,$6) RETURNING *`,
@@ -54,7 +34,6 @@ export async function POST(req: NextRequest) {
 }
 
 export async function PATCH(req: NextRequest) {
-  await ensure()
   const b = await req.json()
   if (b.all) {
     const agencyId = b.agencyId ?? b.agency_id ?? null

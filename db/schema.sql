@@ -139,6 +139,29 @@ CREATE TABLE IF NOT EXISTS activity_log (
 );
 CREATE INDEX IF NOT EXISTS idx_activity_created ON activity_log(created_at DESC);
 
+CREATE TABLE IF NOT EXISTS notifications (
+  id SERIAL PRIMARY KEY,
+  title TEXT NOT NULL,
+  message TEXT DEFAULT '',
+  type TEXT DEFAULT 'info',
+  agency_id INT,
+  complaint_id INT,
+  link TEXT DEFAULT '',
+  zone TEXT DEFAULT '',
+  read BOOLEAN DEFAULT FALSE,
+  created_at TIMESTAMPTZ DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_notifications_agency ON notifications(agency_id);
+CREATE INDEX IF NOT EXISTS idx_notifications_complaint ON notifications(complaint_id);
+CREATE INDEX IF NOT EXISTS idx_notifications_read ON notifications(read);
+
+CREATE TABLE IF NOT EXISTS media_files (
+  name TEXT PRIMARY KEY,
+  data TEXT NOT NULL,
+  mime TEXT DEFAULT 'image/jpeg',
+  created_at TIMESTAMPTZ DEFAULT now()
+);
+
 -- ============ SEED DATA ============
 INSERT INTO agencies (name, contact_person, phone, email, address, services, zones, status, employee_count, joined_date) VALUES
 ('Soni Facility Management', 'Ajender Dhaka', '8585981877', 'ops@sonifacility.in', 'Bharat Mandapam Campus, New Delhi', '{Housekeeping,Electrical,Plumbing,HVAC}', '{Admin Building,Hall 1,Hall 2-4,Hall 5,Hall 6,Hall 2-5 First Floors}', 'Active', 80, '01 Jan 2025'),
