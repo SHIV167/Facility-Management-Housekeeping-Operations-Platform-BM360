@@ -2,7 +2,10 @@ import crypto from 'crypto'
 import { cookies } from 'next/headers'
 import { queryOne } from '@/lib/db'
 
-const SECRET = process.env.SESSION_SECRET || 'bm360-dev-secret-change-me'
+const SECRET = process.env.SESSION_SECRET
+if (!SECRET) {
+  throw new Error('SESSION_SECRET environment variable is required')
+}
 const COOKIE = 'bm360_session'
 const TTL_MS = 1000 * 60 * 60 * 8 // 8 hours
 
