@@ -11,7 +11,7 @@ import { useAuth } from '../lib/auth'
 import { Ionicons } from '@expo/vector-icons'
 import * as ImagePicker from 'expo-image-picker'
 
-type Tab = 'overview' | 'complaints' | 'staff' | 'attendance' | 'notifications'
+type Tab = 'complaints' | 'profile'
 const TABS = [
   { key: 'complaints', label: 'Complaints', icon: 'chatbox-ellipses-outline' as const },
   { key: 'profile', label: 'Profile', icon: 'person-outline' as const },
@@ -81,6 +81,7 @@ export default function AgencyDashboard() {
         setMe({
           name: st.name, role: roleLabel, agency: st.agency_name || '', agencyId: st.agency_id ?? null, zones: zList,
         })
+        if (zList.length) setCurrentZone(zList[0])
       }
     } catch {} finally { setLoading(false); setRefreshing(false) }
   }, [session])
@@ -99,7 +100,7 @@ export default function AgencyDashboard() {
   const filteredComplaints = myComplaints.filter((c) => {
     const q = search.toLowerCase()
     const matchQ = !q || (c.title || '').toLowerCase().includes(q) || (c.description || '').toLowerCase().includes(q) || (c.zone || '').toLowerCase().includes(q)
-    const matchS = statusFilter === 'All' || (statusFilter === 'PENDING' ? c.status !== 'COMPLETED' && c.status !== 'RESOLVED' : c.status === statusFilter)
+    const matchS = statusFilter === 'All' || (statusFilter === 'Pending' ? c.status !== 'COMPLETED' && c.status !== 'RESOLVED' : c.status === statusFilter)
     return matchQ && matchS
   })
 
@@ -161,85 +162,98 @@ export default function AgencyDashboard() {
         style={{ flex: 1 }} contentContainerStyle={{ padding: spacing.lg, paddingBottom: 30 }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load() }} tintColor={colors.primary} />}
       >
-        {tab === 'overview' && (
-          <>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' }}>
-              <View style={{ width: '48%' }}><StatCard label="Total Complaints" value={myComplaints.length} icon="chatbox-ellipses" color={colors.primary} /></View>
-              <View style={{ width: '48%' }}><StatCard label="Pending" value={pending.length} icon="time" color={colors.warning} /></View>
-              <View style={{ width: '48%' }}><StatCard label="Completed" value={completed.length} icon="checkmark-done" color={colors.success} /></View>
-              <View style={{ width: '48%' }}><StatCard label="Team Members" value={myStaff.length} icon="people" color={colors.info} /></View>
-            </View>
-            <Text style={styles.sectionTitle}>Recent Complaints</Text>
-            {myComplaints.slice(0, 5).map((c) => <ComplaintRow key={c.id} c={c} onPress={() => setDetail(c)} />)}
-            {!myComplaints.length && <EmptyState title="No complaints yet" subtitle="New assignments will appear here" />}
-          </>
-        )}
+        {/* User card */}
+        <Card style={{ marginBottom: spacing.md }}>
+          <Text style={styles.greeting}>Good Afternoon</Text>
+          <Text style={styles.userName}>{me.name}</Text>
+          <Text style={styles.userRole}>{me.role}</Text>
+        </Card>
+
+        {/* Zone selector */}
+        <Card style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: spacing.md }}>
+          <View>
+            <Text style={styles.label}>Operational Zone</Text>
+            <Text style={styles.zoneText}>{currentZone}</Text>
+            <Text style={styles.zoneStatus}>Active</Text>
+          </View>
+          <Button title="Change Zone" variant="outline" onPress={() => setZonePicker(true)} style={{ height: 36 }} />
+        </Card>
 
         {tab === 'complaints' && (
           <>
-            <View style={styles.searchRow}>
-              <View style={[styles.inputWrap, { flex: 1 }]}>
-                <Ionicons name="search" size={16} color={colors.textMuted} />
-                <TextInput value={search} onChangeText={setSearch} placeholder="Search complaints..." placeholderTextColor={colors.textMuted} style={styles.searchInput} />
-              </View>
-              <Button title="New" icon="add" onPress={() => setShowForm(true)} style={{ width: 76, height: 42 }} />
+            {/* Complaint Management section */}
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: spacing.md }}>
+              <Text style={styles.sectionTitle}>Complaint Management</Text>
+              <View style={styles.badge}><Text style={styles.badgeText}>{pending.length}</Text></View>
             </View>
+
+            {/* Complaint Overview */}
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: spacing.md }}>
+              <Text style={styles.sectionTitle}>Complaint Overview</Text>
+              <Button title="+ New Complaint" icon="add" onPress={() => setShowForm(true)} style={{ height: 36 }} />
+            </View>
+
+            {/* Date filters */}
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: spacing.md }}>
-              {['All', 'PENDING', 'IN_PROGRESS', 'COMPLETED'].map((f) => (
-                <TouchableOpacity key={f} onPress={() => setStatusFilter(f)} style={[styles.filterChip, statusFilter === f && styles.filterChipActive]}>
-                  <Text style={[styles.filterText, statusFilter === f && { color: '#fff' }]}>{f === 'PENDING' ? 'Pending' : f === 'IN_PROGRESS' ? 'In Progress' : f}</Text>
+              {['Last 7 Days', 'Today', '30 Days', 'Calendar', 'All'].map((f) => (
+                <TouchableOpacity key={f} onPress={() => setDateFilter(f)} style={[styles.filterChip, dateFilter === f && styles.filterChipActive]}>
+                  <Text style={[styles.filterText, dateFilter === f && { color: '#fff' }]}>{f}</Text>
                 </TouchableOpacity>
               ))}
             </ScrollView>
+
+            {/* Summary cards */}
+            <View style={{ flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.md }}>
+              <Card style={{ flex: 1, padding: spacing.md }}>
+                <Text style={styles.summaryLabel}>All</Text>
+                <Text style={styles.summaryValue}>{myComplaints.length}</Text>
+                <Text style={styles.summarySub}>Total Complaints</Text>
+              </Card>
+              <Card style={{ flex: 1, padding: spacing.md }}>
+                <Text style={styles.summaryLabel}>Needs Action</Text>
+                <Text style={styles.summaryValue}>{pending.length}</Text>
+                <Text style={styles.summarySub}>Pending Complaints</Text>
+              </Card>
+              <Card style={{ flex: 1, padding: spacing.md }}>
+                <Text style={styles.summaryLabel}>Resolved</Text>
+                <Text style={styles.summaryValue}>{completed.length}</Text>
+                <Text style={styles.summarySub}>Completed Complaints</Text>
+              </Card>
+            </View>
+
+            {/* All Complaints */}
+            <Text style={styles.sectionTitle}>All Complaints</Text>
+            <Text style={styles.zoneText}>{currentZone} • Showing {filteredComplaints.length} of {myComplaints.length} complaints</Text>
+
+            <View style={styles.searchRow}>
+              <View style={[styles.inputWrap, { flex: 1 }]}>
+                <Ionicons name="search" size={16} color={colors.textMuted} />
+                <TextInput value={search} onChangeText={setSearch} placeholder="Search complaints by ID, title, location, officer..." placeholderTextColor={colors.textMuted} style={styles.searchInput} />
+              </View>
+            </View>
+
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: spacing.md }}>
+              {['All', 'Pending', 'Completed'].map((f) => (
+                <TouchableOpacity key={f} onPress={() => setStatusFilter(f)} style={[styles.filterChip, statusFilter === f && styles.filterChipActive]}>
+                  <Text style={[styles.filterText, statusFilter === f && { color: '#fff' }]}>{f}</Text>
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+
             {filteredComplaints.map((c) => <ComplaintRow key={c.id} c={c} onPress={() => setDetail(c)} sla={slaInfo(c)} />)}
             {!filteredComplaints.length && <EmptyState icon="chatbox-ellipses-outline" title="No complaints found" />}
           </>
         )}
 
-        {tab === 'staff' && (
-          <>
-            {canManage && (
-              <Text style={styles.hint}>Staff management is done via the web portal — this list is read-only on mobile.</Text>
-            )}
-            {myStaff.map((s) => (
-              <Card key={s.id} style={{ flexDirection: 'row', alignItems: 'center' }}>
-                <View style={styles.avatar}><Text style={styles.avatarText}>{(s.name || '?')[0]}</Text></View>
-                <View style={{ flex: 1, marginLeft: spacing.md }}>
-                  <Text style={styles.itemTitle}>{s.name}</Text>
-                  <Text style={styles.itemSub}>{s.designation || s.role} • {s.phone || '—'}</Text>
-                  <Text style={styles.itemSub}>{(Array.isArray(s.zones) ? s.zones : []).slice(0, 3).join(', ') || 'All zones'}</Text>
-                </View>
-                <Badge text={s.status === 'Active' ? 'Active' : 'Pending'} />
-              </Card>
-            ))}
-            {!myStaff.length && <EmptyState icon="people-outline" title="No staff found" subtitle="Staff are managed from the web portal" />}
-          </>
-        )}
-
-        {tab === 'attendance' && (
-          <AttendanceTab staff={myStaff} me={me} zones={zones} onDone={() => { showToast('Attendance marked'); load() }} showToast={showToast} />
-        )}
-
-        {tab === 'notifications' && (
-          <>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: spacing.md }}>
-              <Text style={styles.sectionTitle}>Notifications</Text>
-              <Button title="Mark all read" variant="ghost" onPress={markAllRead} />
-            </View>
-            {myNotifications.map((n) => (
-              <TouchableOpacity key={n.id} onPress={() => markNotificationRead(n.id)}>
-                <Card style={{ borderLeftWidth: 3, borderLeftColor: n.read ? colors.border : colors.primary }}>
-                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                    <Text style={[styles.itemTitle, { flex: 1 }]}>{n.title}</Text>
-                    {!n.read && <View style={styles.unreadDot} />}
-                  </View>
-                  <Text style={styles.itemSub}>{n.message}</Text>
-                  <Text style={styles.itemDate}>{n.created_at ? new Date(n.created_at).toLocaleString() : ''}</Text>
-                </Card>
-              </TouchableOpacity>
-            ))}
-            {!myNotifications.length && <EmptyState icon="notifications-outline" title="No notifications" />}
-          </>
+        {tab === 'profile' && (
+          <Card>
+            <Text style={styles.sectionTitle}>Profile</Text>
+            <DetailRow label="Name" value={me.name} />
+            <DetailRow label="Role" value={me.role} />
+            <DetailRow label="Agency" value={me.agency} />
+            <DetailRow label="Assigned Zones" value={myZones.join(', ') || 'All Zones'} />
+            <Button title="Logout" icon="log-out-outline" variant="danger" onPress={() => { /* handle logout via auth */ }} style={{ marginTop: spacing.md }} />
+          </Card>
         )}
       </ScrollView>
 
@@ -255,6 +269,17 @@ export default function AgencyDashboard() {
         onCreated={() => { setShowForm(false); showToast('Complaint registered'); load() }}
         showToast={showToast}
       />
+      {/* Zone picker */}
+      <AppModal visible={zonePicker} onClose={() => setZonePicker(false)} title="Select Zone">
+        <ScrollView style={{ maxHeight: 400 }}>
+          {myZones.map((z) => (
+            <TouchableOpacity key={z} onPress={() => { setCurrentZone(z); setZonePicker(false) }} style={styles.zoneRow}>
+              <Text style={styles.itemTitle}>{z}</Text>
+              {currentZone === z && <Ionicons name="checkmark-circle" size={18} color={colors.primary} />}
+            </TouchableOpacity>
+          ))}
+        </ScrollView>
+      </AppModal>
     </DashboardShell>
   )
 }
@@ -590,6 +615,9 @@ function AttendanceTab({ staff, me, zones, onDone, showToast }: any) {
 }
 
 const styles = StyleSheet.create({
+  greeting: { fontSize: 18, fontWeight: '600', color: colors.text },
+  userName: { fontSize: 24, fontWeight: '800', color: colors.tealDark, marginTop: 4 },
+  userRole: { fontSize: 14, color: colors.textSecondary, marginTop: 2 },
   sectionTitle: { fontSize: 15, fontWeight: '800', color: colors.text, marginBottom: spacing.md, marginTop: spacing.sm },
   searchRow: { flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.md, alignItems: 'center' },
   inputWrap: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#fff', borderWidth: 1, borderColor: colors.border, borderRadius: 10, paddingHorizontal: spacing.md, height: 42 },
@@ -607,6 +635,13 @@ const styles = StyleSheet.create({
   detailLabel: { fontSize: 11.5, fontWeight: '700', color: colors.textMuted, textTransform: 'uppercase', marginBottom: 2 },
   detailValue: { fontSize: 14, color: colors.text, marginBottom: 4 },
   label: { fontSize: 12.5, fontWeight: '600', color: '#374151', marginBottom: 6 },
+  zoneText: { fontSize: 16, fontWeight: '700', color: colors.text },
+  zoneStatus: { fontSize: 12, color: colors.success, marginTop: 2 },
+  badge: { backgroundColor: colors.danger, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 4 },
+  badgeText: { color: '#fff', fontSize: 13, fontWeight: '800' },
+  summaryLabel: { fontSize: 12, color: colors.textSecondary, marginBottom: 4 },
+  summaryValue: { fontSize: 20, fontWeight: '800', color: colors.text },
+  summarySub: { fontSize: 11, color: colors.textMuted },
   selectBox: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: '#fff', borderWidth: 1, borderColor: colors.border, borderRadius: 10, paddingHorizontal: spacing.md, height: 46, marginBottom: spacing.md },
   chip: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 20, backgroundColor: '#fff', borderWidth: 1, borderColor: colors.border },
   chipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
