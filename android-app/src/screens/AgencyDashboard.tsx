@@ -1,10 +1,11 @@
 import React, { useState, useEffect, useCallback } from 'react'
 import {
   View, Text, ScrollView, TouchableOpacity, TextInput, Image,
-  RefreshControl, StyleSheet, Alert,
+  RefreshControl, StyleSheet, Alert, Modal,
 } from 'react-native'
 import { DashboardShell } from '../components/DashboardShell'
 import { Card, Button, Input, Badge, StatCard, EmptyState, AppModal, Toast, PhotoGallery } from '../components/ui'
+import { QRScanner } from '../components/QRScanner'
 import { api, photoUrl } from '../lib/api'
 import { colors, spacing } from '../lib/theme'
 import { useAuth } from '../lib/auth'
@@ -42,6 +43,8 @@ export default function AgencyDashboard() {
   const [currentZone, setCurrentZone] = useState('Hall 5')
   const [dateFilter, setDateFilter] = useState('Last 7 Days')
   const [zonePicker, setZonePicker] = useState(false)
+  const [showQRScanner, setShowQRScanner] = useState(false)
+  const [qrScannedZone, setQrScannedZone] = useState('')
 
   const showToast = (msg: string, type: 'success' | 'error' | 'info' = 'success') => setToast({ msg, type })
 
@@ -192,6 +195,9 @@ export default function AgencyDashboard() {
           <Button title="Change Zone" variant="outline" onPress={() => setZonePicker(true)} style={{ height: 36 }} />
         </Card>
 
+        {/* QR Scan button */}
+        <Button title="Scan Zone QR" icon="qr-code-outline" variant="outline" onPress={() => setShowQRScanner(true)} style={{ marginBottom: spacing.md }} />
+
         {tab === 'complaints' && (
           <>
             {/* Complaint Management section */}
@@ -298,6 +304,21 @@ export default function AgencyDashboard() {
           {!me.zones.length && <Text style={styles.itemSub}>All Zones</Text>}
         </ScrollView>
       </AppModal>
+
+      {/* QR Scanner Modal */}
+      <Modal visible={showQRScanner} animationType="slide" onRequestClose={() => setShowQRScanner(false)}>
+        <QRScanner
+          onScan={(data) => {
+            // QR code contains zone name or URL
+            const zoneName = data.includes('zone=') ? data.split('zone=')[1] : data
+            setQrScannedZone(zoneName)
+            setCurrentZone(zoneName)
+            setShowQRScanner(false)
+            showToast(`Zone set to ${zoneName}`)
+          }}
+          onClose={() => setShowQRScanner(false)}
+        />
+      </Modal>
     </DashboardShell>
   )
 }
