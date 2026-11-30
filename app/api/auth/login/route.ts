@@ -20,20 +20,22 @@ export async function POST(req: NextRequest) {
       )
       if (official && official.password_hash && await bcrypt.compare(String(b.password || ''), official.password_hash)) {
         await setSessionCookie(createSessionToken(official.username, 'ITPO Official'))
+        const officialToken = createSessionToken(official.username, 'ITPO Official')
         await queryOne(
           `INSERT INTO activity_log (actor, role, action, details) VALUES ($1,$2,'Login',$3)`,
           [official.username, 'ITPO Official', `ITPO official login — ${official.name}`]
         ).catch(() => {})
-        return NextResponse.json({ ok: true, role: 'ITPO Official', officialId: official.id, name: official.name })
+        return NextResponse.json({ ok: true, role: 'ITPO Official', officialId: official.id, name: official.name, token: officialToken })
       }
       return NextResponse.json({ ok: false, error: 'Invalid username or password' }, { status: 401 })
     }
-    await setSessionCookie(createSessionToken(admin.username, admin.role))
+    const adminToken = createSessionToken(admin.username, admin.role)
+    await setSessionCookie(adminToken)
     await queryOne(
       `INSERT INTO activity_log (actor, role, action, details) VALUES ($1,$2,'Login','Admin login via username/password')`,
       [admin.username, admin.role]
     ).catch(() => {})
-    return NextResponse.json({ ok: true, role: admin.role })
+    return NextResponse.json({ ok: true, role: admin.role, token: adminToken })
   }
 
   // Mobile OTP login — OTP intentionally static for this phase
@@ -79,12 +81,13 @@ export async function POST(req: NextRequest) {
       }
     }
     const finalRole = role || 'User'
-    await setSessionCookie(createSessionToken(staff?.username || mobile, finalRole))
+    const mobileToken = createSessionToken(staff?.username || mobile, finalRole)
+    await setSessionCookie(mobileToken)
     await queryOne(
       `INSERT INTO activity_log (actor, role, action, details) VALUES ($1,$2,'Login',$3)`,
       [staff?.username || mobile, finalRole, staff ? `${staff.name} OTP login` : 'OTP verified — logged into portal']
     ).catch(() => {})
-    return NextResponse.json({ ok: true, role: finalRole, staffId: staff?.id, name: staff?.name })
+    return NextResponse.json({ ok: true, role: finalRole, staffId: staff?.id, name: staff?.name, token: mobileToken })
   }
 
   return NextResponse.json({ ok: false, error: 'Missing credentials' }, { status: 400 })

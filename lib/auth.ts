@@ -30,7 +30,13 @@ export function verifySessionToken(token: string): { uid: string; role: string }
 
 export async function getSession() {
   const store = await cookies()
-  const token = store.get(COOKIE)?.value
+  let token = store.get(COOKIE)?.value
+  // Mobile apps authenticate via Authorization: Bearer <token>
+  if (!token) {
+    const { headers } = await import('next/headers')
+    const auth = (await headers()).get('authorization')
+    if (auth?.startsWith('Bearer ')) token = auth.slice(7)
+  }
   if (!token) return null
   const s = verifySessionToken(token)
   if (!s) return null

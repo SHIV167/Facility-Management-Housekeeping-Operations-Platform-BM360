@@ -41,7 +41,22 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  const b = await req.json()
+  let b: any
+  const ct = req.headers.get('content-type') || ''
+  if (ct.includes('multipart/form-data')) {
+    const fd = await req.formData()
+    const files = fd.getAll('photos').filter((x): x is File => typeof x === 'object' && x !== null && 'arrayBuffer' in (x as object))
+    b = {
+      title: fd.get('title'), description: fd.get('description'), zone: fd.get('zone'),
+      subArea: fd.get('subArea') || fd.get('sub_area'), service: fd.get('service'),
+      priority: fd.get('priority'), source: fd.get('source'), reportedBy: fd.get('reportedBy'),
+      name: fd.get('name'), mobile: fd.get('mobile'), agencyId: fd.get('agencyId'), agencyName: fd.get('agencyName'),
+      complaintType: fd.get('complaintType'), assignedOfficialId: fd.get('assignedOfficialId'),
+      photos: await Promise.all(files.map(async (f) => `data:${f.type};base64,${Buffer.from(await f.arrayBuffer()).toString('base64')}`)),
+    }
+  } else {
+    b = await req.json()
+  }
   const pub = await queryOne<{ next: string }>(
     `SELECT 'CMP-' || lpad((COALESCE(MAX(id),0)+1)::text, 4, '0') AS next FROM complaints`
   )
