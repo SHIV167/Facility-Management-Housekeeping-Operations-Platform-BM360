@@ -1,7 +1,7 @@
-import React, { useState, useRef } from 'react'
+import React, { useState, useRef, useEffect } from 'react'
 import {
   View, Text, TextInput, TouchableOpacity, Image, ScrollView,
-  KeyboardAvoidingView, Platform, ActivityIndicator, StyleSheet,
+  KeyboardAvoidingView, Platform, ActivityIndicator, StyleSheet, Animated,
 } from 'react-native'
 import { useAuth } from '../lib/auth'
 import { colors, radius, spacing } from '../lib/theme'
@@ -18,6 +18,27 @@ export default function LoginScreen() {
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
   const otpRefs = useRef<any[]>([])
+
+  // Marquee animation for bottom illustration
+  const marqueeAnim = useRef(new Animated.Value(0))
+  useEffect(() => {
+    const marqueeLoop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(marqueeAnim.current, {
+          toValue: -200,
+          duration: 4000,
+          useNativeDriver: true,
+        }),
+        Animated.timing(marqueeAnim.current, {
+          toValue: 0,
+          duration: 0,
+          useNativeDriver: true,
+        }),
+      ])
+    )
+    marqueeLoop.start()
+    return () => marqueeLoop.stop()
+  }, [])
 
   const otpValue = otp.join('')
 
@@ -151,11 +172,16 @@ export default function LoginScreen() {
             <Text style={styles.linkText}>{adminMode ? '← Mobile OTP login' : 'Admin / ITPO Official login'}</Text>
           </TouchableOpacity>
 
-          {/* Bottom building illustration */}
+          {/* Bottom building illustration with marquee */}
           <View style={styles.bottomIllustration}>
-            <View style={styles.buildingLine} />
-            <View style={[styles.buildingLine, { height: 20, left: 40 }]} />
-            <View style={[styles.buildingLine, { height: 16, left: 80 }]} />
+            <Animated.View style={[styles.marqueeContainer, { transform: [{ translateX: marqueeAnim.current }] }]}>
+              <View style={styles.buildingLine} />
+              <View style={[styles.buildingLine, { height: 20, left: 40 }]} />
+              <View style={[styles.buildingLine, { height: 16, left: 80 }]} />
+              <View style={[styles.buildingLine, { height: 24, left: 120 }]} />
+              <View style={[styles.buildingLine, { height: 18, left: 160 }]} />
+              <View style={[styles.buildingLine, { height: 22, left: 200 }]} />
+            </Animated.View>
           </View>
         </ScrollView>
       </View>
@@ -226,6 +252,7 @@ const styles = StyleSheet.create({
   otpBoxFilled: { borderColor: '#FF6B35', backgroundColor: '#FFF7ED' },
   demoHint: { textAlign: 'center', fontSize: 12, color: '#9CA3AF', marginTop: spacing.md },
   linkText: { color: '#1E3A8A', fontSize: 13, fontWeight: '700' },
-  bottomIllustration: { marginTop: 30, alignItems: 'center', opacity: 0.3 },
-  buildingLine: { position: 'absolute', bottom: 0, left: 20, width: 2, height: 24, backgroundColor: '#1E3A8A', borderRadius: 1 },
+  bottomIllustration: { marginTop: 30, alignItems: 'center', opacity: 0.3, height: 40, overflow: 'hidden', width: '100%' },
+  marqueeContainer: { flexDirection: 'row', alignItems: 'flex-end', gap: 20, paddingHorizontal: 20 },
+  buildingLine: { width: 2, height: 24, backgroundColor: '#1E3A8A', borderRadius: 1 },
 })
