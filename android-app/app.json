@@ -4,7 +4,7 @@
     "slug": "bm360-facility",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/icon.png",
+    "icon": "./assets/bm360_logo.png",
     "scheme": "bm360",
     "userInterfaceStyle": "light",
     "newArchEnabled": true,
@@ -16,9 +16,9 @@
       "package": "com.bm360.facility",
       "adaptiveIcon": {
         "backgroundColor": "#0B3C4A",
-        "foregroundImage": "./assets/android-icon-foreground.png",
+        "foregroundImage": "./assets/bm360_logo.png",
         "backgroundImage": "./assets/android-icon-background.png",
-        "monochromeImage": "./assets/android-icon-monochrome.png"
+        "monochromeImage": "./assets/bm360_logo.png"
       },
       "predictiveBackGestureEnabled": false
     },
