@@ -13,11 +13,8 @@ import * as ImagePicker from 'expo-image-picker'
 
 type Tab = 'overview' | 'complaints' | 'staff' | 'attendance' | 'notifications'
 const TABS = [
-  { key: 'overview', label: 'Overview', icon: 'grid-outline' as const },
   { key: 'complaints', label: 'Complaints', icon: 'chatbox-ellipses-outline' as const },
-  { key: 'staff', label: 'Staff', icon: 'people-outline' as const },
-  { key: 'attendance', label: 'Attendance', icon: 'calendar-outline' as const },
-  { key: 'notifications', label: 'Alerts', icon: 'notifications-outline' as const },
+  { key: 'profile', label: 'Profile', icon: 'person-outline' as const },
 ]
 
 const SERVICES = ['Housekeeping', 'Electrical', 'Plumbing', 'HVAC', 'Civil', 'Pest Control', 'Other']
@@ -25,7 +22,7 @@ const PRIORITIES = ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL']
 
 export default function AgencyDashboard() {
   const { session } = useAuth()
-  const [tab, setTab] = useState<Tab>('overview')
+  const [tab, setTab] = useState<Tab>('complaints')
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
   const [complaints, setComplaints] = useState<any[]>([])
@@ -41,6 +38,9 @@ export default function AgencyDashboard() {
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState('All')
   const [myZones, setMyZones] = useState<string[]>([])
+  const [currentZone, setCurrentZone] = useState('Hall 5')
+  const [dateFilter, setDateFilter] = useState('Last 7 Days')
+  const [zonePicker, setZonePicker] = useState(false)
 
   const showToast = (msg: string, type: 'success' | 'error' | 'info' = 'success') => setToast({ msg, type })
 
@@ -154,6 +154,7 @@ export default function AgencyDashboard() {
       subtitle={`${me.agency || 'My Agency'} • ${roleLabel}`}
       role={roleLabel}
       tabs={TABS} activeTab={tab} onTabChange={(k) => setTab(k as Tab)}
+      pendingCount={pending.length}
     >
       {toast && <Toast message={toast.msg} type={toast.type} onHide={() => setToast(null)} />}
       <ScrollView

@@ -8,24 +8,14 @@ import { Ionicons } from '@expo/vector-icons'
 export interface Tab { key: string; label: string; icon: keyof typeof Ionicons.glyphMap }
 
 export function DashboardShell({
-  title, subtitle, role, tabs, activeTab, onTabChange, children, headerRight,
+  title, subtitle, role, tabs, activeTab, onTabChange, children, headerRight, pendingCount,
 }: {
   title: string; subtitle?: string; role: string
   tabs: Tab[]; activeTab: string; onTabChange: (k: string) => void
-  children: React.ReactNode; headerRight?: React.ReactNode
+  children: React.ReactNode; headerRight?: React.ReactNode; pendingCount?: number
 }) {
   const { session, logout } = useAuth()
-  const [unread, setUnread] = useState(0)
-
-  useEffect(() => {
-    let alive = true
-    const load = () => api.get('/api/notifications').then((d) => {
-      if (alive && d?.ok) setUnread(d.unread ?? (d.notifications || []).filter((n: any) => !n.read).length)
-    }).catch(() => {})
-    load()
-    const t = setInterval(load, 30000)
-    return () => { alive = false; clearInterval(t) }
-  }, [])
+  const count = pendingCount ?? 0
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
@@ -54,8 +44,8 @@ export function DashboardShell({
             <TouchableOpacity key={t.key} style={styles.tab} onPress={() => onTabChange(t.key)}>
               <View>
                 <Ionicons name={t.icon} size={21} color={active ? colors.primary : colors.textMuted} />
-                {t.key === 'notifications' && unread > 0 && (
-                  <View style={styles.badge}><Text style={styles.badgeText}>{unread > 9 ? '9+' : unread}</Text></View>
+                {t.key === 'complaints' && count > 0 && (
+                  <View style={styles.badge}><Text style={styles.badgeText}>{count > 9 ? '9+' : count}</Text></View>
                 )}
               </View>
               <Text style={[styles.tabLabel, active && { color: colors.primaryDark }]} numberOfLines={1}>{t.label}</Text>
