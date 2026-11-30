@@ -11,9 +11,10 @@ import { useAuth } from '../lib/auth'
 import { Ionicons } from '@expo/vector-icons'
 import * as ImagePicker from 'expo-image-picker'
 
-type Tab = 'complaints' | 'profile'
+type Tab = 'complaints' | 'attendance' | 'profile'
 const TABS = [
   { key: 'complaints', label: 'Complaints', icon: 'chatbox-ellipses-outline' as const },
+  { key: 'attendance', label: 'Attendance', icon: 'calendar-outline' as const },
   { key: 'profile', label: 'Profile', icon: 'person-outline' as const },
 ]
 
@@ -243,6 +244,10 @@ export default function AgencyDashboard() {
             {filteredComplaints.map((c) => <ComplaintRow key={c.id} c={c} onPress={() => setDetail(c)} sla={slaInfo(c)} />)}
             {!filteredComplaints.length && <EmptyState icon="chatbox-ellipses-outline" title="No complaints found" />}
           </>
+        )}
+
+        {tab === 'attendance' && (
+          <AttendanceTab staff={staff} me={me} zones={zones} onDone={() => { showToast('Attendance marked'); load() }} showToast={showToast} />
         )}
 
         {tab === 'profile' && (
@@ -515,6 +520,7 @@ function AttendanceTab({ staff, me, zones, onDone, showToast }: any) {
   const [selZone, setSelZone] = useState('')
   const [remarks, setRemarks] = useState('')
   const [photo, setPhoto] = useState<string | null>(null)
+  const [photoBase64, setPhotoBase64] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const [pickerOpen, setPickerOpen] = useState(false)
 
@@ -531,9 +537,7 @@ function AttendanceTab({ staff, me, zones, onDone, showToast }: any) {
     const res = await ImagePicker.launchCameraAsync({ quality: 0.6 })
     if (!res.canceled) {
       const a = res.assets[0]
-      // compress to base64 data URL for attendance API
       setPhoto(a.uri)
-      // convert to base64 via fetch blob
       try {
         const blob = await (await fetch(a.uri)).blob()
         const reader = new FileReader()
@@ -542,7 +546,6 @@ function AttendanceTab({ staff, me, zones, onDone, showToast }: any) {
       } catch {}
     }
   }
-  const [photoBase64, setPhotoBase64] = useState<string | null>(null)
 
   const mark = async () => {
     if (!selStaff) { showToast('Select a staff member', 'error'); return }
