@@ -538,7 +538,7 @@ function AdminComplaintModal({ complaint, visible, onClose, agencies, officials,
         <Ionicons name="chevron-down" size={16} color={colors.textMuted} />
       </TouchableOpacity>
 
-      <Button title={`Evidence Photos (${photosOf(complaint).length + photos.length})`} icon="camera" variant="outline" onPress={pickPhotos} style={{ marginTop: spacing.md, marginBottom: spacing.sm }} />
+      <Button title={'Evidence Photos ' + String(photosOf(complaint).length + photos.length)} icon="camera" variant="outline" onPress={pickPhotos} style={{ marginTop: spacing.md, marginBottom: spacing.sm }} />
       <PhotoGallery photos={photosOf(complaint)} photoUrl={(f: string) => photoUrl(f) || f} />
       {photos.map((p, i) => <Image key={'n' + i} source={{ uri: p.uri }} style={styles.photo} resizeMode="cover" />)}
 
@@ -620,7 +620,7 @@ function NewComplaintModal({ visible, onClose, agencies, officials, zones, onCre
       <View style={{ flexDirection: 'row', gap: 8, marginBottom: spacing.md }}>
         {PRIORITIES.map((p) => <TouchableOpacity key={p} onPress={() => setPriority(p)} style={[styles.chip, priority === p && { backgroundColor: p === 'CRITICAL' || p === 'HIGH' ? colors.danger : p === 'MEDIUM' ? colors.warning : colors.info }]}><Text style={[styles.chipText, priority === p && { color: '#fff' }]}>{p}</Text></TouchableOpacity>)}
       </View>
-      <Button title={`Add Photos (${photos.length})`} icon="camera" variant="outline" onPress={pickPhotos} style={{ marginBottom: spacing.md }} />
+      <Button title={'Add Photos ' + String(photos.length)} icon="camera" variant="outline" onPress={pickPhotos} style={{ marginBottom: spacing.md }} />
       {photos.map((p, i) => <Image key={i} source={{ uri: p.uri }} style={styles.photo} resizeMode="cover" />)}
       <Button title="Submit Complaint" icon="send" loading={saving} onPress={submit} />
 

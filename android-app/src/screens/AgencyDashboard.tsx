@@ -348,7 +348,7 @@ function ComplaintDetailModal({ complaint, visible, onClose, onComplete, showToa
       <View style={{ flexDirection: 'row', marginBottom: spacing.md, backgroundColor: '#fff', borderRadius: 10, padding: 4 }}>
         {(['details', 'photos'] as const).map((t) => (
           <TouchableOpacity key={t} onPress={() => setTab(t)} style={{ flex: 1, paddingVertical: 8, borderRadius: 8, backgroundColor: tab === t ? colors.primary : 'transparent', alignItems: 'center' }}>
-            <Text style={{ fontSize: 13, fontWeight: '700', color: tab === t ? '#fff' : colors.textSecondary }}>{t === 'details' ? 'Details' : `Photos (${allPhotos.length})`}</Text>
+            <Text style={{ fontSize: 13, fontWeight: '700', color: tab === t ? '#fff' : colors.textSecondary }}>{t === 'details' ? 'Details' : 'Photos ' + String(allPhotos.length)}</Text>
           </TouchableOpacity>
         ))}
       </View>
@@ -465,7 +465,7 @@ function NewComplaintModal({ visible, onClose, zones, agencyId, me, myZones, onC
           </TouchableOpacity>
         ))}
       </View>
-      <Button title={`Add Photos (${photos.length})`} icon="camera" variant="outline" onPress={pickPhotos} style={{ marginBottom: spacing.md }} />
+      <Button title={'Add Photos ' + String(photos.length)} icon="camera" variant="outline" onPress={pickPhotos} style={{ marginBottom: spacing.md }} />
       {photos.map((p, i) => <Image key={i} source={{ uri: p.uri }} style={[styles.photo, { marginBottom: spacing.sm }]} resizeMode="cover" />)}
       <Button title="Submit Complaint" icon="send" loading={saving} onPress={submit} />
 
