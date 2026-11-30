@@ -4,7 +4,7 @@ import {
   KeyboardAvoidingView, Platform, ActivityIndicator, StyleSheet, Animated,
 } from 'react-native'
 import { useAuth } from '../lib/auth'
-import { colors, radius, spacing } from '../lib/theme'
+import { colors, spacing } from '../lib/theme'
 import { Ionicons } from '@expo/vector-icons'
 
 export default function LoginScreen() {
@@ -17,6 +17,7 @@ export default function LoginScreen() {
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
+  const [countdown, setCountdown] = useState(20)
   const otpRefs = useRef<any[]>([])
 
   // Marquee animation for bottom illustration
@@ -40,6 +41,14 @@ export default function LoginScreen() {
     return () => marqueeLoop.stop()
   }, [])
 
+  useEffect(() => {
+    let timer: number
+    if (otpSent && countdown > 0) {
+      timer = setTimeout(() => setCountdown(countdown - 1), 1000)
+    }
+    return () => clearTimeout(timer)
+  }, [otpSent, countdown])
+
   const otpValue = otp.join('')
 
   const sendOtp = () => {
@@ -47,6 +56,7 @@ export default function LoginScreen() {
     if (digits.length !== 10) { setError('Enter a valid 10-digit mobile number'); return }
     setError('')
     setOtpSent(true)
+    setCountdown(20)
   }
 
   const submitMobile = async () => {
@@ -72,45 +82,25 @@ export default function LoginScreen() {
     if (!digit && i > 0) otpRefs.current[i - 1]?.focus()
   }
 
+  const resendOtp = () => {
+    setCountdown(20)
+    setError('')
+  }
+
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: '#F5F5F5' }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      {/* Dark blue header with building */}
+      {/* Dark blue header with logo */}
       <View style={styles.header}>
         <View style={styles.skyGradient} />
-        {/* Building illustration */}
-        <View style={styles.buildingSection}>
-          <View style={styles.building}>
-            <View style={styles.buildingMain} />
-            <View style={styles.dome} />
-            <View style={styles.pillars}>
-              {[...Array(6)].map((_, i) => <View key={i} style={styles.pillar} />)}
-            </View>
-          </View>
-          <View style={styles.fountain} />
-          <View style={styles.waterReflection} />
-        </View>
-
-        {/* Logo and branding */}
         <View style={styles.brandSection}>
           <Image source={require('../../assets/bm360_logo.png')} style={styles.logo} resizeMode="contain" />
           <Text style={styles.bharatText}>BHARAT MANDAPAM</Text>
-          <View style={styles.divider} />
-          <Text style={styles.categories}>OPERATIONS | MAINTENANCE | HOUSEKEEPING</Text>
         </View>
       </View>
 
       {/* White bottom section */}
       <View style={styles.content}>
         <ScrollView contentContainerStyle={{ padding: spacing.lg }} keyboardShouldPersistTaps="handled">
-          <Text style={styles.title}>Login</Text>
-
-          {error ? (
-            <View style={styles.errorBox}>
-              <Ionicons name="alert-circle" size={16} color={colors.danger} />
-              <Text style={styles.errorText}>{error}</Text>
-            </View>
-          ) : null}
-
           {!adminMode && !otpSent && (
             <>
               <View style={styles.inputRow}>
@@ -131,21 +121,51 @@ export default function LoginScreen() {
 
           {!adminMode && otpSent && (
             <>
-              <Text style={styles.otpLabel}>Verification Code</Text>
+              {/* Shield icon with pattern */}
+              <View style={styles.shieldContainer}>
+                <View style={styles.shieldIcon}>
+                  <Ionicons name="shield-checkmark" size={48} color="#fff" />
+                  <Ionicons name="lock-closed" size={24} color="#fff" style={styles.lockIcon} />
+                </View>
+                <View style={styles.shieldRing1} />
+                <View style={styles.shieldRing2} />
+              </View>
+
+              <Text style={styles.otpTitle}>Enter OTP</Text>
+              <Text style={styles.otpSubtitle}>We have sent a 6-digit code to</Text>
+              <View style={styles.phoneRow}>
+                <Ionicons name="call-outline" size={16} color="#1E3A8A" />
+                <Text style={styles.phoneNumber}>{mobile}</Text>
+              </View>
+
+              {/* 6 OTP boxes */}
               <View style={styles.otpRow}>
                 {otp.map((d, i) => (
                   <TextInput
                     key={i} ref={(r) => { otpRefs.current[i] = r }}
                     value={d} onChangeText={(t) => onOtpChange(t, i)}
                     keyboardType="number-pad" maxLength={1}
-                    style={[styles.otpBox, d ? styles.otpBoxFilled : null]}
+                    style={styles.otpBox}
                   />
                 ))}
               </View>
-              <Text style={styles.demoHint}>Demo OTP: 123456</Text>
-              <TouchableOpacity style={[styles.loginBtn, { marginTop: spacing.lg }]} onPress={submitMobile} disabled={loading}>
-                {loading ? <ActivityIndicator color="#fff" /> : <Text style={styles.loginBtnText}>Verify & Sign In</Text>}
+
+              {/* Resend countdown */}
+              <View style={styles.resendRow}>
+                <Ionicons name="time-outline" size={16} color="#6B7280" />
+                <Text style={styles.resendText}>
+                  {countdown > 0 ? `Resend OTP in ${String(Math.floor(countdown / 60)).padStart(2, '0')}:${String(countdown % 60).padStart(2, '0')}` : (
+                    <TouchableOpacity onPress={resendOtp}>
+                      <Text style={styles.resendLink}>Resend OTP</Text>
+                    </TouchableOpacity>
+                  )}
+                </Text>
+              </View>
+
+              <TouchableOpacity style={styles.verifyBtn} onPress={submitMobile} disabled={loading}>
+                {loading ? <ActivityIndicator color="#fff" /> : <Text style={styles.verifyBtnText}>Verify</Text>}
               </TouchableOpacity>
+
               <TouchableOpacity onPress={() => { setOtpSent(false); setOtp(['', '', '', '', '', '']); setError('') }} style={{ marginTop: spacing.md, alignSelf: 'center' }}>
                 <Text style={styles.linkText}>← Change mobile number</Text>
               </TouchableOpacity>
@@ -172,15 +192,15 @@ export default function LoginScreen() {
             <Text style={styles.linkText}>{adminMode ? '← Mobile OTP login' : 'Admin / ITPO Official login'}</Text>
           </TouchableOpacity>
 
-          {/* Bottom building illustration with marquee */}
+          {/* Bottom cityscape illustration with marquee */}
           <View style={styles.bottomIllustration}>
             <Animated.View style={[styles.marqueeContainer, { transform: [{ translateX: marqueeAnim.current }] }]}>
-              <View style={styles.buildingLine} />
-              <View style={[styles.buildingLine, { height: 20, left: 40 }]} />
-              <View style={[styles.buildingLine, { height: 16, left: 80 }]} />
-              <View style={[styles.buildingLine, { height: 24, left: 120 }]} />
-              <View style={[styles.buildingLine, { height: 18, left: 160 }]} />
-              <View style={[styles.buildingLine, { height: 22, left: 200 }]} />
+              <View style={styles.cityLine} />
+              <View style={[styles.cityLine, { height: 24, left: 30 }]} />
+              <View style={[styles.cityLine, { height: 18, left: 60 }]} />
+              <View style={[styles.cityLine, { height: 28, left: 90 }]} />
+              <View style={[styles.cityLine, { height: 22, left: 120 }]} />
+              <View style={[styles.cityLine, { height: 20, left: 150 }]} />
             </Animated.View>
           </View>
         </ScrollView>
@@ -190,69 +210,48 @@ export default function LoginScreen() {
 }
 
 const styles = StyleSheet.create({
-  header: { flex: 1.1, backgroundColor: '#1E3A8A', position: 'relative' },
+  header: { flex: 0.35, backgroundColor: '#1E3A8A', position: 'relative' },
   skyGradient: {
-    position: 'absolute', top: 0, left: 0, right: 0, height: '60%',
-    backgroundColor: 'linear-gradient(180deg, #1E3A8A 0%, #3B82F6 50%, #60A5FA 100%)',
-  },
-  buildingSection: {
-    position: 'absolute', top: '25%', left: 0, right: 0, alignItems: 'center',
-  },
-  building: { position: 'relative', width: 240, height: 160 },
-  buildingMain: {
-    position: 'absolute', bottom: 0, left: 15, right: 15, height: 100,
-    backgroundColor: '#E8E8E8', borderRadius: 6,
-  },
-  dome: {
-    position: 'absolute', top: 0, left: 50, right: 50, height: 70,
-    backgroundColor: '#D4D4D4', borderRadius: 35, borderTopLeftRadius: 35, borderTopRightRadius: 35,
-  },
-  pillars: {
-    position: 'absolute', bottom: 0, left: 0, right: 0, flexDirection: 'row', justifyContent: 'space-around',
-  },
-  pillar: { width: 12, height: 80, backgroundColor: '#C0C0C0', borderRadius: 3 },
-  fountain: {
-    position: 'absolute', bottom: -15, left: 60, right: 60, height: 30,
-    backgroundColor: '#BFDBFE', borderRadius: 15,
-  },
-  waterReflection: {
-    position: 'absolute', bottom: -30, left: 45, right: 45, height: 15,
-    backgroundColor: '#93C5FD', borderRadius: 8, opacity: 0.5,
+    position: 'absolute', top: 0, left: 0, right: 0, height: '100%',
+    backgroundColor: 'linear-gradient(180deg, #1E3A8A 0%, #3B82F6 100%)',
   },
   brandSection: {
-    position: 'absolute', bottom: 40, left: 0, right: 0, alignItems: 'center',
+    position: 'absolute', bottom: 30, left: 0, right: 0, alignItems: 'center',
   },
-  logo: { width: 80, height: 24 },
+  logo: { width: 100, height: 30 },
   bharatText: {
     fontSize: 11, fontWeight: '800', color: '#FFFFFF', marginTop: 4,
     textShadowColor: 'rgba(0,0,0,0.3)', textShadowOffset: { width: 0, height: 1 },
   },
-  divider: { width: 1, height: 16, backgroundColor: 'rgba(255,255,255,0.3)', marginVertical: 8 },
-  categories: {
-    fontSize: 9, fontWeight: '700', color: '#FFFFFF', letterSpacing: 1,
-    textShadowColor: 'rgba(0,0,0,0.3)', textShadowOffset: { width: 0, height: 1 },
+  content: { flex: 0.65, backgroundColor: '#FFFFFF', borderTopLeftRadius: 28, borderTopRightRadius: 28, marginTop: -24 },
+  shieldContainer: { alignItems: 'center', justifyContent: 'center', marginVertical: spacing.lg },
+  shieldIcon: {
+    width: 90, height: 90, borderRadius: 45, backgroundColor: '#1E3A8A',
+    alignItems: 'center', justifyContent: 'center', position: 'relative',
   },
-  content: { flex: 1, backgroundColor: '#FFFFFF', borderTopLeftRadius: 28, borderTopRightRadius: 28, marginTop: -24 },
-  title: { fontSize: 28, fontWeight: '800', color: '#1E3A8A', marginBottom: spacing.lg, marginTop: spacing.sm },
-  errorBox: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.dangerBg, borderRadius: 10, padding: 12, marginBottom: spacing.md },
-  errorText: { color: colors.danger, fontSize: 13, fontWeight: '600', flex: 1 },
-  inputRow: {
-    flexDirection: 'row', alignItems: 'center', backgroundColor: '#F9FAFB',
-    borderWidth: 1, borderColor: '#E5E7EB', borderRadius: 12, paddingHorizontal: spacing.md, marginBottom: spacing.md,
-  },
-  input: { flex: 1, height: 50, fontSize: 15, color: '#111827', marginLeft: 12 },
-  loginBtn: {
+  lockIcon: { position: 'absolute', bottom: 18 },
+  shieldRing1: { position: 'absolute', width: 140, height: 140, borderRadius: 70, borderWidth: 2, borderColor: '#FFD4A3', opacity: 0.5 },
+  shieldRing2: { position: 'absolute', width: 110, height: 110, borderRadius: 55, borderWidth: 2, borderColor: '#FFD4A3', opacity: 0.7 },
+  otpTitle: { fontSize: 28, fontWeight: '800', color: '#1E3A8A', textAlign: 'center', marginTop: spacing.md },
+  otpSubtitle: { fontSize: 14, color: '#6B7280', textAlign: 'center', marginTop: spacing.sm },
+  phoneRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: spacing.sm },
+  phoneNumber: { fontSize: 16, fontWeight: '700', color: '#1E3A8A' },
+  otpRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: spacing.lg, marginBottom: spacing.md },
+  otpBox: { width: 48, height: 56, borderRadius: 12, borderWidth: 1.5, borderColor: '#E5E7EB', backgroundColor: '#fff', textAlign: 'center', fontSize: 20, fontWeight: '800', color: '#111827' },
+  resendRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginBottom: spacing.lg },
+  resendText: { fontSize: 13, color: '#6B7280' },
+  resendLink: { fontSize: 13, fontWeight: '700', color: '#1E3A8A' },
+  verifyBtn: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10,
-    height: 54, borderRadius: 14, backgroundColor: '#FF6B35',
+    height: 56, borderRadius: 16, backgroundColor: '#FF6B35',
   },
+  verifyBtnText: { color: '#FFFFFF', fontSize: 16, fontWeight: '800' },
+  inputRow: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#F9FAFB', borderWidth: 1, borderColor: '#E5E7EB', borderRadius: 12, paddingHorizontal: spacing.md, marginBottom: spacing.md },
+  input: { flex: 1, height: 50, fontSize: 15, color: '#111827', marginLeft: 12 },
+  loginBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, height: 54, borderRadius: 14, backgroundColor: '#FF6B35' },
   loginBtnText: { color: '#FFFFFF', fontSize: 16, fontWeight: '700' },
-  otpLabel: { fontSize: 14, fontWeight: '600', color: '#374151', marginBottom: spacing.sm },
-  otpRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: spacing.md },
-  otpBox: { width: 44, height: 52, borderRadius: 10, borderWidth: 1.5, borderColor: '#E5E7EB', backgroundColor: '#F9FAFB', textAlign: 'center', fontSize: 18, fontWeight: '800', color: '#111827' },
-  otpBoxFilled: { borderColor: '#FF6B35', backgroundColor: '#FFF7ED' },
-  demoHint: { textAlign: 'center', fontSize: 12, color: '#9CA3AF', marginTop: spacing.md },
   linkText: { color: '#1E3A8A', fontSize: 13, fontWeight: '700' },
   bottomIllustration: { marginTop: 30, alignItems: 'center', opacity: 0.3, height: 40, overflow: 'hidden', width: '100%' },
   marqueeContainer: { flexDirection: 'row', alignItems: 'flex-end', gap: 20, paddingHorizontal: 20 },
-  buildingLine: { width: 2, height: 24, backgroundColor: '#1E3A8A', borderRadius: 1 },
+  cityLine: { position: 'absolute', bottom: 0, left: 0, width: 2, height: 26, backgroundColor: '#1E3A8A', borderRadius: 1 },
 })
