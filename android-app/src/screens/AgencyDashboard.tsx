@@ -89,14 +89,26 @@ export default function AgencyDashboard() {
 
   useEffect(() => { load() }, [load])
 
-  // Agency-scoped complaints
+  // Agency-scoped complaints with zone filtering based on user role
+  const userHasAllZones = me.zones.length === 0 || me.zones.includes('All Zones')
   const myComplaints = complaints.filter((c) =>
-    me.agencyId == null || c.agency_id == null || c.agency_id === me.agencyId || (c.agency_name || '') === me.agency)
+    (me.agencyId == null || c.agency_id == null || c.agency_id === me.agencyId || (c.agency_name || '') === me.agency) &&
+    (userHasAllZones || (c.zone && me.zones.includes(c.zone)))
+  )
   const pending = myComplaints.filter((c) => c.status !== 'COMPLETED' && c.status !== 'RESOLVED')
   const completed = myComplaints.filter((c) => c.status === 'COMPLETED' || c.status === 'RESOLVED')
-  const myStaff = staff.filter((s) => me.agencyId == null || s.agency_id === me.agencyId || s.agency_name === me.agency)
+  // Staff: Manager sees all, Supervisor/Field Staff see only staff in their zones
+  const myStaff = staff.filter((s) => {
+    const inAgency = me.agencyId == null || s.agency_id === me.agencyId || s.agency_name === me.agency
+    if (!inAgency) return false
+    if (me.role === 'Agency Manager') return true
+    // For supervisor/field staff, filter by zones
+    const staffZones = Array.isArray(s.zones) ? s.zones : String(s.zones || '').split(',').map((z: string) => z.trim()).filter(Boolean)
+    return userHasAllZones || staffZones.some((z: string) => me.zones.includes(z))
+  })
   const myNotifications = notifications.filter((n) =>
-    !n.agency_id || me.agencyId == null || n.agency_id === me.agencyId)
+    (!n.agency_id || me.agencyId == null || n.agency_id === me.agencyId) &&
+    (userHasAllZones || !n.zone || me.zones.includes(n.zone)))
 
   const filteredComplaints = myComplaints.filter((c) => {
     const q = search.toLowerCase()
@@ -277,12 +289,13 @@ export default function AgencyDashboard() {
       {/* Zone picker */}
       <AppModal visible={zonePicker} onClose={() => setZonePicker(false)} title="Select Zone">
         <ScrollView style={{ maxHeight: 400 }}>
-          {myZones.map((z) => (
+          {me.zones.map((z: string) => (
             <TouchableOpacity key={z} onPress={() => { setCurrentZone(z); setZonePicker(false) }} style={styles.zoneRow}>
               <Text style={styles.itemTitle}>{z}</Text>
               {currentZone === z && <Ionicons name="checkmark-circle" size={18} color={colors.primary} />}
             </TouchableOpacity>
           ))}
+          {!me.zones.length && <Text style={styles.itemSub}>All Zones</Text>}
         </ScrollView>
       </AppModal>
     </DashboardShell>
@@ -434,8 +447,9 @@ function NewComplaintModal({ visible, onClose, zones, agencyId, me, myZones, onC
 
   useEffect(() => { if (visible) { setTitle(''); setDesc(''); setZone(''); setService('Housekeeping'); setPriority('MEDIUM'); setPhotos([]) } }, [visible])
 
-  // Zones the agency/staff is mapped to
-  const allowedZones = myZones.length ? zones.filter((z: any) => myZones.includes(z.name)) : zones
+  // Only show zones the user is assigned to
+  const userHasAllZones = me.zones.length === 0 || me.zones.includes('All Zones')
+  const allowedZones = userHasAllZones ? zones : zones.filter((z: any) => me.zones.includes(z.name))
 
   const pickPhotos = async () => {
     const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsMultipleSelection: true, quality: 0.7 })
