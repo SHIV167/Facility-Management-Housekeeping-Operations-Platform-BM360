@@ -202,7 +202,7 @@ export default function LoginScreen() {
 
       {/* Infinite scrolling skyline footer */}
       <View style={styles.footerMarquee} pointerEvents="none">
-        <Animated.View style={[styles.marqueeTrack, { transform: [{ translateX: marqueeAnim }] }]}>
+        <Animated.View style={[styles.marqueeTrack, { transform: [{ translateX: marqueeAnim.current }] }]}>
           {[0, 1].map((copy) => (
             <View key={copy} style={styles.marqueeSet}>
               {Array.from({ length: Math.ceil(SCREEN_W / 198) + 1 }).map((_, i) => (
@@ -218,12 +218,12 @@ export default function LoginScreen() {
 
 const styles = StyleSheet.create({
   header: {
-    height: SCREEN_H * 0.38, position: 'relative', overflow: 'hidden',
+    height: SCREEN_H * 0.26, position: 'relative', overflow: 'hidden',
     borderBottomLeftRadius: 28, borderBottomRightRadius: 28,
   },
   headerImage: {
     position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
-    width: SCREEN_W, height: SCREEN_H * 0.38,
+    width: SCREEN_W, height: SCREEN_H * 0.26,
   },
   content: {
     flex: 1, backgroundColor: '#FFFFFF',
@@ -276,8 +276,8 @@ const styles = StyleSheet.create({
   formSubtitle: { fontSize: 14, color: '#6B7280', marginBottom: 24 },
   footerMarquee: {
     position: 'absolute', bottom: 0, left: 0, right: 0, height: 90,
-    overflow: 'hidden', backgroundColor: '#0B3C4A',
-    borderTopLeftRadius: 20, borderTopRightRadius: 20,
+    overflow: 'hidden', backgroundColor: '#FFFFFF',
+    borderTopWidth: 1, borderTopColor: '#E5E7EB',
   },
   marqueeTrack: { flexDirection: 'row', height: 90 },
   marqueeSet: { flexDirection: 'row', height: 90 },
