@@ -1,21 +1,13 @@
 import React, { useState, useRef, useEffect } from 'react'
 import {
   View, Text, TextInput, TouchableOpacity, Image, ScrollView,
-  KeyboardAvoidingView, Platform, ActivityIndicator, StyleSheet, Animated,
+  KeyboardAvoidingView, Platform, ActivityIndicator, StyleSheet, Dimensions,
 } from 'react-native'
 import { useAuth } from '../lib/auth'
 import { colors, spacing } from '../lib/theme'
 import { Ionicons } from '@expo/vector-icons'
 
-// Transparent building block component for marquee
-function BuildingBlock({ height, width, hasDome }: { height: number; width: number; hasDome?: boolean }) {
-  return (
-    <View style={{ alignItems: 'center', gap: 2 }}>
-      {hasDome && <View style={{ width: width * 0.8, height: height * 0.3, borderRadius: width * 0.4, backgroundColor: 'rgba(30, 58, 138, 0.2)' }} />}
-      <View style={{ width, height, backgroundColor: 'rgba(30, 58, 138, 0.15)', borderRadius: 2 }} />
-    </View>
-  )
-}
+const { width: SCREEN_W, height: SCREEN_H } = Dimensions.get('window')
 
 export default function LoginScreen() {
   const { loginMobile, loginPassword } = useAuth()
@@ -29,22 +21,6 @@ export default function LoginScreen() {
   const [loading, setLoading] = useState(false)
   const [countdown, setCountdown] = useState(20)
   const otpRefs = useRef<any[]>([])
-
-  // Marquee animation for bottom illustration - smooth infinite loop
-  const marqueeAnim = useRef(new Animated.Value(0))
-  useEffect(() => {
-    const buildingsWidth = 500 // width of one set (15 buildings * ~12px gap + ~10px each)
-    const animate = () => {
-      marqueeAnim.current.setValue(0)
-      Animated.timing(marqueeAnim.current, {
-        toValue: -buildingsWidth,
-        duration: 12000,
-        useNativeDriver: true,
-      }).start(() => animate())
-    }
-    animate()
-    return () => marqueeAnim.current.stop()
-  }, [])
 
   useEffect(() => {
     let timer: number
@@ -93,27 +69,34 @@ export default function LoginScreen() {
   }
 
   return (
-    <View style={{ flex: 1, backgroundColor: '#F5F5F5' }}>
-      {/* Dark blue header with logo */}
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: '#F5F5F5' }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      {/* Mandapam image banner header */}
       <View style={styles.header}>
-        <View style={styles.skyGradient} />
+        <Image source={require('../../assets/nataraja-loader.png')} style={styles.headerImage} resizeMode="cover" />
+        <View style={styles.headerOverlay} />
         <View style={styles.brandSection}>
           <Image source={require('../../assets/bm360_logo.png')} style={styles.logo} resizeMode="contain" />
           <Text style={styles.bharatText}>BHARAT MANDAPAM</Text>
+          <Text style={styles.taglineText}>OPERATIONS • MAINTENANCE • HOUSEKEEPING</Text>
         </View>
       </View>
 
       {/* White bottom section */}
       <View style={styles.content}>
-        <View style={{ padding: spacing.lg }}>
+        <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingTop: 36 }} keyboardShouldPersistTaps="handled">
+          <Text style={styles.formTitle}>Welcome Back</Text>
+          <Text style={styles.formSubtitle}>{adminMode ? 'Sign in with your credentials' : 'Enter your mobile number to continue'}</Text>
           {!adminMode && !otpSent && (
             <>
               <View style={styles.inputRow}>
+                <Ionicons name="call-outline" size={20} color="#9CA3AF" />
                 <TextInput
                   value={mobile}
                   onChangeText={setMobile}
                   placeholder="Enter 10-digit Mobile Number"
                   placeholderTextColor="#9CA3AF"
+                  keyboardType="phone-pad"
+                  maxLength={10}
                   style={styles.input}
                 />
               </View>
@@ -197,27 +180,43 @@ export default function LoginScreen() {
             <Text style={styles.linkText}>{adminMode ? '← Mobile OTP login' : 'Admin / ITPO Official login'}</Text>
           </TouchableOpacity>
 
-        </View>
+        </ScrollView>
       </View>
-    </View>
+    </KeyboardAvoidingView>
   )
 }
 
 const styles = StyleSheet.create({
-  header: { flex: 0.35, backgroundColor: '#1E3A8A', position: 'relative' },
-  skyGradient: {
-    position: 'absolute', top: 0, left: 0, right: 0, height: '100%',
-    backgroundColor: 'linear-gradient(180deg, #1E3A8A 0%, #3B82F6 100%)',
+  header: {
+    height: SCREEN_H * 0.32, position: 'relative', overflow: 'hidden',
+    borderBottomLeftRadius: 28, borderBottomRightRadius: 28,
+  },
+  headerImage: {
+    position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
+    width: SCREEN_W, height: SCREEN_H * 0.32,
+  },
+  headerOverlay: {
+    position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
+    backgroundColor: 'rgba(0, 0, 0, 0.25)',
   },
   brandSection: {
-    position: 'absolute', bottom: 30, left: 0, right: 0, alignItems: 'center',
+    position: 'absolute', bottom: 22, left: 0, right: 0, alignItems: 'center',
   },
-  logo: { width: 100, height: 30 },
+  logo: { width: 110, height: 34 },
   bharatText: {
-    fontSize: 11, fontWeight: '800', color: '#FFFFFF', marginTop: 4,
-    textShadowColor: 'rgba(0,0,0,0.3)', textShadowOffset: { width: 0, height: 1 },
+    fontSize: 15, fontWeight: '800', color: '#FFFFFF', marginTop: 8,
+    textShadowColor: 'rgba(0,0,0,0.6)', textShadowOffset: { width: 0, height: 1 },
+    letterSpacing: 2,
   },
-  content: { flex: 0.65, backgroundColor: '#FFFFFF', borderTopLeftRadius: 28, borderTopRightRadius: 28, marginTop: -24 },
+  taglineText: {
+    fontSize: 9, fontWeight: '600', color: '#FFD4A3', marginTop: 4,
+    textShadowColor: 'rgba(0,0,0,0.6)', textShadowOffset: { width: 0, height: 1 },
+    letterSpacing: 1.5,
+  },
+  content: {
+    flex: 1, backgroundColor: '#FFFFFF',
+    borderTopLeftRadius: 28, borderTopRightRadius: 28, marginTop: -28,
+  },
   shieldContainer: { alignItems: 'center', justifyContent: 'center', marginVertical: spacing.lg },
   shieldIcon: {
     width: 90, height: 90, borderRadius: 45, backgroundColor: '#1E3A8A',
@@ -240,11 +239,23 @@ const styles = StyleSheet.create({
     height: 56, borderRadius: 16, backgroundColor: '#FF6B35',
   },
   verifyBtnText: { color: '#FFFFFF', fontSize: 16, fontWeight: '800' },
-  inputRow: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#F9FAFB', borderWidth: 1, borderColor: '#E5E7EB', borderRadius: 12, paddingHorizontal: spacing.md, marginBottom: spacing.md },
-  input: { flex: 1, height: 50, fontSize: 15, color: '#111827', marginLeft: 12 },
-  loginBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, height: 54, borderRadius: 14, backgroundColor: '#FF6B35' },
-  loginBtnText: { color: '#FFFFFF', fontSize: 16, fontWeight: '700' },
+  inputRow: {
+    flexDirection: 'row', alignItems: 'center',
+    backgroundColor: '#FFFFFF', borderWidth: 1.5, borderColor: '#E5E7EB',
+    borderRadius: 16, paddingHorizontal: 16, height: 58,
+    marginBottom: 16,
+    shadowColor: '#000', shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.06, shadowRadius: 8, elevation: 2,
+  },
+  input: { flex: 1, height: 56, fontSize: 16, color: '#111827', marginLeft: 12 },
+  loginBtn: {
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10,
+    height: 58, borderRadius: 16, backgroundColor: '#FF6B35',
+    shadowColor: '#FF6B35', shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3, shadowRadius: 8, elevation: 4,
+  },
+  loginBtnText: { color: '#FFFFFF', fontSize: 16, fontWeight: '800', letterSpacing: 0.5 },
   linkText: { color: '#1E3A8A', fontSize: 13, fontWeight: '700' },
-  footerMarquee: { position: 'absolute', bottom: 0, left: 0, right: 0, height: 60, overflow: 'hidden', alignItems: 'flex-end', backgroundColor: '#F5F5F5' },
-  marqueeContainer: { flexDirection: 'row', alignItems: 'flex-end', gap: 8, paddingHorizontal: 0, width: '100%' },
+  formTitle: { fontSize: 24, fontWeight: '800', color: '#111827', marginBottom: 4 },
+  formSubtitle: { fontSize: 14, color: '#6B7280', marginBottom: 24 },
 })

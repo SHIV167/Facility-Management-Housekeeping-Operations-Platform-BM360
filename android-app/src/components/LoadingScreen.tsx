@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react'
-import { View, Text, Image, StyleSheet, ActivityIndicator } from 'react-native'
+import { View, Text, Image, StyleSheet, ActivityIndicator, Dimensions } from 'react-native'
 import { colors } from '../lib/theme'
+
+const { width, height } = Dimensions.get('window')
 
 // Custom loading screen matching the screenshot with building image
 export function LoadingScreen({ onComplete }: { onComplete: () => void }) {
@@ -11,8 +13,8 @@ export function LoadingScreen({ onComplete }: { onComplete: () => void }) {
 
   return (
     <View style={styles.container}>
-      {/* Background image - sized for mobile screen */}
-      <Image source={require('../../assets/bharat-mandapam.jpg')} style={styles.backgroundImage} resizeMode="contain" />
+      {/* Background image - portrait-cropped for mobile screens */}
+      <Image source={require('../../assets/nataraja-loader.png')} style={styles.backgroundImage} resizeMode="cover" />
 
       {/* Dark overlay for text readability */}
       <View style={styles.overlay} />
@@ -58,19 +60,20 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#000' },
   backgroundImage: {
     position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
+    width: width, height: height,
   },
   overlay: {
     position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
     backgroundColor: 'rgba(0, 0, 0, 0.3)',
   },
   contentContainer: {
-    flex: 1, paddingTop: 80, paddingBottom: 80, paddingHorizontal: 20,
+    flex: 1, paddingTop: height * 0.1, paddingBottom: height * 0.1, paddingHorizontal: 20,
     justifyContent: 'space-between',
   },
   logoSection: {
     alignItems: 'center',
   },
-  logo: { width: 120, height: 36 },
+  logo: { width: width * 0.3, height: width * 0.09 },
   bharatText: {
     fontSize: 14, fontWeight: '800', color: '#FFFFFF', marginTop: 8,
     textShadowColor: 'rgba(0,0,0,0.5)', textShadowOffset: { width: 0, height: 1 },
