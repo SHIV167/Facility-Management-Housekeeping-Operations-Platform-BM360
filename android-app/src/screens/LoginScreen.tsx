@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react'
 import {
   View, Text, TextInput, TouchableOpacity, Image, ScrollView,
-  KeyboardAvoidingView, Platform, ActivityIndicator, StyleSheet, Dimensions,
+  KeyboardAvoidingView, Platform, ActivityIndicator, StyleSheet, Dimensions, Animated,
 } from 'react-native'
 import { useAuth } from '../lib/auth'
 import { colors, spacing } from '../lib/theme'
@@ -21,6 +21,23 @@ export default function LoginScreen() {
   const [loading, setLoading] = useState(false)
   const [countdown, setCountdown] = useState(20)
   const otpRefs = useRef<any[]>([])
+  const marqueeAnim = useRef(new Animated.Value(0))
+
+  // Infinite marquee for the skyline footer strip
+  useEffect(() => {
+    const stripW = 198 // displayed width of one skyline tile (769x350 at height 90)
+    const tilesPerSet = Math.ceil(SCREEN_W / stripW) + 1
+    const setWidth = stripW * tilesPerSet
+    const anim = Animated.loop(
+      Animated.timing(marqueeAnim.current, {
+        toValue: -setWidth,
+        duration: setWidth * 18, // ~18ms per px for smooth constant speed
+        useNativeDriver: true,
+      })
+    )
+    anim.start()
+    return () => anim.stop()
+  }, [])
 
   useEffect(() => {
     let timer: number
@@ -70,32 +87,28 @@ export default function LoginScreen() {
 
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: '#F5F5F5' }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      {/* Mandapam image banner header */}
+      {/* Mandapam twilight banner header - text is baked into the image */}
       <View style={styles.header}>
-        <Image source={require('../../assets/nataraja-loader.png')} style={styles.headerImage} resizeMode="cover" />
-        <View style={styles.headerOverlay} />
-        <View style={styles.brandSection}>
-          <Image source={require('../../assets/bm360_logo.png')} style={styles.logo} resizeMode="contain" />
-          <Text style={styles.bharatText}>BHARAT MANDAPAM</Text>
-          <Text style={styles.taglineText}>OPERATIONS • MAINTENANCE • HOUSEKEEPING</Text>
-        </View>
+        <Image source={require('../../assets/mandapam-twilight.png')} style={styles.headerImage} resizeMode="cover" />
       </View>
 
       {/* White bottom section */}
       <View style={styles.content}>
-        <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingTop: 36 }} keyboardShouldPersistTaps="handled">
+        <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingTop: 36, paddingBottom: 110 }} keyboardShouldPersistTaps="handled">
           <Text style={styles.formTitle}>Welcome Back</Text>
           <Text style={styles.formSubtitle}>{adminMode ? 'Sign in with your credentials' : 'Enter your mobile number to continue'}</Text>
           {!adminMode && !otpSent && (
             <>
               <View style={styles.inputRow}>
-                <Ionicons name="call-outline" size={20} color="#9CA3AF" />
+                <View style={styles.inputIconWrap}>
+                  <Ionicons name="call" size={18} color="#FF6B35" />
+                </View>
                 <TextInput
                   value={mobile}
-                  onChangeText={setMobile}
+                  onChangeText={(t) => setMobile(t.replace(/\D/g, '').slice(0, 10))}
                   placeholder="Enter 10-digit Mobile Number"
                   placeholderTextColor="#9CA3AF"
-                  keyboardType="phone-pad"
+                  keyboardType="number-pad"
                   maxLength={10}
                   style={styles.input}
                 />
@@ -163,11 +176,15 @@ export default function LoginScreen() {
           {adminMode && (
             <>
               <View style={styles.inputRow}>
-                <Ionicons name="person-outline" size={20} color="#9CA3AF" />
+                <View style={styles.inputIconWrap}>
+                  <Ionicons name="person" size={18} color="#FF6B35" />
+                </View>
                 <TextInput value={username} onChangeText={setUsername} placeholder="Username / Email" placeholderTextColor="#9CA3AF" autoCapitalize="none" style={styles.input} />
               </View>
               <View style={styles.inputRow}>
-                <Ionicons name="lock-closed-outline" size={20} color="#9CA3AF" />
+                <View style={styles.inputIconWrap}>
+                  <Ionicons name="lock-closed" size={18} color="#FF6B35" />
+                </View>
                 <TextInput value={password} onChangeText={setPassword} placeholder="Password" placeholderTextColor="#9CA3AF" secureTextEntry style={styles.input} />
               </View>
               <TouchableOpacity style={styles.loginBtn} onPress={submitPassword} disabled={loading}>
@@ -182,36 +199,31 @@ export default function LoginScreen() {
 
         </ScrollView>
       </View>
+
+      {/* Infinite scrolling skyline footer */}
+      <View style={styles.footerMarquee} pointerEvents="none">
+        <Animated.View style={[styles.marqueeTrack, { transform: [{ translateX: marqueeAnim }] }]}>
+          {[0, 1].map((copy) => (
+            <View key={copy} style={styles.marqueeSet}>
+              {Array.from({ length: Math.ceil(SCREEN_W / 198) + 1 }).map((_, i) => (
+                <Image key={i} source={require('../../assets/skyline-strip.png')} style={styles.marqueeImg} resizeMode="stretch" />
+              ))}
+            </View>
+          ))}
+        </Animated.View>
+      </View>
     </KeyboardAvoidingView>
   )
 }
 
 const styles = StyleSheet.create({
   header: {
-    height: SCREEN_H * 0.32, position: 'relative', overflow: 'hidden',
+    height: SCREEN_H * 0.38, position: 'relative', overflow: 'hidden',
     borderBottomLeftRadius: 28, borderBottomRightRadius: 28,
   },
   headerImage: {
     position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
-    width: SCREEN_W, height: SCREEN_H * 0.32,
-  },
-  headerOverlay: {
-    position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
-    backgroundColor: 'rgba(0, 0, 0, 0.25)',
-  },
-  brandSection: {
-    position: 'absolute', bottom: 22, left: 0, right: 0, alignItems: 'center',
-  },
-  logo: { width: 110, height: 34 },
-  bharatText: {
-    fontSize: 15, fontWeight: '800', color: '#FFFFFF', marginTop: 8,
-    textShadowColor: 'rgba(0,0,0,0.6)', textShadowOffset: { width: 0, height: 1 },
-    letterSpacing: 2,
-  },
-  taglineText: {
-    fontSize: 9, fontWeight: '600', color: '#FFD4A3', marginTop: 4,
-    textShadowColor: 'rgba(0,0,0,0.6)', textShadowOffset: { width: 0, height: 1 },
-    letterSpacing: 1.5,
+    width: SCREEN_W, height: SCREEN_H * 0.38,
   },
   content: {
     flex: 1, backgroundColor: '#FFFFFF',
@@ -247,7 +259,11 @@ const styles = StyleSheet.create({
     shadowColor: '#000', shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.06, shadowRadius: 8, elevation: 2,
   },
-  input: { flex: 1, height: 56, fontSize: 16, color: '#111827', marginLeft: 12 },
+  inputIconWrap: {
+    width: 38, height: 38, borderRadius: 12,
+    backgroundColor: '#FFF1E8', alignItems: 'center', justifyContent: 'center',
+  },
+  input: { flex: 1, height: 56, fontSize: 16, color: '#111827' },
   loginBtn: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10,
     height: 58, borderRadius: 16, backgroundColor: '#FF6B35',
@@ -258,4 +274,12 @@ const styles = StyleSheet.create({
   linkText: { color: '#1E3A8A', fontSize: 13, fontWeight: '700' },
   formTitle: { fontSize: 24, fontWeight: '800', color: '#111827', marginBottom: 4 },
   formSubtitle: { fontSize: 14, color: '#6B7280', marginBottom: 24 },
+  footerMarquee: {
+    position: 'absolute', bottom: 0, left: 0, right: 0, height: 90,
+    overflow: 'hidden', backgroundColor: '#0B3C4A',
+    borderTopLeftRadius: 20, borderTopRightRadius: 20,
+  },
+  marqueeTrack: { flexDirection: 'row', height: 90 },
+  marqueeSet: { flexDirection: 'row', height: 90 },
+  marqueeImg: { width: 198, height: 90 },
 })
