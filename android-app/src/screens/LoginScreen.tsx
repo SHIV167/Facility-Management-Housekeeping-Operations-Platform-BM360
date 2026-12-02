@@ -23,15 +23,20 @@ export default function LoginScreen() {
   const otpRefs = useRef<any[]>([])
   const marqueeAnim = useRef(new Animated.Value(0))
 
+  // Marquee skyline aspect ratio: 1024x352 = 2.909
+  const skylineRatio = 1024 / 352
+  const marqueeWidth = SCREEN_W
+  const marqueeHeight = marqueeWidth / skylineRatio
+
   // Infinite marquee for the skyline footer strip
   useEffect(() => {
-    const stripW = 198 // displayed width of one skyline tile (769x350 at height 90)
+    const stripW = marqueeWidth // one copy of the skyline
     const tilesPerSet = Math.ceil(SCREEN_W / stripW) + 1
     const setWidth = stripW * tilesPerSet
     const anim = Animated.loop(
       Animated.timing(marqueeAnim.current, {
         toValue: -setWidth,
-        duration: setWidth * 18, // ~18ms per px for smooth constant speed
+        duration: setWidth * 20,
         useNativeDriver: true,
       })
     )
@@ -85,16 +90,25 @@ export default function LoginScreen() {
     setError('')
   }
 
+  // Login banner aspect ratio: 1024x728 = 1.4066
+  const bannerRatio = 1024 / 728
+  const bannerWidth = SCREEN_W
+  const bannerHeight = bannerWidth / bannerRatio
+
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: '#F5F5F5' }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      {/* Mandapam twilight banner header - text is baked into the image */}
+      {/* Login banner header - text baked into image */}
       <View style={styles.header}>
-        <Image source={require('../../assets/mandapam-twilight.png')} style={styles.headerImage} resizeMode="cover" />
+        <Image
+          source={require('../../assets/login-banner.jpg')}
+          style={[styles.headerImage, { width: bannerWidth, height: bannerHeight }]}
+          resizeMode="contain"
+        />
       </View>
 
       {/* White bottom section */}
       <View style={styles.content}>
-        <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingTop: 36, paddingBottom: 110 }} keyboardShouldPersistTaps="handled">
+        <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingTop: 24, paddingBottom: marqueeHeight + 100 }} keyboardShouldPersistTaps="handled">
           <Text style={styles.formTitle}>Welcome Back</Text>
           <Text style={styles.formSubtitle}>{adminMode ? 'Sign in with your credentials' : 'Enter your mobile number to continue'}</Text>
           {!adminMode && !otpSent && (
@@ -200,13 +214,13 @@ export default function LoginScreen() {
         </ScrollView>
       </View>
 
-      {/* Infinite scrolling skyline footer */}
-      <View style={styles.footerMarquee} pointerEvents="none">
+      {/* Infinite scrolling skyline footer marquee */}
+      <View style={[styles.footerMarquee, { height: marqueeHeight }]} pointerEvents="none">
         <Animated.View style={[styles.marqueeTrack, { transform: [{ translateX: marqueeAnim.current }] }]}>
           {[0, 1].map((copy) => (
             <View key={copy} style={styles.marqueeSet}>
-              {Array.from({ length: Math.ceil(SCREEN_W / 198) + 1 }).map((_, i) => (
-                <Image key={i} source={require('../../assets/skyline-strip.png')} style={styles.marqueeImg} resizeMode="stretch" />
+              {Array.from({ length: Math.ceil(SCREEN_W / marqueeWidth) + 1 }).map((_, i) => (
+                <Image key={i} source={require('../../assets/skyline-marquee.png')} style={[styles.marqueeImg, { width: marqueeWidth, height: marqueeHeight }]} resizeMode="stretch" />
               ))}
             </View>
           ))}
@@ -218,16 +232,17 @@ export default function LoginScreen() {
 
 const styles = StyleSheet.create({
   header: {
-    height: SCREEN_H * 0.26, position: 'relative', overflow: 'hidden',
-    borderBottomLeftRadius: 28, borderBottomRightRadius: 28,
+    backgroundColor: '#F5F5F5',
+    alignItems: 'center', paddingTop: 20,
   },
   headerImage: {
-    position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
-    width: SCREEN_W, height: SCREEN_H * 0.26,
+    borderBottomLeftRadius: 28, borderBottomRightRadius: 28,
+    shadowColor: '#000', shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.15, shadowRadius: 12, elevation: 4,
   },
   content: {
     flex: 1, backgroundColor: '#FFFFFF',
-    borderTopLeftRadius: 28, borderTopRightRadius: 28, marginTop: -28,
+    borderTopLeftRadius: 28, borderTopRightRadius: 28, marginTop: -20,
   },
   shieldContainer: { alignItems: 'center', justifyContent: 'center', marginVertical: spacing.lg },
   shieldIcon: {
@@ -275,11 +290,11 @@ const styles = StyleSheet.create({
   formTitle: { fontSize: 24, fontWeight: '800', color: '#111827', marginBottom: 4 },
   formSubtitle: { fontSize: 14, color: '#6B7280', marginBottom: 24 },
   footerMarquee: {
-    position: 'absolute', bottom: 0, left: 0, right: 0, height: 90,
+    position: 'absolute', bottom: 0, left: 0, right: 0,
     overflow: 'hidden', backgroundColor: '#FFFFFF',
     borderTopWidth: 1, borderTopColor: '#E5E7EB',
   },
-  marqueeTrack: { flexDirection: 'row', height: 90 },
-  marqueeSet: { flexDirection: 'row', height: 90 },
-  marqueeImg: { width: 198, height: 90 },
+  marqueeTrack: { flexDirection: 'row' },
+  marqueeSet: { flexDirection: 'row' },
+  marqueeImg: {},
 })
