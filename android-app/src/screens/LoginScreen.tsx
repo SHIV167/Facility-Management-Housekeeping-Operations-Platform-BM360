@@ -4,6 +4,7 @@ import {
   KeyboardAvoidingView, Platform, ActivityIndicator, StyleSheet, Dimensions, Animated,
 } from 'react-native'
 import { useAuth } from '../lib/auth'
+import { useRouter } from 'expo-router'
 import { colors, spacing } from '../lib/theme'
 import { Ionicons } from '@expo/vector-icons'
 
@@ -11,6 +12,7 @@ const { width: SCREEN_W, height: SCREEN_H } = Dimensions.get('window')
 
 export default function LoginScreen() {
   const { loginMobile, loginPassword } = useAuth()
+  const router = useRouter()
   const [adminMode, setAdminMode] = useState(false)
   const [mobile, setMobile] = useState('')
   const [otp, setOtp] = useState(['', '', '', '', '', ''])
@@ -67,7 +69,8 @@ export default function LoginScreen() {
     setLoading(true); setError('')
     const r = await loginMobile(mobile, otpValue)
     setLoading(false)
-    if (!r.ok) setError(r.error || 'Login failed')
+    if (!r.ok) { setError(r.error || 'Login failed'); return }
+    router.replace('/dashboard')
   }
 
   const submitPassword = async () => {
@@ -75,7 +78,8 @@ export default function LoginScreen() {
     setLoading(true); setError('')
     const r = await loginPassword(username.trim(), password)
     setLoading(false)
-    if (!r.ok) setError(r.error || 'Invalid credentials')
+    if (!r.ok) { setError(r.error || 'Invalid credentials'); return }
+    router.replace('/dashboard')
   }
 
   const onOtpChange = (text: string, i: number) => {
