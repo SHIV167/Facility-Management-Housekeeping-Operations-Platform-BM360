@@ -141,7 +141,7 @@ const [navTip, setNavTip] = useState<{ label: string; top: number } | null>(null
 
   return (
     <div className="admin-shell min-h-screen flex bg-[#f3f5f8]">
-      <DocumentTitle title={`${official.name} • ITPO Official`} />
+      <DocumentTitle title={`${official.name} • ${t('itpoOfficial')}`} />
 
       {/* Sidebar */}
       {navOpen && <div className="fixed inset-0 bg-black/40 z-30 md:hidden" onClick={() => setNavOpen(false)} />}
@@ -150,10 +150,10 @@ const [navTip, setNavTip] = useState<{ label: string; top: number } | null>(null
           <div className={`bg-white rounded-lg px-2 py-1.5 shadow-sm ${navCollapsed ? 'md:px-1' : ''}`}>
             <img src="https://vigpl.com/bm360_dark_logo.png" alt="BM360 Bharat Mandapam" className="h-8 w-auto" />
           </div>
-          <button onClick={() => setNavCollapsed(!navCollapsed)} className="hidden md:flex p-1 text-[#9ec3d0] hover:text-white shrink-0" title="Toggle sidebar">
+          <button onClick={() => setNavCollapsed(!navCollapsed)} className="hidden md:flex p-1 text-[#9ec3d0] hover:text-white shrink-0" title={t('toggleSidebar')}>
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d={navCollapsed ? 'M9 5l7 7-7 7' : 'M15 19l-7-7 7-7'} /></svg>
           </button>
-          <button onClick={() => setNavOpen(false)} className="md:hidden ml-auto p-1.5 text-[#9ec3d0] hover:text-white hover:bg-white/10 rounded-lg" title="Close menu">
+          <button onClick={() => setNavOpen(false)} className="md:hidden ml-auto p-1.5 text-[#9ec3d0] hover:text-white hover:bg-white/10 rounded-lg" title={t('closeMenu')}>
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
           </button>
         </div>
@@ -165,13 +165,13 @@ const [navTip, setNavTip] = useState<{ label: string; top: number } | null>(null
             </span>
             <span className={`flex-1 min-w-0 ${navCollapsed ? 'md:hidden' : ''}`}>
               <span className="block text-[13px] font-semibold leading-tight">{official.name}</span>
-              <span className="block text-[10px] text-[#9ec3d0] leading-tight mt-0.5">ITPO Official • BM360</span>
+              <span className="block text-[10px] text-[#9ec3d0] leading-tight mt-0.5">{t('itpoOfficial')} • BM360</span>
             </span>
           </div>
         </div>
 
         <div className="flex-1 min-h-0 overflow-y-auto sidebar-scroll px-3 pt-3 pb-2">
-          <p className={`px-2 pb-1.5 text-[10px] font-semibold tracking-[0.14em] text-[#7f9eab] ${navCollapsed ? 'md:hidden' : ''}`}>MY WORKSPACE</p>
+          <p className={`px-2 pb-1.5 text-[10px] font-semibold tracking-[0.14em] text-[#7f9eab] ${navCollapsed ? 'md:hidden' : ''}`}>{t('myWorkspace').toUpperCase()}</p>
           <nav className="space-y-0.5">
             {navItems.map((item) => {
               const active = item.id === activeView
@@ -188,7 +188,7 @@ const [navTip, setNavTip] = useState<{ label: string; top: number } | null>(null
 
         <div className="px-3.5 py-2.5 border-t border-white/10">
           <div className={`flex items-center justify-between ${navCollapsed ? 'md:justify-center' : ''}`}>
-            <span className={`text-[11px] text-[#b7d0d8] ${navCollapsed ? 'md:hidden' : ''}`}>Language / हिंदी</span>
+            <span className={`text-[11px] text-[#b7d0d8] ${navCollapsed ? 'md:hidden' : ''}`}>{t('language')}</span>
             <div className="flex items-center rounded-full bg-[#082f3b] p-0.5">
               <button onClick={() => setLanguage('en')} className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${language === 'en' ? 'bg-[#22a35a] text-white' : 'text-[#b7d0d8]'}`}>EN</button>
               <button onClick={() => setLanguage('hi')} className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${language === 'hi' ? 'bg-[#22a35a] text-white' : 'text-[#b7d0d8]'}`}>हिंदी</button>
@@ -230,13 +230,13 @@ const [navTip, setNavTip] = useState<{ label: string; top: number } | null>(null
       <div className="flex-1 flex flex-col min-w-0">
         <header className="sticky top-0 z-30 h-14 bg-white border-b border-[#e8edf2] px-4 flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2 text-[13px] text-[#6b7280] min-w-0">
-            <button onClick={() => setNavOpen(true)} className="md:hidden p-1.5 -ml-1.5 text-[#374151] hover:bg-[#f3f5f8] rounded-lg" title="Menu">
+            <button onClick={() => setNavOpen(true)} className="md:hidden p-1.5 -ml-1.5 text-[#374151] hover:bg-[#f3f5f8] rounded-lg" title={t('menu')}>
               <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M4 6h16M4 12h16M4 18h16" /></svg>
             </button>
             <svg className="w-4 h-4 hidden sm:block" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.7} d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" /></svg>
             <img src="https://vigpl.com/bm360_dark_logo.png" alt="BM360" className="h-4 w-auto" />
             <svg className="w-3.5 h-3.5 text-[#9ca3af] hidden sm:block" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M9 5l7 7-7 7" /></svg>
-            <span className="text-[#111827] font-semibold truncate">ITPO Official Dashboard</span>
+            <span className="text-[#111827] font-semibold truncate">{t('itpoOfficialDashboard')}</span>
           </div>
           <div className="flex items-center gap-3">
             <button onClick={() => setShowComplaintForm(true)} className="inline-flex items-center gap-1.5 px-3.5 py-2 text-[13px] font-semibold text-white bg-[#0e4c5e] rounded-lg hover:bg-[#0b3c4a] shadow-sm">
@@ -253,7 +253,7 @@ const [navTip, setNavTip] = useState<{ label: string; top: number } | null>(null
                 <p className="text-[12.5px] font-semibold text-[#111827]">{official.name}</p>
                 <p className="text-[11px] text-[#6b7280]">{official.designation}</p>
               </div>
-              <button onClick={handleLogout} title="Logout" className="ml-1 p-1.5 text-[#dc2626] hover:bg-[#fef2f2] rounded-lg transition-colors">
+              <button onClick={handleLogout} title={t('logoutTitle')} className="ml-1 p-1.5 text-[#dc2626] hover:bg-[#fef2f2] rounded-lg transition-colors">
                 <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" /></svg>
               </button>
             </div>
@@ -315,16 +315,16 @@ const [navTip, setNavTip] = useState<{ label: string; top: number } | null>(null
                 ))}
               </div>
               <div className="mt-4 pt-4 border-t border-[#eef1f4] space-y-2 text-[12.5px]">
-                <p className="text-[#6b7280]"><span className="font-semibold text-[#374151]">Phone:</span> {official.phone}</p>
-                <p className="text-[#6b7280]"><span className="font-semibold text-[#374151]">Email:</span> {official.email}</p>
+                <p className="text-[#6b7280]"><span className="font-semibold text-[#374151]">{t('phone')}:</span> {official.phone}</p>
+                <p className="text-[#6b7280]"><span className="font-semibold text-[#374151]">{t('email')}:</span> {official.email}</p>
               </div>
             </div>
 
             {/* Complaints table */}
             <div className="lg:col-span-2 bg-white rounded-xl border border-[#e8edf2] shadow-[0_1px_2px_rgba(16,24,40,0.04)] overflow-hidden">
               <div className="px-5 py-3.5 border-b border-[#eef1f4]">
-                <h3 className="text-[15px] font-semibold text-[#111827]">My Complaints</h3>
-                <p className="text-[12px] text-[#9ca3af] mt-0.5">{myComplaints.length} complaints assigned to you</p>
+                <h3 className="text-[15px] font-semibold text-[#111827]">{t('myComplaints')}</h3>
+                <p className="text-[12px] text-[#9ca3af] mt-0.5">{myComplaints.length} {t('complaintsCount')}</p>
               </div>
               <div className="overflow-x-auto">
                 <table className="w-full">
@@ -382,7 +382,7 @@ const [navTip, setNavTip] = useState<{ label: string; top: number } | null>(null
             <div className="bg-white rounded-xl border border-[#e8edf2] shadow-[0_1px_2px_rgba(16,24,40,0.04)] overflow-hidden">
               <div className="px-5 py-3.5 border-b border-[#eef1f4] flex items-center justify-between">
                 <div>
-                  <h3 className="text-[15px] font-semibold text-[#111827]">My Complaints</h3>
+                  <h3 className="text-[15px] font-semibold text-[#111827]">{t('myComplaints')}</h3>
                   <p className="text-[12px] text-[#9ca3af] mt-0.5">{myComplaints.length} complaints assigned to you</p>
                 </div>
               </div>
@@ -461,9 +461,9 @@ const [navTip, setNavTip] = useState<{ label: string; top: number } | null>(null
                       </div>
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-center">
-                      <div className="rounded-lg bg-[#f8fafc] py-2"><p className="text-[16px] font-bold text-[#111827]">{zoneComplaints.length}</p><p className="text-[10px] text-[#6b7280]">Total</p></div>
-                      <div className="rounded-lg bg-[#fff7ed] py-2"><p className="text-[16px] font-bold text-[#ea580c]">{zoneComplaints.length - zResolved}</p><p className="text-[10px] text-[#6b7280]">Pending</p></div>
-                      <div className="rounded-lg bg-[#e8f8ef] py-2"><p className="text-[16px] font-bold text-[#16a34a]">{zResolved}</p><p className="text-[10px] text-[#6b7280]">Resolved</p></div>
+                      <div className="rounded-lg bg-[#f8fafc] py-2"><p className="text-[16px] font-bold text-[#111827]">{zoneComplaints.length}</p><p className="text-[10px] text-[#6b7280]">{t('total')}</p></div>
+                      <div className="rounded-lg bg-[#fff7ed] py-2"><p className="text-[16px] font-bold text-[#ea580c]">{zoneComplaints.length - zResolved}</p><p className="text-[10px] text-[#6b7280]">{t('pending')}</p></div>
+                      <div className="rounded-lg bg-[#e8f8ef] py-2"><p className="text-[16px] font-bold text-[#16a34a]">{zResolved}</p><p className="text-[10px] text-[#6b7280]">{t('resolved')}</p></div>
                     </div>
                   </div>
                 )

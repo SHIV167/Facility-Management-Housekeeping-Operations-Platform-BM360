@@ -307,6 +307,13 @@ export const translations = {
     toggleSidebar: 'Toggle sidebar',
     closeMenu: 'Close menu',
     agencyPortal: 'Agency Portal',
+    view: 'View',
+    pageNotFound: 'Page not found',
+    itpoDashboard: 'ITPO Dashboard',
+    itpoPortal: 'ITPO Portal',
+    itpoOfficial: 'ITPO Official',
+    performanceRanking: 'Performance Ranking',
+    total: 'Total',
   },
   hi: {
     // Common
@@ -616,6 +623,13 @@ export const translations = {
     toggleSidebar: 'साइडबार टॉगल करें',
     closeMenu: 'मेनू बंद करें',
     agencyPortal: 'एजेंसी पोर्टल',
+    view: 'देखें',
+    pageNotFound: 'पृष्ठ नहीं मिला',
+    itpoDashboard: 'ITPO डैशबोर्ड',
+    itpoPortal: 'ITPO पोर्टल',
+    itpoOfficial: 'ITPO अधिकारी',
+    performanceRanking: 'प्रदर्शन रैंकिंग',
+    total: 'कुल',
   },
 }
 

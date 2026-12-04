@@ -243,8 +243,8 @@ export default function ITPODashboardPage() {
                       </td>
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-2">
-                          <button className="text-[12.5px] font-medium text-[#2563eb] hover:underline">View</button>
-                          <button className="text-[12.5px] font-medium text-[#374151] hover:underline">Edit</button>
+                          <button className="text-[12.5px] font-medium text-[#2563eb] hover:underline">{t('view')}</button>
+                          <button className="text-[12.5px] font-medium text-[#374151] hover:underline">{t('edit')}</button>
                         </div>
                       </td>
                     </tr>
@@ -289,7 +289,7 @@ export default function ITPODashboardPage() {
               </div>
 
               <div className="bg-white rounded-xl border border-[#e8edf2] p-5 shadow-[0_1px_2px_rgba(16,24,40,0.04)]">
-                <h3 className="text-[15px] font-semibold text-[#111827] mb-4">Response Time Analysis</h3>
+                <h3 className="text-[15px] font-semibold text-[#111827] mb-4">{t('responseTimeAnalysis')}</h3>
                 <div className="space-y-2.5">
                   {officials.map((official) => (
                     <div key={official.id} className="flex items-center justify-between p-3 bg-[#fafbfc] rounded-lg border border-[#f0f2f5]">
@@ -308,7 +308,7 @@ export default function ITPODashboardPage() {
 
             <div className="bg-white rounded-xl border border-[#e8edf2] shadow-[0_1px_2px_rgba(16,24,40,0.04)] overflow-hidden">
               <div className="px-5 py-3.5 border-b border-[#eef1f4]">
-                <h3 className="text-[15px] font-semibold text-[#111827]">Performance Ranking</h3>
+                <h3 className="text-[15px] font-semibold text-[#111827]">{t('performanceRanking')}</h3>
               </div>
               <table className="w-full">
                 <thead>
@@ -401,7 +401,7 @@ export default function ITPODashboardPage() {
                   <svg className="w-[18px] h-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" /></svg>
                 </div>
                 <div>
-                  <h1 className="text-[20px] font-semibold text-[#1f2937] leading-tight">Reports & Analytics</h1>
+                  <h1 className="text-[20px] font-semibold text-[#1f2937] leading-tight">{t('reportsAnalytics')}</h1>
                   <p className="text-[13px] text-[#6b7280] mt-0.5">{t('generateReports')}</p>
                 </div>
               </div>
@@ -430,13 +430,13 @@ export default function ITPODashboardPage() {
         )
 
       default:
-        return <div>Page not found</div>
+        return <div>{t('pageNotFound')}</div>
     }
   }
 
   return (
     <div className="admin-shell min-h-screen flex bg-[#f3f5f8]">
-      <DocumentTitle title="ITPO Dashboard" />
+      <DocumentTitle title={t('itpoDashboard')} />
       {/* Sidebar - same theme as main dashboard */}
       {navOpen && <div className="fixed inset-0 bg-black/40 z-30 md:hidden" onClick={() => setNavOpen(false)} />}
       <aside className={`fixed inset-y-0 left-0 z-40 w-[270px] bg-[#0b3c4a] text-white flex flex-col transform transition-transform duration-200 ${navOpen ? 'translate-x-0' : '-translate-x-full'} md:sticky md:top-0 md:bottom-auto md:left-auto md:h-screen md:self-start md:translate-x-0 md:w-[248px] md:shrink-0`}>
@@ -444,7 +444,7 @@ export default function ITPODashboardPage() {
           <div className="bg-white rounded-lg px-2 py-1.5 shadow-sm flex-1">
             <img src="https://vigpl.com/bm360_dark_logo.png" alt="BM360 Bharat Mandapam" className="h-9 w-auto mx-auto" />
           </div>
-          <button onClick={() => setNavOpen(false)} className="md:hidden p-1.5 text-[#9ec3d0] hover:text-white hover:bg-white/10 rounded-lg" title="Close menu">
+          <button onClick={() => setNavOpen(false)} className="md:hidden p-1.5 text-[#9ec3d0] hover:text-white hover:bg-white/10 rounded-lg" title={t('closeMenu')}>
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
           </button>
         </div>
@@ -455,20 +455,20 @@ export default function ITPODashboardPage() {
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.7} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" /></svg>
             </span>
             <span className="flex-1 min-w-0">
-              <span className="block text-[13px] font-semibold leading-tight">ITPO Dashboard</span>
-              <span className="block text-[10px] text-[#9ec3d0] leading-tight mt-0.5">BM360 · ITPO Portal</span>
+              <span className="block text-[13px] font-semibold leading-tight">{t('itpoDashboard')}</span>
+              <span className="block text-[10px] text-[#9ec3d0] leading-tight mt-0.5">BM360 · {t('itpoPortal')}</span>
             </span>
           </div>
         </div>
 
         <div className="flex-1 min-h-0 overflow-y-auto sidebar-scroll px-3 pt-3 pb-2">
-          <p className="px-2 pb-1.5 text-[10px] font-semibold tracking-[0.14em] text-[#7f9eab]">ITPO OFFICIALS</p>
+          <p className="px-2 pb-1.5 text-[10px] font-semibold tracking-[0.14em] text-[#7f9eab]">{t('itpoOfficials').toUpperCase()}</p>
           <nav className="space-y-0.5">{navItems.map(navButton)}</nav>
         </div>
 
         <div className="px-3.5 py-2.5 border-t border-white/10">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] text-[#b7d0d8]">Language / हिंदी</span>
+            <span className="text-[11px] text-[#b7d0d8]">{t('language')}</span>
             <div className="flex items-center rounded-full bg-[#082f3b] p-0.5">
               <button onClick={() => setLanguage('en')} className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${language === 'en' ? 'bg-[#22a35a] text-white' : 'text-[#b7d0d8]'}`}>EN</button>
               <button onClick={() => setLanguage('hi')} className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${language === 'hi' ? 'bg-[#22a35a] text-white' : 'text-[#b7d0d8]'}`}>हिंदी</button>
@@ -481,20 +481,20 @@ export default function ITPODashboardPage() {
             <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.7} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" /></svg>
           </div>
           <div className="min-w-0 flex-1">
-            <p className="text-[13px] font-semibold leading-tight truncate">ITPO Administrator</p>
-            <p className="text-[11px] text-[#9ec3d0] leading-tight">ITPO Official</p>
+            <p className="text-[13px] font-semibold leading-tight truncate">{t('itpoAdministrator')}</p>
+            <p className="text-[11px] text-[#9ec3d0] leading-tight">{t('itpoOfficial')}</p>
           </div>
-          <button onClick={handleLogout} className="text-[#9ec3d0] hover:text-white transition-colors" title="Logout">
+          <button onClick={handleLogout} className="text-[#9ec3d0] hover:text-white transition-colors" title={t('logoutTitle')}>
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.7} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" /></svg>
           </button>
         </div>
 
         <div className="relative mx-3 mb-3 rounded-xl border border-[#1b8f84] bg-[#0c4654] px-3 py-2">
-          <p className="text-[9px] font-semibold tracking-[0.12em] text-[#8fb4c0]">OPERATIONAL ZONE</p>
+          <p className="text-[9px] font-semibold tracking-[0.12em] text-[#8fb4c0]">{t('operationalZone').toUpperCase()}</p>
           <div className="flex items-center justify-between gap-2 mt-0.5">
             <p className="text-[12px] text-white truncate">{operationalZone}</p>
             <button onClick={() => setZoneModalOpen(true)} className="shrink-0 inline-flex items-center gap-0.5 text-[12px] font-medium text-[#5eead4]">
-              Change
+              {t('change')}
               <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M19 9l-7 7-7-7" /></svg>
             </button>
           </div>
@@ -505,7 +505,7 @@ export default function ITPODashboardPage() {
       <div className="flex-1 flex flex-col min-w-0">
         <header className="h-14 bg-white border-b border-[#e8edf2] px-4 flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2 text-[13px] text-[#6b7280]">
-            <button onClick={() => setNavOpen(true)} className="md:hidden p-1.5 -ml-1.5 text-[#374151] hover:bg-[#f3f5f8] rounded-lg" title="Menu">
+            <button onClick={() => setNavOpen(true)} className="md:hidden p-1.5 -ml-1.5 text-[#374151] hover:bg-[#f3f5f8] rounded-lg" title={t('menu')}>
               <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M4 6h16M4 12h16M4 18h16" /></svg>
             </button>
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.7} d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" /></svg>
@@ -540,8 +540,8 @@ export default function ITPODashboardPage() {
 
               <div className="w-8 h-8 rounded-full bg-[#e8eefc] text-[#1d4ed8] text-[11px] font-bold flex items-center justify-center">IA</div>
               <div className="leading-tight">
-                <p className="text-[12.5px] font-semibold text-[#111827]">ITPO Administrator</p>
-                <p className="text-[11px] text-[#6b7280]">ITPO Official</p>
+                <p className="text-[12.5px] font-semibold text-[#111827]">{t('itpoAdministrator')}</p>
+                <p className="text-[11px] text-[#6b7280]">{t('itpoOfficial')}</p>
               </div>
             </div>
           </div>
