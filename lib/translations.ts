@@ -240,6 +240,12 @@ export const translations = {
     taggedZones: 'Tagged Zones',
     itpoOfficialDashboard: 'ITPO Official Dashboard',
     empId: 'Employee ID',
+    totalAssigned: 'Total Assigned',
+    noComplaintsAssigned: 'No complaints assigned to this official yet.',
+    noZonesTagged: 'No zones tagged to this official.',
+    noComplaintData: 'No complaint data for reports yet.',
+    resolutionRate: 'Resolution Rate',
+    complaintStatusBreakdown: 'Complaint Status Breakdown',
   },
   hi: {
     // Common
@@ -482,6 +488,12 @@ export const translations = {
     taggedZones: 'टैग किए गए क्षेत्र',
     itpoOfficialDashboard: 'ITPO अधिकारी डैशबोर्ड',
     empId: 'कर्मचारी आईडी',
+    totalAssigned: 'कुल असाइन किया गया',
+    noComplaintsAssigned: 'इस अधिकारी को अभी तक कोई शिकायत सौंपी नहीं गई है।',
+    noZonesTagged: 'इस अधिकारी को कोई क्षेत्र टैग नहीं किया गया है।',
+    noComplaintData: 'रिपोर्ट के लिए अभी कोई शिकायत डेटा नहीं है।',
+    resolutionRate: 'समाधान दर',
+    complaintStatusBreakdown: 'शिकायत स्थिति विवरण',
   },
 }
 

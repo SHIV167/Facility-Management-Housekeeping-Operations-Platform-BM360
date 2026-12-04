@@ -6,7 +6,7 @@ import DocumentTitle from '@/components/DocumentTitle'
 import RegisterComplaintModal from '@/components/RegisterComplaintModal'
 import ComplaintDetailsModal from '@/components/ComplaintDetailsModal'
 import { useToast } from '@/components/Toast'
-import { translations } from '@/lib/translations'
+import { useLanguage } from '@/lib/LanguageContext'
 import { useComplaints, useOfficials, useUpdateComplaint, useDeleteComplaint } from '@/lib/hooks'
 import { SkeletonPage } from '@/components/Skeleton'
 
@@ -20,6 +20,7 @@ const fallbackComplaints: any[] = []
 
 function OfficialDashboard() {
   const router = useRouter()
+  const { language, setLanguage, t } = useLanguage()
   // React Query hooks
   const { data: dbOfficials = [], isLoading: officialsLoading, refetch: refetchOfficials } = useOfficials()
   const { data: dbComplaints = [], isLoading: complaintsLoading, refetch: refetchComplaints } = useComplaints()
@@ -39,7 +40,6 @@ function OfficialDashboard() {
   const [allComplaints, setAllComplaints] = useState<any[]>(fallbackComplaints)
   const official = officials.find((o) => o.id === officialId) ?? officials[0]
 
-  const [language, setLanguage] = useState<'en' | 'hi'>('en')
   const [activeView, setActiveView] = useState<'overview' | 'complaints' | 'zones' | 'reports'>('overview')
   const [compPage, setCompPage] = useState(1)
   const [navOpen, setNavOpen] = useState(false)
@@ -55,21 +55,21 @@ const [navTip, setNavTip] = useState<{ label: string; top: number } | null>(null
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ id, status, actor: official.name, role: 'ITPO Official' }),
     }).then((r) => r.json()).then((d) => {
-      if (d.ok) { toast(status === 'COMPLETED' ? 'Complaint marked completed' : 'Complaint reopened', 'success'); refetchComplaints() }
-      else toast(d.error || 'Update failed', 'error')
-    }).catch(() => toast('Update failed', 'error'))
+      if (d.ok) { toast(status === 'COMPLETED' ? t('complaintMarkedCompleted') : t('complaintReopened'), 'success'); refetchComplaints() }
+      else toast(d.error || t('updateFailed'), 'error')
+    }).catch(() => toast(t('updateFailed'), 'error'))
   }
 
   const deleteComplaint = (id: number) => {
-    if (!window.confirm('Delete this complaint permanently?')) return
+    if (!window.confirm(t('deleteComplaintPermanently'))) return
     fetch('/api/complaints', {
       method: 'DELETE',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ id }),
     }).then((r) => r.json()).then((d) => {
-      if (d.ok) { toast('Complaint deleted', 'success'); refetchComplaints() }
-      else toast('Delete failed', 'error')
-    }).catch(() => toast('Delete failed', 'error'))
+      if (d.ok) { toast(t('complaintDeleted'), 'success'); refetchComplaints() }
+      else toast(t('deleteFailed'), 'error')
+    }).catch(() => toast(t('deleteFailed'), 'error'))
   }
 
   // Sync React Query data to local state
@@ -124,12 +124,11 @@ const [navTip, setNavTip] = useState<{ label: string; top: number } | null>(null
       ? 'bg-[#fff7ed] text-[#ea580c]'
       : 'bg-[#eef2ff] text-[#4f46e5]'
 
-  const t = translations[language]
   const navItems = [
-    { id: 'overview', label: t.myOverview, icon: 'grid' },
-    { id: 'complaints', label: t.myComplaints, icon: 'clipboard', badge: String(myComplaints.length) },
-    { id: 'zones', label: t.myZones, icon: 'pin' },
-    { id: 'reports', label: t.myReports, icon: 'chart' },
+    { id: 'overview', label: t('myOverview'), icon: 'grid' },
+    { id: 'complaints', label: t('myComplaints'), icon: 'clipboard', badge: String(myComplaints.length) },
+    { id: 'zones', label: t('myZones'), icon: 'pin' },
+    { id: 'reports', label: t('myReports'), icon: 'chart' },
   ]
 
   const NavIcon = ({ name }: { name: string }) => {
@@ -205,13 +204,13 @@ const [navTip, setNavTip] = useState<{ label: string; top: number } | null>(null
             <p className="text-[13px] font-semibold leading-tight truncate">{official.name}</p>
             <p className="text-[11px] text-[#9ec3d0] leading-tight">{official.designation} • ITPO</p>
           </div>
-          <button onClick={() => router.push('/admin')} className="text-[#9ec3d0] hover:text-white transition-colors" title="Back to Admin">
+          <button onClick={() => router.push('/admin')} className="text-[#9ec3d0] hover:text-white transition-colors" title={t('backToAdmin')}>
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.7} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" /></svg>
           </button>
         </div>
 
         <div className="relative mx-3 mb-3 rounded-xl border border-[#1b8f84] bg-[#0c4654] px-3 py-2">
-          <p className="text-[9px] font-semibold tracking-[0.12em] text-[#8fb4c0]">TAGGED ZONES</p>
+          <p className="text-[9px] font-semibold tracking-[0.12em] text-[#8fb4c0]">{t('taggedZones')}</p>
           <p className="text-[12px] text-white truncate mt-0.5">{official.zones}</p>
         </div>
       </aside>
@@ -274,7 +273,7 @@ const [navTip, setNavTip] = useState<{ label: string; top: number } | null>(null
                   <span className="text-[#9ca3af]">•</span>
                   <span className="text-[12.5px] text-[#6b7280]">{official.username}</span>
                   <span className="text-[#9ca3af]">•</span>
-                  <span className="text-[12.5px] text-[#6b7280]">Emp ID: {official.employeeId}</span>
+                  <span className="text-[12.5px] text-[#6b7280]">{t('empId')}: {official.employeeId}</span>
                   <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold ${official.status === 'Active' ? 'bg-[#e8f8ef] text-[#16a34a]' : 'bg-[#f3f4f6] text-[#6b7280]'}`}>{official.status}</span>
                 </div>
               </div>
@@ -286,10 +285,10 @@ const [navTip, setNavTip] = useState<{ label: string; top: number } | null>(null
           {/* Stats */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
             {[
-              { label: 'TOTAL ASSIGNED', value: String(myComplaints.length), iconBg: 'bg-[#eef2ff]', iconColor: 'text-[#4f46e5]', icon: 'clipboard' },
-              { label: 'RESOLVED', value: String(resolved), iconBg: 'bg-[#e8f8ef]', iconColor: 'text-[#16a34a]', icon: 'check' },
-              { label: 'PENDING', value: String(pending), iconBg: 'bg-[#fff7ed]', iconColor: 'text-[#ea580c]', icon: 'clock' },
-              { label: 'TAGGED ZONES', value: String(zoneList.length), iconBg: 'bg-[#e6f7f4]', iconColor: 'text-[#0f766e]', icon: 'pin' },
+              { label: t('totalAssigned'), value: String(myComplaints.length), iconBg: 'bg-[#eef2ff]', iconColor: 'text-[#4f46e5]', icon: 'clipboard' },
+              { label: t('resolved'), value: String(resolved), iconBg: 'bg-[#e8f8ef]', iconColor: 'text-[#16a34a]', icon: 'check' },
+              { label: t('pending'), value: String(pending), iconBg: 'bg-[#fff7ed]', iconColor: 'text-[#ea580c]', icon: 'clock' },
+              { label: t('taggedZones'), value: String(zoneList.length), iconBg: 'bg-[#e6f7f4]', iconColor: 'text-[#0f766e]', icon: 'pin' },
             ].map((card) => (
               <div key={card.label} className="bg-white rounded-xl border border-[#e8edf2] px-4 py-3.5 flex items-center justify-between shadow-[0_1px_2px_rgba(16,24,40,0.04)]">
                 <div>
@@ -306,7 +305,7 @@ const [navTip, setNavTip] = useState<{ label: string; top: number } | null>(null
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
             {/* Zones card */}
             <div className="bg-white rounded-xl border border-[#e8edf2] shadow-[0_1px_2px_rgba(16,24,40,0.04)] p-5">
-              <h3 className="text-[15px] font-semibold text-[#111827] mb-3">Tagged Operational Zones</h3>
+              <h3 className="text-[15px] font-semibold text-[#111827] mb-3">{t('taggedOperationalZones')}</h3>
               <div className="flex flex-wrap gap-2">
                 {zoneList.map((z) => (
                   <span key={z} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#f8fafc] border border-[#e8edf2] text-[12.5px] font-medium text-[#374151]">
@@ -357,7 +356,7 @@ const [navTip, setNavTip] = useState<{ label: string; top: number } | null>(null
                       </tr>
                     ))}
                     {myComplaints.length === 0 && (
-                      <tr><td colSpan={8} className="px-4 py-10 text-center text-[13px] text-[#9ca3af]">No complaints assigned to this official yet.</td></tr>
+                      <tr><td colSpan={8} className="px-4 py-10 text-center text-[13px] text-[#9ca3af]">{t('noComplaintsAssigned')}</td></tr>
                     )}
                   </tbody>
                 </table>
@@ -425,7 +424,7 @@ const [navTip, setNavTip] = useState<{ label: string; top: number } | null>(null
                       </tr>
                     ))}
                     {myComplaints.length === 0 && (
-                      <tr><td colSpan={8} className="px-4 py-10 text-center text-[13px] text-[#9ca3af]">No complaints assigned to this official yet.</td></tr>
+                      <tr><td colSpan={8} className="px-4 py-10 text-center text-[13px] text-[#9ca3af]">{t('noComplaintsAssigned')}</td></tr>
                     )}
                   </tbody>
                 </table>
@@ -470,7 +469,7 @@ const [navTip, setNavTip] = useState<{ label: string; top: number } | null>(null
                 )
               })}
               {zoneList.length === 0 && (
-                <div className="col-span-full bg-white rounded-xl border border-[#e8edf2] p-10 text-center text-[13px] text-[#9ca3af]">No zones tagged to this official.</div>
+                <div className="col-span-full bg-white rounded-xl border border-[#e8edf2] p-10 text-center text-[13px] text-[#9ca3af]">{t('noZonesTagged')}</div>
               )}
             </div>
           )}
@@ -479,10 +478,10 @@ const [navTip, setNavTip] = useState<{ label: string; top: number } | null>(null
             <div className="space-y-4">
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
                 {[
-                  { label: 'TOTAL COMPLAINTS', value: myComplaints.length, cls: 'text-[#4f46e5] bg-[#eef2ff]' },
-                  { label: 'RESOLVED', value: resolved, cls: 'text-[#16a34a] bg-[#e8f8ef]' },
-                  { label: 'PENDING', value: pending, cls: 'text-[#ea580c] bg-[#fff7ed]' },
-                  { label: 'RESOLUTION RATE', value: myComplaints.length ? Math.round((resolved / myComplaints.length) * 100) + '%' : '—', cls: 'text-[#0f766e] bg-[#e6f7f4]' },
+                  { label: t('totalComplaints'), value: myComplaints.length, cls: 'text-[#4f46e5] bg-[#eef2ff]' },
+                  { label: t('resolved'), value: resolved, cls: 'text-[#16a34a] bg-[#e8f8ef]' },
+                  { label: t('pending'), value: pending, cls: 'text-[#ea580c] bg-[#fff7ed]' },
+                  { label: t('resolutionRate'), value: myComplaints.length ? Math.round((resolved / myComplaints.length) * 100) + '%' : '—', cls: 'text-[#0f766e] bg-[#e6f7f4]' },
                 ].map((s) => (
                   <div key={s.label} className="bg-white rounded-xl border border-[#e8edf2] px-4 py-4">
                     <p className="text-[11px] font-semibold tracking-[0.04em] text-[#6b7280]">{s.label}</p>
@@ -492,7 +491,7 @@ const [navTip, setNavTip] = useState<{ label: string; top: number } | null>(null
               </div>
               <div className="bg-white rounded-xl border border-[#e8edf2] shadow-[0_1px_2px_rgba(16,24,40,0.04)] overflow-hidden">
                 <div className="px-5 py-3.5 border-b border-[#eef1f4]">
-                  <h3 className="text-[15px] font-semibold text-[#111827]">Complaint Status Breakdown</h3>
+                  <h3 className="text-[15px] font-semibold text-[#111827]">{t('complaintStatusBreakdown')}</h3>
                 </div>
                 <div className="p-5 space-y-3">
                   {(['PENDING', 'IN_PROGRESS', 'COMPLETED'] as const).map((st) => {
@@ -510,7 +509,7 @@ const [navTip, setNavTip] = useState<{ label: string; top: number } | null>(null
                       </div>
                     )
                   })}
-                  {myComplaints.length === 0 && <p className="text-[13px] text-[#9ca3af] text-center py-6">No complaint data for reports yet.</p>}
+                  {myComplaints.length === 0 && <p className="text-[13px] text-[#9ca3af] text-center py-6">{t('noComplaintData')}</p>}
                 </div>
               </div>
             </div>
