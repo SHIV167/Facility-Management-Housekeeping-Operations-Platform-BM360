@@ -63,13 +63,13 @@ const [navCollapsed, setNavCollapsed] = useState(false)
 const [navTip, setNavTip] = useState<{ label: string; top: number } | null>(null)
 
   const deleteComplaint = (id: number) => {
-    if (!window.confirm('Delete this complaint permanently?')) return
+    if (!window.confirm(t.deleteComplaintPermanently)) return
     // Optimistic removal — disappear instantly
     setComplaints((prev) => prev.filter((c) => c.id !== id))
     deleteComplaintMutation.mutate(id, {
       onSuccess: () => {
         logActivity('System Admin', 'Admin', 'Complaint Deleted', `Complaint #${id} removed`)
-        toast('Complaint deleted', 'success')
+        toast(t.complaintDeleted, 'success')
       },
       onError: (err: any) => {
         toast(err.message || 'Delete failed', 'error')
@@ -184,8 +184,6 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
   }, [])
   const [showItpoForm, setShowItpoForm] = useState(false)
 
-  const t = translations[language]
-
   const [officials, setOfficials] = useState<any[]>([])
   const [editingOfficial, setEditingOfficial] = useState<any>(null)
 
@@ -224,20 +222,20 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
       fetch('/api/zones', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) }).catch(() => {})
       setZones(zones.map((z) => (z.id === data.id ? { ...z, ...data } : z)))
       logActivity('System Admin', 'Admin', 'Zone Updated', data.name)
-      toast('Zone updated', 'success')
+      toast(t.zoneUpdated, 'success')
     } else {
       fetch('/api/zones', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) }).then((r) => r.json()).then((d) => { if (d.ok) setZones((prev) => [...prev, { ...data, id: d.zone.id, accessMobile: d.zone.access_mobiles || data.accessMobile }]) }).catch(() => setZones([...zones, { ...data, id: Math.max(...zones.map((z) => z.id), 0) + 1 }]))
       logActivity('System Admin', 'Admin', 'Zone Created', data.name)
-      toast('Zone created', 'success')
+      toast(t.zoneCreated, 'success')
     }
   }
 
   const handleDeleteZone = (id: number) => {
-    if (window.confirm('Are you sure you want to delete this zone?')) {
+    if (window.confirm(t.areYouSureDeleteZone)) {
       fetch('/api/zones', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) }).catch(() => {})
       setZones(zones.filter((z) => z.id !== id))
       logActivity('System Admin', 'Admin', 'Zone Deleted', 'Zone ID ' + id)
-      toast('Zone deleted', 'success')
+      toast(t.zoneDeleted, 'success')
     }
   }
 
@@ -298,7 +296,7 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
       setAgencies(agencies.map((a) => (a.id === data.id ? { ...a, ...data } : a)))
       postStaff(data.id)
       logActivity('System Admin', 'Admin', 'Agency Updated', data.name)
-      toast('Agency updated', 'success')
+      toast(t.agencyUpdated, 'success')
     } else {
       fetch('/api/agencies', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) }).then((r) => r.json()).then(async (d) => {
         // Resolve the real agency id — from response, or by refetching the list (covers ok:false / shape drift)
@@ -318,16 +316,16 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
         }
       }).catch(() => setAgencies([...agencies, { ...data, id: Math.max(...agencies.map((a) => a.id), 0) + 1 }]))
       logActivity('System Admin', 'Admin', 'Agency Created', data.name)
-      toast('Agency created', 'success')
+      toast(t.agencyCreated, 'success')
     }
   }
 
   const handleDeleteAgency = (id: number) => {
-    if (window.confirm('Are you sure you want to delete this agency?')) {
+    if (window.confirm(t.areYouSureDeleteAgency)) {
       fetch('/api/agencies', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) }).catch(() => {})
       setAgencies(agencies.filter((a) => a.id !== id))
       logActivity('System Admin', 'Admin', 'Agency Deleted', 'Agency ID ' + id)
-      toast('Agency deleted', 'success')
+      toast(t.agencyDeleted, 'success')
     }
   }
 
@@ -352,10 +350,10 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
       if (d.ok && d.official) {
         const mapped = mapOfficial(d.official)
         setOfficials((prev) => isEdit ? prev.map((x) => (x.id === mapped.id ? mapped : x)) : [...prev, mapped])
-        toast(isEdit ? 'ITPO official updated' : 'ITPO official created', 'success')
+        toast(isEdit ? t.itpoOfficialUpdated : t.itpoOfficialCreated, 'success')
         logActivity('System Admin', 'Admin', isEdit ? 'ITPO Official Updated' : 'ITPO Official Created', data.name)
       }
-    }).catch(() => toast('Failed to save official', 'error'))
+    }).catch(() => toast(t.failedToSaveOfficial, 'error'))
     setEditingOfficial(null)
   }
 
@@ -368,22 +366,22 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
     }).then((r) => r.json()).then((d) => {
       if (d.ok) {
         setOfficials((prev) => prev.map((x) => (x.id === official.id ? { ...x, status: newStatus } : x)))
-        toast(`Official ${newStatus === 'Active' ? 'activated' : 'disabled'}`, newStatus === 'Active' ? 'success' : 'warning')
+        toast(newStatus === 'Active' ? t.officialActivated : t.officialDisabled, newStatus === 'Active' ? 'success' : 'warning')
         logActivity('System Admin', 'Admin', newStatus === 'Active' ? 'ITPO Official Activated' : 'ITPO Official Disabled', official.name)
       }
-    }).catch(() => toast('Failed to update official', 'error'))
+    }).catch(() => toast(t.failedToUpdateOfficial, 'error'))
   }
 
   const handleDeleteOfficial = (official: any) => {
-    if (!window.confirm(`Delete ${official.name}? This cannot be undone.`)) return
+    if (!window.confirm(t.deleteNameCannotBeUndone.replace('{name}', official.name))) return
     fetch('/api/officials', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: official.id }) })
       .then((r) => r.json()).then((d) => {
         if (d.ok) {
           setOfficials((prev) => prev.filter((x) => x.id !== official.id))
-          toast('ITPO official deleted', 'success')
+          toast(t.itpoOfficialDeleted, 'success')
           logActivity('System Admin', 'Admin', 'ITPO Official Deleted', official.name)
         }
-      }).catch(() => toast('Failed to delete official', 'error'))
+      }).catch(() => toast(t.failedToDeleteOfficial, 'error'))
   }
 
   const staffOptions: StaffOption[] = employees.length
@@ -403,7 +401,7 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
       body: JSON.stringify(record),
     }).catch(() => {})
     logActivity('System Admin', 'Admin', 'Attendance Marked', record.staffName + ' · ' + record.timestamp)
-    toast('Attendance marked', 'success')
+    toast(t.attendanceMarked, 'success')
   }
 
   const handleImportEmployees = (items: ImportedEmployee[]) => {
@@ -412,7 +410,7 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
     setEmployees([...employees, ...items.map((it, i) => ({ ...it, id: base + i + 1, agencyId: selectedAgencyId, status: 'Active' as const }))])
     setAgencies(agencies.map((a) => (a.id === selectedAgencyId ? { ...a, employeeCount: a.employeeCount + items.length } : a)))
     logActivity('System Admin', 'Admin', 'Employees Imported', items.length + ' employee(s) added')
-    toast('Employees imported', 'success')
+    toast(t.employeesImported, 'success')
     items.forEach((it) => {
       fetch('/api/staff', {
         method: 'POST',
@@ -424,10 +422,10 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
 
   const handleDeleteEmployee = (id: number) => {
     const emp = employees.find((e) => e.id === id)
-    if (emp && window.confirm(`Delete ${emp.name}?`)) {
+    if (emp && window.confirm(t.deleteName.replace('{name}', emp.name))) {
       setEmployees(employees.filter((e) => e.id !== id))
       logActivity('System Admin', 'Admin', 'Employee Deleted', emp.name)
-      toast('Employee deleted', 'success')
+      toast(t.employeeDeleted, 'success')
       fetch('/api/staff', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) }).catch(() => {})
       setAgencies(agencies.map((a) => (a.id === emp.agencyId ? { ...a, employeeCount: Math.max(a.employeeCount - 1, 0) } : a)))
     }
@@ -448,7 +446,7 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
           <div>
             <button onClick={() => { setSelectedAgencyId(null); setEmployeeSearch('') }} className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[#0f766e] hover:text-[#0b3c4a] mb-4">
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M15 19l-7-7 7-7" /></svg>
-              Back to Agencies
+              {t.backToAgencies}
             </button>
 
             {/* Agency header card */}
@@ -461,28 +459,28 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
                       <h1 className="text-[20px] font-semibold text-[#1f2937]">{agency.name}</h1>
                       <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold ${agency.status === 'Active' ? 'bg-[#e8f8ef] text-[#16a34a]' : 'bg-[#f3f4f6] text-[#6b7280]'}`}>{agency.status}</span>
                     </div>
-                    <p className="text-[12px] text-[#9ca3af] mt-0.5">ID: AG-{String(agency.id).padStart(3, '0')} • Partner since {agency.joinedDate}</p>
+                    <p className="text-[12px] text-[#9ca3af] mt-0.5">ID: AG-{String(agency.id).padStart(3, '0')} • {t.partnerSince} {agency.joinedDate}</p>
                     <div className="flex flex-wrap gap-1.5 mt-2">
                       {agency.services.map((svc) => <span key={svc} className="inline-flex items-center px-2 py-0.5 rounded-full text-[10.5px] font-semibold bg-[#eef2ff] text-[#4f46e5]">{svc}</span>)}
                     </div>
                   </div>
                 </div>
                 <div className="text-[12.5px] text-[#6b7280] space-y-1">
-                  <p><span className="font-semibold text-[#374151]">Contact:</span> {agency.contactPerson}</p>
-                  <p><span className="font-semibold text-[#374151]">Phone:</span> {agency.phone}</p>
-                  <p><span className="font-semibold text-[#374151]">Email:</span> {agency.email}</p>
-                  <p><span className="font-semibold text-[#374151]">Address:</span> {agency.address}</p>
+                  <p><span className="font-semibold text-[#374151]">{t.contact}:</span> {agency.contactPerson}</p>
+                  <p><span className="font-semibold text-[#374151]">{t.phone}:</span> {agency.phone}</p>
+                  <p><span className="font-semibold text-[#374151]">{t.email}:</span> {agency.email}</p>
+                  <p><span className="font-semibold text-[#374151]">{t.address}:</span> {agency.address}</p>
                 </div>
               </div>
               <div className="mt-4 pt-4 border-t border-[#eef1f4]">
-                <p className="text-[11px] font-semibold tracking-[0.05em] text-[#9ca3af] uppercase mb-2">Operational Zones ({agency.zones.length})</p>
+                <p className="text-[11px] font-semibold tracking-[0.05em] text-[#9ca3af] uppercase mb-2">{t.operationalZones} ({agency.zones.length})</p>
                 <div className="flex flex-wrap gap-1.5">
                   {agency.zones.length ? agency.zones.map((z) => (
                     <span key={z} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#f8fafc] border border-[#e8edf2] text-[12px] font-medium text-[#374151]">
                       <svg className="w-3 h-3 text-[#0f766e]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
                       {z}
                     </span>
-                  )) : <span className="text-[12.5px] text-[#9ca3af]">No zones assigned</span>}
+                  )) : <span className="text-[12.5px] text-[#9ca3af]">{t.noZonesAssigned}</span>}
                 </div>
               </div>
             </div>
@@ -490,10 +488,10 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
             {/* Stats */}
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
               {([
-                { label: 'TOTAL EMPLOYEES', value: String(agencyEmployees.length), iconBg: 'bg-[#eef2ff]', iconColor: 'text-[#4f46e5]' },
-                { label: 'ACTIVE STAFF', value: String(activeEmp), iconBg: 'bg-[#e8f8ef]', iconColor: 'text-[#16a34a]' },
-                { label: 'ZONES COVERED', value: String(agency.zones.length), iconBg: 'bg-[#e6f7f4]', iconColor: 'text-[#0f766e]' },
-                { label: 'COMPLAINTS HANDLED', value: String(agencyComplaints.length), iconBg: 'bg-[#fff7ed]', iconColor: 'text-[#ea580c]' },
+                { label: t.totalEmployees, value: String(agencyEmployees.length), iconBg: 'bg-[#eef2ff]', iconColor: 'text-[#4f46e5]' },
+                { label: t.activeStaff, value: String(activeEmp), iconBg: 'bg-[#e8f8ef]', iconColor: 'text-[#16a34a]' },
+                { label: t.zonesCovered, value: String(agency.zones.length), iconBg: 'bg-[#e6f7f4]', iconColor: 'text-[#0f766e]' },
+                { label: t.complaintsHandled, value: String(agencyComplaints.length), iconBg: 'bg-[#fff7ed]', iconColor: 'text-[#ea580c]' },
               ]).map((c) => (
                 <div key={c.label} className="bg-white rounded-xl border border-[#e8edf2] px-4 py-3.5 shadow-[0_1px_2px_rgba(16,24,40,0.04)]">
                   <p className="text-[11px] font-semibold tracking-[0.04em] text-[#6b7280]">{c.label}</p>
@@ -506,17 +504,17 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
             <div className="bg-white rounded-xl border border-[#e8edf2] shadow-[0_1px_2px_rgba(16,24,40,0.04)] overflow-hidden">
               <div className="px-5 py-3.5 border-b border-[#eef1f4] flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h3 className="text-[15px] font-semibold text-[#111827]">Employees</h3>
-                  <p className="text-[12px] text-[#9ca3af] mt-0.5">{filteredEmp.length} of {agencyEmployees.length} imported employees</p>
+                  <h3 className="text-[15px] font-semibold text-[#111827]">{t.employees}</h3>
+                  <p className="text-[12px] text-[#9ca3af] mt-0.5">{filteredEmp.length} {t.ofImportedEmployees.replace('{count}', String(agencyEmployees.length))}</p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
                   <div className="relative">
                     <svg className="w-4 h-4 text-[#9ca3af] absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
-                    <input type="text" value={employeeSearch} onChange={(e) => setEmployeeSearch(e.target.value)} placeholder="Search employees..." className="w-52 h-9 pl-9 pr-3 rounded-lg bg-white border border-[#e5e7eb] text-[13px]" />
+                    <input type="text" value={employeeSearch} onChange={(e) => setEmployeeSearch(e.target.value)} placeholder={t.searchEmployees} className="w-52 h-9 pl-9 pr-3 rounded-lg bg-white border border-[#e5e7eb] text-[13px]" />
                   </div>
                   <button onClick={() => setImportOpen(true)} className="inline-flex items-center gap-1.5 px-3 py-1.5 sm:px-3.5 sm:py-2 text-[13px] font-semibold text-white bg-[#0e4c5e] rounded-lg hover:bg-[#0b3c4a] shadow-sm">
                     <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" /></svg>
-                    Import Employees
+                    {t.importEmployees}
                   </button>
                 </div>
               </div>
@@ -524,7 +522,7 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
                 <table className="w-full">
                   <thead>
                     <tr className="border-b border-[#eef1f4]">
-                      {['EMPLOYEE', 'ROLE', 'PHONE', 'ZONE', 'SHIFT', 'STATUS', ''].map((h) => (
+                      {[t.employee, t.role, t.phone, t.zone, t.shift, t.status, ''].map((h) => (
                         <th key={h} className="px-4 py-3 text-left text-[11px] font-semibold tracking-[0.04em] text-[#9ca3af]">{h}</th>
                       ))}
                     </tr>
@@ -914,7 +912,7 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search by name, email, phone, or employee ID"
+                  placeholder={t.searchByNameEmailPhoneOrEmployeeId}
                   className="w-full h-10 pl-9 pr-9 bg-white border border-[#e5e7eb] rounded-lg text-[13px]"
                 />
                 {searchQuery && (
@@ -1485,7 +1483,7 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
                   <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
                     <div className="relative">
                       <svg className="w-4 h-4 text-[#9ca3af] absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
-                      <input type="text" value={zoneSearch} onChange={(e) => setZoneSearch(e.target.value)} placeholder="Search zones..." className="w-full sm:w-56 h-9 pl-9 pr-3 rounded-lg bg-white border border-[#e5e7eb] text-[13px]" />
+                      <input type="text" value={zoneSearch} onChange={(e) => setZoneSearch(e.target.value)} placeholder={t.searchZones} className="w-full sm:w-56 h-9 pl-9 pr-3 rounded-lg bg-white border border-[#e5e7eb] text-[13px]" />
                     </div>
                     <button onClick={() => { setEditingZone(null); setZoneFormOpen(true) }} className="inline-flex items-center gap-1.5 px-3 py-1.5 sm:px-3.5 sm:py-2 text-[13px] font-semibold text-white bg-[#0e4c5e] rounded-lg hover:bg-[#0b3c4a] shadow-sm">
                       <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" /></svg>
@@ -1573,7 +1571,7 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
                 <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
                   <div className="relative">
                     <svg className="w-4 h-4 text-[#9ca3af] absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
-                    <input type="text" value={agencySearch} onChange={(e) => setAgencySearch(e.target.value)} placeholder="Search agencies..." className="w-full sm:w-56 h-9 pl-9 pr-3 rounded-lg bg-white border border-[#e5e7eb] text-[13px]" />
+                    <input type="text" value={agencySearch} onChange={(e) => setAgencySearch(e.target.value)} placeholder={t.searchAgencies} className="w-full sm:w-56 h-9 pl-9 pr-3 rounded-lg bg-white border border-[#e5e7eb] text-[13px]" />
                   </div>
                   <button onClick={() => { setEditingAgency(null); setAgencyFormOpen(true) }} className="inline-flex items-center gap-1.5 px-3 py-1.5 sm:px-3.5 sm:py-2 text-[13px] font-semibold text-white bg-[#0e4c5e] rounded-lg hover:bg-[#0b3c4a] shadow-sm">
                     <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" /></svg>
@@ -1723,7 +1721,7 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
                 <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
                   <div className="relative">
                     <svg className="w-4 h-4 text-[#9ca3af] absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
-                    <input type="text" value={attSearch} onChange={(e) => setAttSearch(e.target.value)} placeholder="Search records..." className="h-9 pl-9 pr-3 w-56 rounded-lg bg-white border border-[#e5e7eb] text-[13px]" />
+                    <input type="text" value={attSearch} onChange={(e) => setAttSearch(e.target.value)} placeholder={t.searchRecords} className="h-9 pl-9 pr-3 w-56 rounded-lg bg-white border border-[#e5e7eb] text-[13px]" />
                   </div>
                   <button onClick={refreshAttRecords} className="inline-flex items-center gap-1.5 px-3 py-2 text-[12.5px] font-medium text-[#374151] bg-white border border-[#e5e7eb] rounded-lg hover:bg-[#f8fafc]">
                     <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
@@ -1927,7 +1925,7 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
             <div className="flex items-center gap-2 mb-3 flex-wrap">
               <div className="relative flex-1 min-w-[200px]">
                 <svg className="w-4 h-4 text-[#9ca3af] absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
-                <input type="text" value={qrSearch} onChange={(e) => setQrSearch(e.target.value)} placeholder="Search QR codes by title, zone or URL..." className="w-full h-9 pl-9 pr-3 rounded-lg bg-white border border-[#e5e7eb] text-[13px]" />
+                <input type="text" value={qrSearch} onChange={(e) => setQrSearch(e.target.value)} placeholder={t.searchQrCodesByTitleZoneOrUrl} className="w-full h-9 pl-9 pr-3 rounded-lg bg-white border border-[#e5e7eb] text-[13px]" />
               </div>
               <select value={qrStatusFilter} onChange={(e) => setQrStatusFilter(e.target.value)} className="h-9 px-3 bg-white border border-[#e5e7eb] rounded-lg text-[13px] text-[#374151]">
                 {['All Status', 'Active', 'Inactive'].map((o) => <option key={o}>{o}</option>)}
@@ -1987,7 +1985,7 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
                           <button
                             onClick={() => {
                               if (!zone) return
-                              if (!window.confirm(`Delete zone "${zone.name}" and its QR?`)) return
+                              if (!window.confirm(t.deleteZoneAndQr.replace('{name}', zone.name))) return
                               fetch('/api/zones', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: zone.id }) })
                                 .then(() => { setZones((p) => p.filter((z) => z.id !== zone.id)); logActivity('System Admin', 'Admin', 'Zone Deleted', zone.name) })
                                 .catch(() => {})
@@ -2044,7 +2042,7 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
             <div className="flex items-center gap-2 mb-3 flex-wrap">
               <div className="relative flex-1 min-w-[200px]">
                 <svg className="w-4 h-4 text-[#9ca3af] absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
-                <input type="text" value={logSearch} onChange={(e) => setLogSearch(e.target.value)} placeholder="Search logs by user, action or details..." className="w-full h-9 pl-9 pr-3 rounded-lg bg-white border border-[#e5e7eb] text-[13px]" />
+                <input type="text" value={logSearch} onChange={(e) => setLogSearch(e.target.value)} placeholder={t.searchLogsByUserActionOrDetails} className="w-full h-9 pl-9 pr-3 rounded-lg bg-white border border-[#e5e7eb] text-[13px]" />
               </div>
               <select value={logActorFilter} onChange={(e) => setLogActorFilter(e.target.value)} className="h-9 px-3 bg-white border border-[#e5e7eb] rounded-lg text-[13px] text-[#374151]">
                 <option>All Users</option>
@@ -2233,7 +2231,7 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
                 </div>
                 <div className="relative">
                   <svg className="w-4 h-4 text-[#9ca3af] absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
-                  <input type="text" value={attSearch} onChange={(e) => setAttSearch(e.target.value)} placeholder="Search staff, zone, date..." className="h-9 pl-9 pr-3 w-64 rounded-lg bg-white border border-[#e5e7eb] text-[13px]" />
+                  <input type="text" value={attSearch} onChange={(e) => setAttSearch(e.target.value)} placeholder={t.searchStaffZoneDate} className="h-9 pl-9 pr-3 w-64 rounded-lg bg-white border border-[#e5e7eb] text-[13px]" />
                 </div>
               </div>
               <div className="overflow-x-auto">
@@ -2435,7 +2433,7 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
   }
 
   const handleDeleteAtt = async (id: number) => {
-    if (!window.confirm('Delete this attendance record?')) return
+    if (!window.confirm(t.deleteAttendanceRecord)) return
     await fetch('/api/attendance', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) }).catch(() => {})
     refreshAttRecords()
   }
@@ -2453,7 +2451,7 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
   }
 
   const handleDeleteQr = (id: string) => {
-    if (window.confirm('Delete this QR code?')) {
+    if (window.confirm(t.deleteQrCode)) {
       if (/^\d+$/.test(id)) fetch('/api/qrcodes', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: Number(id) }) }).catch(() => {})
       persistQr(qrRecords.filter((r) => r.id !== id)); logActivity('System Admin', 'Admin', 'QR Deleted', id)
     }
@@ -2670,7 +2668,7 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
                 type="text"
                 value={headerSearch}
                 onChange={(e) => setHeaderSearch(e.target.value)}
-                placeholder="Search complaints..."
+                placeholder={t.searchComplaints}
                 className="w-[230px] h-9 pl-9 pr-3 rounded-full bg-[#f8fafc] text-[13px]"
               />
             </div>

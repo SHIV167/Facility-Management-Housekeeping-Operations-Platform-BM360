@@ -37,7 +37,7 @@ export default function AgencyDashboardPage() {
   const [notifOpen, setNotifOpen] = useState(false)
   const [myZones, setMyZones] = useState<string[]>([])
   const [headerSearch, setHeaderSearch] = useState('')
-  const [operationalZone, setOperationalZone] = useState('All Campus')
+  const [operationalZone, setOperationalZone] = useState(t.allCampusLabel)
   useEffect(() => {
     const z = localStorage.getItem('bm360_assigned_zone')
     if (z) setOperationalZone(z === 'All Campus Zones (Entire Complex)' ? 'All Campus' : z)
@@ -62,7 +62,7 @@ export default function AgencyDashboardPage() {
                 if (ag?.contact_person && ag.contact_person.trim().toLowerCase() === (s.name || '').trim().toLowerCase()) isMgr = true
               } catch {}
             }
-            const roleLabel = isMgr ? 'Agency Manager' : /supervisor/i.test(s.role || '') || /supervisor/i.test(s.designation || '') ? 'Agency Supervisor' : 'Field Staff'
+            const roleLabel = isMgr ? t.agencyManager : /supervisor/i.test(s.role || '') || /supervisor/i.test(s.designation || '') ? t.agencySupervisor : t.fieldStaffLabel
             setMyZones(Array.isArray(s.zones) ? s.zones : String(s.zones || '').split(',').map((z: string) => z.trim()).filter(Boolean))
             setMe({ name: s.name, role: roleLabel, agency: s.agency_name || '', agencyId: s.agency_id ?? null })
           } else if (d?.user?.name) {
@@ -134,12 +134,12 @@ const [fieldStaffFormOpen, setFieldStaffFormOpen] = useState(false)
   const handleComplaintStatus = (id: number, status: 'PENDING' | 'COMPLETED') => {
     const now = new Date().toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
     const by = displayName + ' (' + displayRole + ')'
-    const action = status === 'COMPLETED' ? 'Complaint Closed / Completed' : 'Complaint Reopened'
+    const action = status === 'COMPLETED' ? t.complaintClosedCompleted : t.complaintReopenedLabel
     fetch('/api/complaints', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, status, actor: by, role: displayRole }) }).catch(() => {})
     setComplaints((prev) => prev.map((c) => (c.id === id ? { ...c, status, completionTime: status === 'COMPLETED' ? `Completed on ${now}` : undefined } : c)))
     setComplaintHistory((prev) => ({ ...prev, [id]: [...(prev[id] || []), { action, timestamp: now, by }] }))
     logActivity(displayName, displayRole, action, `Complaint #${id}`)
-    toast(status === 'COMPLETED' ? `Complaint #${id} closed successfully` : `Complaint #${id} reopened`, status === 'COMPLETED' ? 'success' : 'info')
+    toast(status === 'COMPLETED' ? t.complaintClosedSuccess.replace('{id}', String(id)) : t.complaintReopenedSuccess.replace('{id}', String(id)), status === 'COMPLETED' ? 'success' : 'info')
   }
 
   // Agency users see only their own agency's complaints; admin/ITPO see all
@@ -152,7 +152,6 @@ const [fieldStaffFormOpen, setFieldStaffFormOpen] = useState(false)
     overviewTab === 'all' ? true : overviewTab === 'pending' ? c.status === 'PENDING' : c.status === 'COMPLETED'
   )
 
-  const t = translations[language]
   const navItems = [
     { id: 'overview', label: language === 'hi' ? 'अवलोकन' : 'Overview', icon: 'grid' },
     { id: 'complaints', label: t.allComplaintsTitle, icon: 'clipboard', badge: '3' },
@@ -177,7 +176,7 @@ const [fieldStaffFormOpen, setFieldStaffFormOpen] = useState(false)
     }).catch(() => {})
     logActivity(displayName, displayRole, 'Attendance Marked', record.staffName + ' · ' + record.timestamp)
 
-    toast('Attendance marked', 'success')
+    toast(t.attendanceMarked, 'success')
   }
   const [staffMembers, setStaffMembers] = useState<any[]>([])
 
@@ -233,7 +232,7 @@ const [fieldStaffFormOpen, setFieldStaffFormOpen] = useState(false)
     }, ...prev])
     logActivity(displayName, displayRole, 'Supervisor Added', `${data.fullName} · ${data.designation} · ${data.zone}`)
 
-    toast('Supervisor added', 'success')
+    toast(t.supervisorAdded, 'success')
     fetch('/api/staff', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: data.fullName, role: 'Supervisor', designation: data.designation, username: data.username, phone: data.mobile, employeeId: data.employeeId, zones: [data.zone], status: 'Pending', agencyId: me.agencyId ?? 1 }) }).catch(() => {})
   }
 
@@ -252,7 +251,7 @@ const [fieldStaffFormOpen, setFieldStaffFormOpen] = useState(false)
     }, ...prev])
     logActivity(displayName, displayRole, 'Field Staff Added', `${data.fullName} · ${data.designation} · ${data.zone}`)
 
-    toast('Field Staff added', 'success')
+    toast(t.fieldStaffAdded, 'success')
     fetch('/api/staff', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: data.fullName, role: 'Field Staff', designation: data.designation, username: data.username, phone: data.mobile, employeeId: data.employeeId, zones: [data.zone], status: 'Pending', agencyId: 1 }) }).catch(() => {})
   }
   const agencyStaff = staffMembers.filter((m) => me.agencyId == null || m.agencyDbId == null || m.agencyDbId === me.agencyId)
@@ -269,10 +268,9 @@ const [fieldStaffFormOpen, setFieldStaffFormOpen] = useState(false)
   const fieldCount = agencyStaff.length - supCount
   const activeCount = agencyStaff.filter((m) => m.status === 'Active').length
   const pendingCount = agencyStaff.filter((m) => m.status === 'Pending').length
-  return (
-    
-      <div className="admin-shell min-h-screen flex bg-[#f3f5f8]">
-      <DocumentTitle title="Agency Portal" />
+
+  const t = translations[language]
+  const navItems = [
       {/* Sidebar - same theme as main dashboard */}
       {navOpen && <div className="fixed inset-0 bg-black/40 z-30 md:hidden" onClick={() => setNavOpen(false)} />}
       <aside className={`fixed inset-y-0 left-0 z-40 w-[270px] bg-[#0b3c4a] text-white flex flex-col transform transition-transform duration-200 ${navOpen ? 'translate-x-0' : '-translate-x-full'} md:sticky md:top-0 md:bottom-auto md:left-auto md:h-screen md:self-start md:translate-x-0 ${navCollapsed ? 'md:w-[96px]' : 'md:w-[248px]'} md:shrink-0`}>
@@ -437,7 +435,7 @@ const [fieldStaffFormOpen, setFieldStaffFormOpen] = useState(false)
                 type="text"
                 value={headerSearch}
                 onChange={(e) => setHeaderSearch(e.target.value)}
-                placeholder="Search complaints..."
+                placeholder={t.searchComplaints}
                 className="w-[230px] h-9 pl-9 pr-3 rounded-full bg-[#f8fafc] text-[13px]"
               />
             </div>
@@ -504,7 +502,7 @@ const [fieldStaffFormOpen, setFieldStaffFormOpen] = useState(false)
             <div className="flex items-center gap-2 mb-3 flex-wrap">
               <div className="relative flex-1 min-w-[200px]">
                 <svg className="w-4 h-4 text-[#9ca3af] absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
-                <input type="text" value={staffSearch} onChange={(e) => setStaffSearch(e.target.value)} placeholder="Search staff, ID, username, designation, zone..." className="w-full h-9 pl-9 pr-3 rounded-lg bg-white border border-[#e5e7eb] text-[13px]" />
+                <input type="text" value={staffSearch} onChange={(e) => setStaffSearch(e.target.value)} placeholder={t.searchStaffIdUsernameDesignationZone} className="w-full h-9 pl-9 pr-3 rounded-lg bg-white border border-[#e5e7eb] text-[13px]" />
               </div>
               {[
                 { val: staffRoleFilter, set: setStaffRoleFilter, opts: ['All Roles', 'Supervisor', 'Field Staff'] },
@@ -579,7 +577,7 @@ const [fieldStaffFormOpen, setFieldStaffFormOpen] = useState(false)
                                   <button title="Schedule / View Shifts by Date" className="w-7 h-7 inline-flex items-center justify-center rounded-md border border-[#e5e7eb] bg-white text-[#d97706] hover:bg-[#fff7ed] transition-colors">
                                     <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
                                   </button>
-                                  <button title="Delete Staff" onClick={() => { if (window.confirm(`Delete ${m.name}?`)) fetch('/api/staff', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: m.dbId }) }).then(() => { setStaffMembers((p) => p.filter((x) => x.dbId !== m.dbId)); logActivity(m.username, displayRole, 'Staff Deleted', m.name) }) }} className="w-7 h-7 inline-flex items-center justify-center rounded-md border border-[#fecaca] bg-white text-[#dc2626] hover:bg-[#fef2f2] transition-colors">
+                                  <button title={t.deleteStaff} onClick={() => { if (window.confirm(t.deleteName.replace('{name}', m.name))) fetch('/api/staff', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: m.dbId }) }).then(() => { setStaffMembers((p) => p.filter((x) => x.dbId !== m.dbId)); logActivity(m.username, displayRole, t.staffDeleted, m.name) }) }} className="w-7 h-7 inline-flex items-center justify-center rounded-md border border-[#fecaca] bg-white text-[#dc2626] hover:bg-[#fef2f2] transition-colors">
                                     <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
                                   </button>
                                 </>
@@ -771,7 +769,7 @@ const [fieldStaffFormOpen, setFieldStaffFormOpen] = useState(false)
                   <svg className="w-4 h-4 text-[#9ca3af] absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
                   <input
                     type="text"
-                    placeholder="Search complaints..."
+                    placeholder={t.searchComplaints}
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     className="w-64 h-9 pl-9 pr-3 rounded-lg bg-white border border-[#e5e7eb] text-[13px]"
@@ -953,7 +951,7 @@ const [fieldStaffFormOpen, setFieldStaffFormOpen] = useState(false)
         open={zoneModalOpen}
         onClose={() => setZoneModalOpen(false)}
         currentZone={operationalZone}
-        onConfirm={(zone) => { const z = zone === 'All Campus Zones (Entire Complex)' ? 'All Campus' : zone; setOperationalZone(z); setZoneModalOpen(false); logActivity(displayName, displayRole, 'Zone Switched', z); toast('Zone switched to ' + z, 'info') }}
+        onConfirm={(zone) => { const z = zone === 'All Campus Zones (Entire Complex)' ? 'All Campus' : zone; setOperationalZone(z); setZoneModalOpen(false); logActivity(displayName, displayRole, t.zoneSwitched, z); toast(t.zoneSwitchedTo + ' ' + z, 'info') }}
       />
       <AddSupervisorModal
         open={supervisorFormOpen}

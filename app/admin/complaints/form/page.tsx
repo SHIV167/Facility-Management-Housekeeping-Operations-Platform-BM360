@@ -48,7 +48,7 @@ export default function ComplaintFormPage() {
       }),
     }).catch(() => null)
     const d = res ? await res.json().catch(() => ({})) : {}
-    if (!res?.ok || d.ok === false) { toast('Failed to save complaint', 'error'); return }
+    if (!res?.ok || d.ok === false) { toast(t.failedToSaveComplaint, 'error'); return }
     logActivity('System Admin', 'Admin', 'Complaint Saved', formData.title || 'Complaint')
     toast(t.successfullySaved)
     router.push('/admin')
@@ -115,7 +115,7 @@ export default function ComplaintFormPage() {
                   value={formData.title}
                   onChange={(e) => setFormData({ ...formData, title: e.target.value })}
                   className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  placeholder={language === 'en' ? 'Enter complaint title' : 'शिकायत का शीर्षक दर्ज करें'}
+                  placeholder={t.enterComplaintTitle}
                 />
               </div>
 
@@ -145,8 +145,8 @@ export default function ComplaintFormPage() {
                   onChange={(e) => setFormData({ ...formData, priority: e.target.value })}
                   className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                 >
-                  <option value="LOW">LOW</option>
-                  <option value="MEDIUM">MEDIUM</option>
+                  <option value="LOW">{t.low}</option>
+                  <option value="MEDIUM">{t.medium}</option>
                   <option value="HIGH">{t.high}</option>
                   <option value="URGENT">{t.urgent}</option>
                 </select>
@@ -163,7 +163,7 @@ export default function ComplaintFormPage() {
                   value={formData.location}
                   onChange={(e) => setFormData({ ...formData, location: e.target.value })}
                   className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  placeholder={language === 'en' ? 'Enter location' : 'स्थान दर्ज करें'}
+                  placeholder={t.enterLocation}
                 />
               </div>
 
@@ -226,7 +226,7 @@ export default function ComplaintFormPage() {
                   value={formData.assignedTo}
                   onChange={(e) => setFormData({ ...formData, assignedTo: e.target.value })}
                   className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  placeholder={language === 'en' ? 'Assign to official' : 'अधिकारी को सौंपें'}
+                  placeholder={t.assignToOfficial}
                 />
               </div>
 
@@ -256,7 +256,7 @@ export default function ComplaintFormPage() {
                   className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                 >
                   <option value="PENDING">{t.pendingStatus}</option>
-                  <option value="IN_PROGRESS">IN PROGRESS</option>
+                  <option value="IN_PROGRESS">{t.inProgress}</option>
                   <option value="RESOLVED">{t.resolvedStatus}</option>
                 </select>
               </div>

@@ -27,7 +27,7 @@ export default function AreaFormPage() {
     e.preventDefault()
     const res = await fetch('/api/areas', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(formData) }).catch(() => null)
     const d = res ? await res.json().catch(() => ({})) : {}
-    if (!res?.ok || d.ok === false) { toast('Failed to save area', 'error'); return }
+    if (!res?.ok || d.ok === false) { toast(t.failedToSaveArea, 'error'); return }
     logActivity('System Admin', 'Admin', 'Area Saved', formData.name)
     toast(t.successfullySaved)
     router.push('/admin')
@@ -62,7 +62,7 @@ export default function AreaFormPage() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">{t.areaName} *</label>
-                <input type="text" required value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder={language === 'en' ? 'Enter area name' : 'क्षेत्र का नाम दर्ज करें'} />
+                <input type="text" required value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder={t.enterAreaName} />
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">{t.zone} *</label>
@@ -75,11 +75,11 @@ export default function AreaFormPage() {
                 <label className="block text-sm font-medium text-gray-700 mb-2">{t.type} *</label>
                 <select required value={formData.type} onChange={(e) => setFormData({ ...formData, type: e.target.value })} className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
                   <option value="">{t.selectType}</option>
-                  <option value="Common Area">Common Area</option>
-                  <option value="Meeting Space">Meeting Space</option>
-                  <option value="Event Space">Event Space</option>
-                  <option value="Dining Area">Dining Area</option>
-                  <option value="Office Space">Office Space</option>
+                  <option value="Common Area">{t.commonArea}</option>
+                  <option value="Meeting Space">{t.meetingSpace}</option>
+                  <option value="Event Space">{t.eventSpace}</option>
+                  <option value="Dining Area">{t.diningArea}</option>
+                  <option value="Office Space">{t.officeSpace}</option>
                 </select>
               </div>
               <div>

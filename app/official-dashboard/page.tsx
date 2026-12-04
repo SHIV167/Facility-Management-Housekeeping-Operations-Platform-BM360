@@ -34,7 +34,6 @@ function OfficialDashboard() {
   const [allComplaints, setAllComplaints] = useState<any[]>(fallbackComplaints)
   const official = officials.find((o) => o.id === officialId) ?? officials[0] ?? { id: officialId, name: 'Official', zones: '', zonesList: [], status: 'Active' }
 
-  const [language, setLanguage] = useState<'en' | 'hi'>('en')
   const [activeView, setActiveView] = useState<'overview' | 'complaints' | 'zones' | 'reports'>('overview')
   const [compPage, setCompPage] = useState(1)
   const [navOpen, setNavOpen] = useState(false)
@@ -50,21 +49,21 @@ const [navTip, setNavTip] = useState<{ label: string; top: number } | null>(null
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ id, status, actor: official.name, role: 'ITPO Official' }),
     }).then((r) => r.json()).then((d) => {
-      if (d.ok) { toast(status === 'COMPLETED' ? 'Complaint marked completed' : 'Complaint reopened', 'success'); refetchComplaints() }
+      if (d.ok) { toast(status === 'COMPLETED' ? t.complaintMarkedCompleted : t.complaintReopened, 'success'); refetchComplaints() }
       else toast(d.error || 'Update failed', 'error')
-    }).catch(() => toast('Update failed', 'error'))
+    }).catch(() => toast(t.updateFailed, 'error'))
   }
 
   const deleteComplaint = (id: number) => {
-    if (!window.confirm('Delete this complaint permanently?')) return
+    if (!window.confirm(t.deleteComplaintPermanently)) return
     fetch('/api/complaints', {
       method: 'DELETE',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ id }),
     }).then((r) => r.json()).then((d) => {
-      if (d.ok) { toast('Complaint deleted', 'success'); refetchComplaints() }
-      else toast('Delete failed', 'error')
-    }).catch(() => toast('Delete failed', 'error'))
+      if (d.ok) { toast(t.complaintDeleted, 'success'); refetchComplaints() }
+      else toast(t.deleteFailed, 'error')
+    }).catch(() => toast(t.deleteFailed, 'error'))
   }
 
   // Sync React Query data to local state
@@ -115,7 +114,6 @@ const [navTip, setNavTip] = useState<{ label: string; top: number } | null>(null
       ? 'bg-[#fff7ed] text-[#ea580c]'
       : 'bg-[#eef2ff] text-[#4f46e5]'
 
-  const t = translations[language]
   const navItems = [
     { id: 'overview', label: t.myOverview, icon: 'grid' },
     { id: 'complaints', label: t.myComplaints, icon: 'clipboard', badge: String(myComplaints.length) },
@@ -163,7 +161,7 @@ const [navTip, setNavTip] = useState<{ label: string; top: number } | null>(null
         </div>
 
         <div className="flex-1 min-h-0 overflow-y-auto sidebar-scroll px-3 pt-3 pb-2">
-          <p className={`px-2 pb-1.5 text-[10px] font-semibold tracking-[0.14em] text-[#7f9eab] ${navCollapsed ? 'md:hidden' : ''}`}>MY WORKSPACE</p>
+          <p className={`px-2 pb-1.5 text-[10px] font-semibold tracking-[0.14em] text-[#7f9eab] ${navCollapsed ? 'md:hidden' : ''}`}>{t.myWorkspace}</p>
           <nav className="space-y-0.5">
             {navItems.map((item) => {
               const active = item.id === activeView
@@ -196,13 +194,13 @@ const [navTip, setNavTip] = useState<{ label: string; top: number } | null>(null
             <p className="text-[13px] font-semibold leading-tight truncate">{official.name}</p>
             <p className="text-[11px] text-[#9ec3d0] leading-tight">{official.designation} • ITPO</p>
           </div>
-          <button onClick={() => router.push('/admin')} className="text-[#9ec3d0] hover:text-white transition-colors" title="Back to Admin">
+          <button onClick={() => router.push('/admin')} className="text-[#9ec3d0] hover:text-white transition-colors" title={t.backToAdmin}>
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.7} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" /></svg>
           </button>
         </div>
 
         <div className="relative mx-3 mb-3 rounded-xl border border-[#1b8f84] bg-[#0c4654] px-3 py-2">
-          <p className="text-[9px] font-semibold tracking-[0.12em] text-[#8fb4c0]">TAGGED ZONES</p>
+          <p className="text-[9px] font-semibold tracking-[0.12em] text-[#8fb4c0]">{t.taggedZones}</p>
           <p className="text-[12px] text-white truncate mt-0.5">{official.zones}</p>
         </div>
       </aside>
@@ -228,7 +226,7 @@ const [navTip, setNavTip] = useState<{ label: string; top: number } | null>(null
             <svg className="w-4 h-4 hidden sm:block" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.7} d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" /></svg>
             <img src="https://vigpl.com/bm360_dark_logo.png" alt="BM360" className="h-4 w-auto" />
             <svg className="w-3.5 h-3.5 text-[#9ca3af] hidden sm:block" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M9 5l7 7-7 7" /></svg>
-            <span className="text-[#111827] font-semibold truncate">ITPO Official Dashboard</span>
+            <span className="text-[#111827] font-semibold truncate">{t.itpoOfficialDashboard}</span>
           </div>
           <div className="flex items-center gap-3">
             <button onClick={() => setShowComplaintForm(true)} className="inline-flex items-center gap-1.5 px-3.5 py-2 text-[13px] font-semibold text-white bg-[#0e4c5e] rounded-lg hover:bg-[#0b3c4a] shadow-sm">
@@ -265,7 +263,7 @@ const [navTip, setNavTip] = useState<{ label: string; top: number } | null>(null
                   <span className="text-[#9ca3af]">•</span>
                   <span className="text-[12.5px] text-[#6b7280]">{official.username}</span>
                   <span className="text-[#9ca3af]">•</span>
-                  <span className="text-[12.5px] text-[#6b7280]">Emp ID: {official.employeeId}</span>
+                  <span className="text-[12.5px] text-[#6b7280]">{t.empId}: {official.employeeId}</span>
                   <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold ${official.status === 'Active' ? 'bg-[#e8f8ef] text-[#16a34a]' : 'bg-[#f3f4f6] text-[#6b7280]'}`}>{official.status}</span>
                 </div>
               </div>
@@ -280,7 +278,7 @@ const [navTip, setNavTip] = useState<{ label: string; top: number } | null>(null
               { label: 'TOTAL ASSIGNED', value: String(myComplaints.length), iconBg: 'bg-[#eef2ff]', iconColor: 'text-[#4f46e5]', icon: 'clipboard' },
               { label: 'RESOLVED', value: String(resolved), iconBg: 'bg-[#e8f8ef]', iconColor: 'text-[#16a34a]', icon: 'check' },
               { label: 'PENDING', value: String(pending), iconBg: 'bg-[#fff7ed]', iconColor: 'text-[#ea580c]', icon: 'clock' },
-              { label: 'TAGGED ZONES', value: String(zoneList.length), iconBg: 'bg-[#e6f7f4]', iconColor: 'text-[#0f766e]', icon: 'pin' },
+              { label: t.taggedZones, value: String(zoneList.length), iconBg: 'bg-[#e6f7f4]', iconColor: 'text-[#0f766e]', icon: 'pin' },
             ].map((card) => (
               <div key={card.label} className="bg-white rounded-xl border border-[#e8edf2] px-4 py-3.5 flex items-center justify-between shadow-[0_1px_2px_rgba(16,24,40,0.04)]">
                 <div>

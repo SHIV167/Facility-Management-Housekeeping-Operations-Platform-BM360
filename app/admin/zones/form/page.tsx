@@ -62,7 +62,7 @@ export default function ZoneFormPage() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">{t.zoneName} *</label>
-                <input type="text" required value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder={language === 'en' ? 'Enter zone name' : 'क्षेत्र का नाम दर्ज करें'} />
+                <input type="text" required value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder={t.enterZoneName} />
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">{t.area} *</label>
@@ -70,7 +70,7 @@ export default function ZoneFormPage() {
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">{t.manager} *</label>
-                <input type="text" required value={formData.manager} onChange={(e) => setFormData({ ...formData, manager: e.target.value })} className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder={language === 'en' ? 'Enter manager name' : 'प्रबंधक का नाम दर्ज करें'} />
+                <input type="text" required value={formData.manager} onChange={(e) => setFormData({ ...formData, manager: e.target.value })} className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder={t.enterManagerName} />
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">{t.status} *</label>

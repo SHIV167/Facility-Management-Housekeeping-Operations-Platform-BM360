@@ -22,7 +22,7 @@ export default function CategoryFormPage() {
     e.preventDefault()
     const res = await fetch('/api/categories', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(formData) }).catch(() => null)
     const d = res ? await res.json().catch(() => ({})) : {}
-    if (!res?.ok || d.ok === false) { toast('Failed to save category', 'error'); return }
+    if (!res?.ok || d.ok === false) { toast(t.failedToSaveCategory, 'error'); return }
     logActivity('System Admin', 'Admin', 'Category Saved', formData.name)
     toast(t.successfullySaved)
     router.push('/admin')
@@ -57,7 +57,7 @@ export default function CategoryFormPage() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="md:col-span-2">
                 <label className="block text-sm font-medium text-gray-700 mb-2">{t.categoryName} *</label>
-                <input type="text" required value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder={language === 'en' ? 'Enter category name' : 'श्रेणी का नाम दर्ज करें'} />
+                <input type="text" required value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder={t.enterCategoryName} />
               </div>
               <div className="md:col-span-2">
                 <label className="block text-sm font-medium text-gray-700 mb-2">{t.description} *</label>
