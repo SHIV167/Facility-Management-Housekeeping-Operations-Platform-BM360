@@ -73,6 +73,7 @@ export default function RegisterComplaintModal({ open, onClose, onSuccess, sourc
   const [scannerOpen, setScannerOpen] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [zoneOptions, setZoneOptions] = useState<{ label: string; value: string }[]>(ZONE_OPTIONS)
+  const [serviceOptions, setServiceOptions] = useState<string[]>(SERVICE_OPTIONS)
   const [allZonesAllowed, setAllZonesAllowed] = useState(true)
   const [scannerError, setScannerError] = useState('')
   const [scanMessage, setScanMessage] = useState('')
@@ -111,7 +112,7 @@ export default function RegisterComplaintModal({ open, onClose, onSuccess, sourc
 
     if (serviceRaw) {
       const norm = normalizeKey(serviceRaw)
-      const svc = SERVICE_OPTIONS.find((s) => normalizeKey(s) === norm || normalizeKey(s).includes(norm) || norm.includes(normalizeKey(s)))
+      const svc = serviceOptions.find((s) => normalizeKey(s) === norm || normalizeKey(s).includes(norm) || norm.includes(normalizeKey(s)))
       if (svc) {
         setSelectedService(svc)
         matched = true
@@ -178,9 +179,12 @@ export default function RegisterComplaintModal({ open, onClose, onSuccess, sourc
 
     Promise.all([
       fetch('/api/zones').then((r) => r.json()).catch(() => ({})),
+      fetch('/api/categories').then((r) => r.json()).catch(() => ({})),
       resolveAllowed(),
-    ]).then(([zd, allowed]) => {
+    ]).then(([zd, cd, allowed]) => {
       const names = (zd.zones || []).map((z: any) => z.name).filter(Boolean)
+      const cats = (cd.categories || []).map((c: any) => c.name).filter(Boolean)
+      if (cats.length) setServiceOptions(cats)
       applyZones(names, allowed)
     })
     return () => { cancelled = true }
@@ -358,7 +362,7 @@ export default function RegisterComplaintModal({ open, onClose, onSuccess, sourc
                     onChange={(e) => setSelectedService(e.target.value)}
                     className={`${inputCls} appearance-none pr-16`}
                   >
-                    {SERVICE_OPTIONS.map((s) => (
+                    {serviceOptions.map((s) => (
                       <option key={s} value={s}>{s.charAt(0).toUpperCase() + s.slice(1)}{s === 'housekeeping' ? ' Operations' : ''}</option>
                     ))}
                   </select>

@@ -20,8 +20,10 @@ function RaiseComplaintForm() {
   const [submitted, setSubmitted] = useState<{ id: string } | null>(null)
   const [error, setError] = useState('')
   const [zoneNames, setZoneNames] = useState<string[]>([])
+  const [complaintTypes, setComplaintTypes] = useState<string[]>(COMPLAINT_TYPES)
   useEffect(() => {
     fetch('/api/zones').then((r) => r.json()).then((d) => setZoneNames((d.zones || []).map((z: any) => z.name))).catch(() => {})
+    fetch('/api/categories').then((r) => r.json()).then((d) => { const names = (d.categories || []).map((c: any) => c.name).filter(Boolean); if (names.length) setComplaintTypes(names) }).catch(() => {})
   }, [])
 
   const canSubmit = name.trim() && mobile.trim().length >= 10 && description.trim()
@@ -94,7 +96,7 @@ function RaiseComplaintForm() {
           <div>
             <label className={labelCls}>Complaint Type <span className="text-[#dc2626]">*</span></label>
             <div className="flex flex-wrap gap-2">
-              {COMPLAINT_TYPES.map((t) => (
+              {complaintTypes.map((t) => (
                 <button key={t} onClick={() => setComplaintType(t)} className={`px-3 py-1.5 rounded-full text-[12.5px] font-medium border transition-colors ${complaintType === t ? 'bg-[#0e4c5e] text-white border-[#0e4c5e]' : 'bg-white text-[#374151] border-[#e5e7eb] hover:bg-[#f8fafc]'}`}>{t}</button>
               ))}
             </div>

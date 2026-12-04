@@ -32,6 +32,13 @@ export default function AgencyFormModal({ open, onClose, onSave, agency }: Agenc
   const [fieldStaff, setFieldStaff] = useState<StaffEntry[]>([{ name: '', phone: '' }])
   const [errors, setErrors] = useState<string[]>([])
   const [takenPhones, setTakenPhones] = useState<Set<string>>(new Set())
+  const [zoneOptions, setZoneOptions] = useState<string[]>(ZONE_NAMES)
+  const [serviceOptions, setServiceOptions] = useState<string[]>(SERVICE_OPTIONS)
+
+  useEffect(() => {
+    fetch('/api/zones').then((r) => r.json()).then((d) => { const n = (d.zones || []).map((z: any) => z.name).filter(Boolean); if (n.length) setZoneOptions(n) }).catch(() => {})
+    fetch('/api/categories').then((r) => r.json()).then((d) => { const n = (d.categories || []).map((c: any) => c.name).filter(Boolean); if (n.length) setServiceOptions(n) }).catch(() => {})
+  }, [])
 
   const phoneOk = (p: string) => p === '' || /^\d{10}$/.test(p)
 
@@ -190,7 +197,7 @@ export default function AgencyFormModal({ open, onClose, onSave, agency }: Agenc
           <div>
             <label className={labelCls}>Services</label>
             <div className="flex flex-wrap gap-2">
-              {SERVICE_OPTIONS.map((svc) => {
+              {serviceOptions.map((svc) => {
                 const active = services.includes(svc)
                 return (
                   <button
@@ -216,7 +223,7 @@ export default function AgencyFormModal({ open, onClose, onSave, agency }: Agenc
           <div>
             <label className={labelCls}>Operational Zones</label>
             <div className="flex flex-wrap gap-2 max-h-32 overflow-y-auto">
-              {ZONE_NAMES.map((z) => {
+              {zoneOptions.map((z) => {
                 const active = zones.includes(z)
                 return (
                   <button

@@ -3,6 +3,7 @@ import { View, Text, ScrollView, TouchableOpacity, TextInput, RefreshControl, St
 import { DashboardShell } from '../components/DashboardShell'
 import { Card, Button, Input, Badge, StatCard, EmptyState, AppModal, Toast } from '../components/ui'
 import { api, photoUrl } from '../lib/api'
+import { useServiceOptions } from '../lib/useServices'
 import { colors, spacing } from '../lib/theme'
 import { useAuth } from '../lib/auth'
 import { Ionicons } from '@expo/vector-icons'
@@ -258,6 +259,7 @@ const SERVICES = ['Housekeeping', 'Electrical', 'Plumbing', 'HVAC', 'Civil', 'Pe
 const PRIORITIES = ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL']
 
 function NewComplaintModal({ visible, onClose, official, zones, zonesList, isAllZones, onCreated, showToast }: any) {
+  const serviceOptions = useServiceOptions(SERVICES)
   const [title, setTitle] = useState(''); const [desc, setDesc] = useState('')
   const [zone, setZone] = useState(''); const [service, setService] = useState('Housekeeping')
   const [priority, setPriority] = useState('MEDIUM'); const [saving, setSaving] = useState(false)
@@ -295,7 +297,7 @@ function NewComplaintModal({ visible, onClose, official, zones, zonesList, isAll
       </View>
       <Text style={styles.label}>Service</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: spacing.md }}>
-        {SERVICES.map((s) => <TouchableOpacity key={s} onPress={() => setService(s)} style={[styles.chip, service === s && styles.chipActive]}><Text style={[styles.chipText, service === s && { color: '#fff' }]}>{s}</Text></TouchableOpacity>)}
+        {serviceOptions.map((s) => <TouchableOpacity key={s} onPress={() => setService(s)} style={[styles.chip, service === s && styles.chipActive]}><Text style={[styles.chipText, service === s && { color: '#fff' }]}>{s}</Text></TouchableOpacity>)}
       </View>
       <Text style={styles.label}>Priority</Text>
       <View style={{ flexDirection: 'row', gap: 8, marginBottom: spacing.md }}>

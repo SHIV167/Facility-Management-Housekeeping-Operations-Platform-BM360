@@ -6,6 +6,7 @@ import {
 import { DashboardShell } from '../components/DashboardShell'
 import { Card, Button, Input, Badge, StatCard, EmptyState, AppModal, Toast, PhotoGallery } from '../components/ui'
 import { api, photoUrl } from '../lib/api'
+import { useServiceOptions } from '../lib/useServices'
 import { colors, spacing } from '../lib/theme'
 import { useAuth } from '../lib/auth'
 import { Ionicons } from '@expo/vector-icons'
@@ -565,6 +566,7 @@ function AdminComplaintModal({ complaint, visible, onClose, agencies, officials,
 }
 
 function NewComplaintModal({ visible, onClose, agencies, officials, zones, onCreated, showToast }: any) {
+  const serviceOptions = useServiceOptions(SERVICES)
   const [title, setTitle] = useState(''); const [desc, setDesc] = useState('')
   const [zone, setZone] = useState(''); const [service, setService] = useState('Housekeeping')
   const [priority, setPriority] = useState('MEDIUM'); const [agencyId, setAgencyId] = useState<number | null>(null)
@@ -614,7 +616,7 @@ function NewComplaintModal({ visible, onClose, agencies, officials, zones, onCre
       <PickerField label="Assigned Official (optional)" value={officials.find((o: any) => o.id === officialId)?.name || 'None'} onPress={() => setPicker('official')} />
       <Text style={styles.label}>Service</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: spacing.md }}>
-        {SERVICES.map((s) => <TouchableOpacity key={s} onPress={() => setService(s)} style={[styles.chip, service === s && styles.chipActive]}><Text style={[styles.chipText, service === s && { color: '#fff' }]}>{s}</Text></TouchableOpacity>)}
+        {serviceOptions.map((s) => <TouchableOpacity key={s} onPress={() => setService(s)} style={[styles.chip, service === s && styles.chipActive]}><Text style={[styles.chipText, service === s && { color: '#fff' }]}>{s}</Text></TouchableOpacity>)}
       </View>
       <Text style={styles.label}>Priority</Text>
       <View style={{ flexDirection: 'row', gap: 8, marginBottom: spacing.md }}>
@@ -654,6 +656,7 @@ function PickerField({ label, value, onPress }: { label: string; value: string; 
 }
 
 function AgencyFormModal({ data, zones, visible, onClose, onSave }: any) {
+  const serviceOptions = useServiceOptions(SERVICES)
   const [f, setF] = useState<any>({})
   const [managerName, setManagerName] = useState('')
   const [managerPhone, setManagerPhone] = useState('')
@@ -735,7 +738,7 @@ function AgencyFormModal({ data, zones, visible, onClose, onSave }: any) {
       </AppModal>
       <AppModal visible={svcPicker} onClose={() => setSvcPicker(false)} title="Select Services">
         <ScrollView style={{ maxHeight: 300 }}>
-          {SERVICES.map((s) => (
+          {serviceOptions.map((s) => (
             <TouchableOpacity key={s} onPress={() => toggleSvc(s)} style={styles.zoneRow}>
               <Text style={styles.itemTitle}>{s}</Text>
               {(f.services || []).includes(s) && <Ionicons name="checkmark-circle" size={18} color={colors.primary} />}

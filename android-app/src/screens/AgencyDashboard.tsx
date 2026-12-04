@@ -7,6 +7,7 @@ import { DashboardShell } from '../components/DashboardShell'
 import { Card, Button, Input, Badge, StatCard, EmptyState, AppModal, Toast, PhotoGallery } from '../components/ui'
 import { QRScanner } from '../components/QRScanner'
 import { api, photoUrl } from '../lib/api'
+import { useServiceOptions } from '../lib/useServices'
 import { colors, spacing } from '../lib/theme'
 import { useAuth } from '../lib/auth'
 import { Ionicons } from '@expo/vector-icons'
@@ -457,6 +458,7 @@ function DetailRow({ label, value }: { label: string; value?: string }) {
 }
 
 function NewComplaintModal({ visible, onClose, zones, agencyId, me, myZones, onCreated, showToast }: any) {
+  const serviceOptions = useServiceOptions(SERVICES)
   const [title, setTitle] = useState('')
   const [desc, setDesc] = useState('')
   const [zone, setZone] = useState('')
@@ -516,7 +518,7 @@ function NewComplaintModal({ visible, onClose, zones, agencyId, me, myZones, onC
       </View>
       <Text style={styles.label}>Service</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: spacing.md }}>
-        {SERVICES.map((s) => (
+        {serviceOptions.map((s) => (
           <TouchableOpacity key={s} onPress={() => setService(s)} style={[styles.chip, service === s && styles.chipActive]}>
             <Text style={[styles.chipText, service === s && { color: '#fff' }]}>{s}</Text>
           </TouchableOpacity>
