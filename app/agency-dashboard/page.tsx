@@ -859,7 +859,7 @@ const [fieldStaffFormOpen, setFieldStaffFormOpen] = useState(false)
                       <td className="px-4 py-3.5">
                         <button onClick={(e) => { e.stopPropagation(); setSelectedComplaintId(complaint.id) }} className="inline-flex items-center gap-1 px-2.5 py-1 text-[12px] font-semibold text-white bg-[#0e4c5e] rounded-md hover:bg-[#0b3c4a]">
                           <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg>
-                          Inspect
+                          {t('inspect')}
                         </button>
                       </td>
                     </tr>
@@ -905,11 +905,11 @@ const [fieldStaffFormOpen, setFieldStaffFormOpen] = useState(false)
           {activeView === 'reports' && (
           <div>
             <div className="mb-4">
-              <h1 className="text-[20px] font-semibold text-[#1f2937] leading-tight">Reports & Analytics</h1>
-              <p className="text-[13px] text-[#6b7280] mt-1">Complaint and staff performance across your agency zones.</p>
+              <h1 className="text-[20px] font-semibold text-[#1f2937] leading-tight">{t('reportsAnalytics')}</h1>
+              <p className="text-[13px] text-[#6b7280] mt-1">{t('complaintStaffPerformance')}</p>
             </div>
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-3">
-              {[{ l: 'TOTAL COMPLAINTS', v: '54', c: 'text-[#111827]' }, { l: 'RESOLVED', v: '51', c: 'text-[#16a34a]' }, { l: 'AVG RESOLUTION', v: '2.4h', c: 'text-[#111827]' }, { l: 'SLA COMPLIANCE', v: '94%', c: 'text-[#0f766e]' }].map((c) => (
+              {[{ l: t('totalComplaints'), v: '54', c: 'text-[#111827]' }, { l: t('resolved'), v: '51', c: 'text-[#16a34a]' }, { l: t('avgResolution'), v: '2.4h', c: 'text-[#111827]' }, { l: t('slaCompliance'), v: '94%', c: 'text-[#0f766e]' }].map((c) => (
                 <div key={c.l} className="bg-white rounded-xl border border-[#e8edf2] px-4 py-3.5 shadow-[0_1px_2px_rgba(16,24,40,0.04)]">
                   <p className="text-[11px] font-semibold tracking-[0.04em] text-[#6b7280]">{c.l}</p>
                   <p className={`text-[28px] font-semibold leading-none mt-1.5 ${c.c}`}>{c.v}</p>
