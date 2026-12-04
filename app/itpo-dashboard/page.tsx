@@ -272,7 +272,7 @@ export default function ITPODashboardPage() {
 
             <div className="grid grid-cols-2 gap-3">
               <div className="bg-white rounded-xl border border-[#e8edf2] p-5 shadow-[0_1px_2px_rgba(16,24,40,0.04)]">
-                <h3 className="text-[15px] font-semibold text-[#111827] mb-4">Resolution Rate by Official</h3>
+                <h3 className="text-[15px] font-semibold text-[#111827] mb-4">{t('resolutionRateByOfficial')}</h3>
                 <div className="space-y-3.5">
                   {officials.map((official) => (
                     <div key={official.id}>
@@ -356,8 +356,8 @@ export default function ITPODashboardPage() {
                   <svg className="w-[18px] h-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
                 </div>
                 <div>
-                  <h1 className="text-[20px] font-semibold text-[#1f2937] leading-tight">Zone Assignments</h1>
-                  <p className="text-[13px] text-[#6b7280] mt-0.5">Officials mapped to operational zones across Bharat Mandapam.</p>
+                  <h1 className="text-[20px] font-semibold text-[#1f2937] leading-tight">{t('zoneAssignmentsLabel')}</h1>
+                  <p className="text-[13px] text-[#6b7280] mt-0.5">{t('officialsMappedToZones')}</p>
                 </div>
               </div>
             </div>
@@ -402,17 +402,17 @@ export default function ITPODashboardPage() {
                 </div>
                 <div>
                   <h1 className="text-[20px] font-semibold text-[#1f2937] leading-tight">Reports & Analytics</h1>
-                  <p className="text-[13px] text-[#6b7280] mt-0.5">Generate performance and operational reports.</p>
+                  <p className="text-[13px] text-[#6b7280] mt-0.5">{t('generateReports')}</p>
                 </div>
               </div>
             </div>
 
             <div className="grid grid-cols-2 gap-3">
               {[
-                { title: 'Monthly Performance Report', desc: 'Comprehensive performance analysis for all officials', iconBg: 'bg-[#eef2ff]', iconColor: 'text-[#4f46e5]' },
-                { title: 'Zone-wise Statistics', desc: 'Complaint distribution and resolution by zone', iconBg: 'bg-[#e6f7f4]', iconColor: 'text-[#0f766e]' },
-                { title: 'Response Time Analysis', desc: 'Average response time trends and SLA compliance', iconBg: 'bg-[#fff7ed]', iconColor: 'text-[#ea580c]' },
-                { title: 'Official Workload', desc: 'Work distribution and load balancing analysis', iconBg: 'bg-[#f3e8ff]', iconColor: 'text-[#7c3aed]' },
+                { title: t('monthlyPerformanceReport'), desc: t('monthlyPerformanceDesc'), iconBg: 'bg-[#eef2ff]', iconColor: 'text-[#4f46e5]' },
+                { title: t('zoneWiseStatistics'), desc: t('zoneWiseDesc'), iconBg: 'bg-[#e6f7f4]', iconColor: 'text-[#0f766e]' },
+                { title: t('responseTimeAnalysis'), desc: t('responseTimeDesc'), iconBg: 'bg-[#fff7ed]', iconColor: 'text-[#ea580c]' },
+                { title: t('officialWorkload'), desc: t('workloadDesc'), iconBg: 'bg-[#f3e8ff]', iconColor: 'text-[#7c3aed]' },
               ].map((r) => (
                 <div key={r.title} className="bg-white rounded-xl border border-[#e8edf2] p-5 shadow-[0_1px_2px_rgba(16,24,40,0.04)] hover:shadow-md transition-shadow">
                   <div className="flex items-center gap-4 mb-3">
@@ -422,7 +422,7 @@ export default function ITPODashboardPage() {
                     <h3 className="text-[14px] font-semibold text-[#111827]">{r.title}</h3>
                   </div>
                   <p className="text-[12.5px] text-[#6b7280] mb-3">{r.desc}</p>
-                  <button className="text-[12.5px] font-semibold text-[#2563eb] hover:underline">Generate Report →</button>
+                  <button className="text-[12.5px] font-semibold text-[#2563eb] hover:underline">{t('generateReport')} →</button>
                 </div>
               ))}
             </div>
@@ -525,7 +525,7 @@ export default function ITPODashboardPage() {
                 type="text"
                 value={headerSearch}
                 onChange={(e) => setHeaderSearch(e.target.value)}
-                placeholder="Search officials..."
+                placeholder={t('searchOfficialsLabel')}
                 className="w-[230px] h-9 pl-9 pr-3 rounded-full bg-[#f8fafc] text-[13px]"
               />
             </div>
