@@ -1,19 +1,20 @@
 'use client'
 
-import { useLanguage } from '@/lib/LanguageContext'
+
+import { translations, Language } from '@/lib/translations'
 import ItpoOfficialFormModal from '@/components/ItpoOfficialFormModal'
 import ComplaintDetailsModal from '@/components/ComplaintDetailsModal'
 import ComplaintEditModal from '@/components/ComplaintEditModal'
 import RegisterComplaintModal from '@/components/RegisterComplaintModal'
 import ZoneSelectModal from '@/components/ZoneSelectModal'
 import ZoneFormModal from '@/components/ZoneFormModal'
-import type { ZoneRecord } from '@/lib/zones'
+import { defaultZones, ZoneRecord } from '@/lib/zones'
 import AgencyFormModal from '@/components/AgencyFormModal'
 import AttendanceModal, { AttendanceRecord, StaffOption } from '@/components/AttendanceModal'
 import AttendanceEditModal, { AttendanceRow } from '@/components/AttendanceEditModal'
 import StaffEditModal from '@/components/StaffEditModal'
 import { jsPDF } from 'jspdf'
-import type { AgencyRecord, EmployeeRecord } from '@/lib/agencies'
+import { defaultAgencies, AgencyRecord, defaultEmployees, EmployeeRecord } from '@/lib/agencies'
 import ImportEmployeesModal, { ImportedEmployee } from '@/components/ImportEmployeesModal'
 import DocumentTitle from '@/components/DocumentTitle'
 import QrCodeModal from '@/components/QrCodeModal'
@@ -22,14 +23,13 @@ import { QrRecord, buildQrPayload, loadQrRecords, saveQrRecords } from '@/lib/qr
 import { logActivity, ActivityRecord } from '@/lib/activity'
 import { useEffect, useState } from 'react'
 import { useToast } from '@/components/Toast'
-import { useComplaints, useZones, useAgencies, useStaff, useOfficials, useAttendance, useAreas, useCategories, useCreateComplaint, useUpdateComplaint, useDeleteComplaint } from '@/lib/hooks'
+import { useComplaints, useZones, useAgencies, useStaff, useOfficials, useAttendance, useCreateComplaint, useUpdateComplaint, useDeleteComplaint } from '@/lib/hooks'
 import { SkeletonPage } from '@/components/Skeleton'
 
 type ViewType = 'overview' | 'complaint-register' | 'housekeeping-ranking' | 'itpo-performance' | 'master-data-hub' | 'zones-areas' | 'agencies' | 'itpo-officials' | 'field-staff' | 'escalation-settings' | 'all-complaints' | 'resolved' | 'pending' | 'qr-manager' | 'activity-logs' | 'zones' | 'areas' | 'categories' | 'reports' | 'attendance' | 'notifications'
 
 export default function DashboardPage() {
   const { toast } = useToast()
-  const { language, setLanguage, t } = useLanguage()
   // React Query hooks for data fetching
   const { data: dbComplaints = [], isLoading: complaintsLoading, refetch: refetchComplaints } = useComplaints()
   const { data: dbZones = [], isLoading: zonesLoading, refetch: refetchZones } = useZones()
@@ -37,15 +37,14 @@ export default function DashboardPage() {
   const { data: dbStaff = [], isLoading: staffLoading, refetch: refetchStaff } = useStaff()
   const { data: dbOfficials = [], isLoading: officialsLoading, refetch: refetchOfficials } = useOfficials()
   const { data: dbAttendance = [], isLoading: attendanceLoading, refetch: refetchAttendance } = useAttendance()
-  const { data: dbAreas = [], isLoading: areasLoading } = useAreas()
-  const { data: dbCategories = [], isLoading: categoriesLoading } = useCategories()
-  const dataLoading = complaintsLoading || zonesLoading || agenciesLoading || staffLoading || officialsLoading || attendanceLoading || areasLoading || categoriesLoading
+  const dataLoading = complaintsLoading || zonesLoading || agenciesLoading || staffLoading || officialsLoading || attendanceLoading
   // Mutations
   const createComplaint = useCreateComplaint()
   const updateComplaint = useUpdateComplaint()
   const deleteComplaintMutation = useDeleteComplaint()
 
   const [currentView, setCurrentView] = useState<ViewType>('itpo-officials')
+  const [language, setLanguage] = useState<Language>('en')
   const [searchQuery, setSearchQuery] = useState('')
   const [filterZone, setFilterZone] = useState('All Zone Tagging Scopes')
   const [statusFilter, setStatusFilter] = useState('Active Only')
@@ -63,13 +62,13 @@ const [navCollapsed, setNavCollapsed] = useState(false)
 const [navTip, setNavTip] = useState<{ label: string; top: number } | null>(null)
 
   const deleteComplaint = (id: number) => {
-    if (!window.confirm(t.deleteComplaintPermanently)) return
+    if (!window.confirm('Delete this complaint permanently?')) return
     // Optimistic removal — disappear instantly
     setComplaints((prev) => prev.filter((c) => c.id !== id))
     deleteComplaintMutation.mutate(id, {
       onSuccess: () => {
         logActivity('System Admin', 'Admin', 'Complaint Deleted', `Complaint #${id} removed`)
-        toast(t.complaintDeleted, 'success')
+        toast('Complaint deleted', 'success')
       },
       onError: (err: any) => {
         toast(err.message || 'Delete failed', 'error')
@@ -77,36 +76,45 @@ const [navTip, setNavTip] = useState<{ label: string; top: number } | null>(null
       },
     })
   }
-const [zones, setZones] = useState<ZoneRecord[]>([])
+const [zones, setZones] = useState<ZoneRecord[]>(defaultZones)
   // Sync React Query data to local state for compatibility
   useEffect(() => {
-    setZones(dbZones.map((z: any) => ({ id: z.id, name: z.name, area: z.area || '—', manager: z.manager || 'Unassigned', status: z.status || 'Active', accessMobile: z.access_mobiles || undefined })))
+    if (dbZones.length) {
+      setZones(dbZones.map((z: any) => ({ id: z.id, name: z.name, area: z.area || '—', manager: z.manager || 'Unassigned', status: z.status || 'Active', accessMobile: z.access_mobiles || undefined })))
+    }
   }, [dbZones])
   useEffect(() => {
-    setAgencies(dbAgencies.map((a: any) => ({ id: a.id, name: a.name, contactPerson: a.contact_person || '', phone: a.phone || '', email: a.email || '', address: a.address || '', services: a.services || [], zones: a.zones || [], status: a.status || 'Active', employeeCount: a.employee_count || 0, joinedDate: a.joined_date || '' })))
+    if (dbAgencies.length) {
+      setAgencies(dbAgencies.map((a: any) => ({ id: a.id, name: a.name, contactPerson: a.contact_person || '', phone: a.phone || '', email: a.email || '', address: a.address || '', services: a.services || [], zones: a.zones || [], status: a.status || 'Active', employeeCount: a.employee_count || 0, joinedDate: a.joined_date || '' })))
+    }
   }, [dbAgencies])
   useEffect(() => {
-    setEmployees(dbStaff.map((s: any) => ({
-      id: s.id, agencyId: s.agency_id, agency: s.agency_name || '',
-      name: s.name, role: s.role || 'Field Staff', designation: s.designation || '', phone: s.phone || '', zones: Array.isArray(s.zones) ? s.zones : [],
-      zone: Array.isArray(s.zones) && s.zones.length ? s.zones[0] : '—',
-      shift: s.shift || 'No Shift',
-      status: s.status === 'Active' ? 'Active' : 'Inactive',
-    })))
+    if (dbStaff.length) {
+      setEmployees(dbStaff.map((s: any) => ({
+        id: s.id, agencyId: s.agency_id, agency: s.agency_name || '',
+        name: s.name, role: s.role || 'Field Staff', designation: s.designation || '', phone: s.phone || '', zones: Array.isArray(s.zones) ? s.zones : [],
+        zone: Array.isArray(s.zones) && s.zones.length ? s.zones[0] : '—',
+        shift: s.shift || 'No Shift',
+        status: s.status === 'Active' ? 'Active' : 'Inactive',
+      })))
+    }
   }, [dbStaff])
   useEffect(() => {
-    setOfficials(dbOfficials.map((o: any) => ({
-      id: o.id, name: o.name,
-      initials: o.name.split(' ').map((w: string) => w[0]).join('').slice(0, 2).toUpperCase(),
-      username: o.username || '', employeeId: o.employee_id || '', designation: o.designation || '',
-      phone: o.phone || '', email: o.email || '',
-      zones: Array.isArray(o.zones) && o.zones.length ? o.zones.join(', ') : 'All Zones (Entire Complex)',
-      zonesList: Array.isArray(o.zones) ? o.zones : [],
-      status: o.status || 'Active',
-    })))
+    if (dbOfficials.length) {
+      setOfficials(dbOfficials.map((o: any) => ({
+        id: o.id, name: o.name,
+        initials: o.name.split(' ').map((w: string) => w[0]).join('').slice(0, 2).toUpperCase(),
+        username: o.username || '', employeeId: o.employee_id || '', designation: o.designation || '',
+        phone: o.phone || '', email: o.email || '',
+        zones: Array.isArray(o.zones) && o.zones.length ? o.zones.join(', ') : 'All Zones (Entire Complex)',
+        zonesList: Array.isArray(o.zones) ? o.zones : [],
+        status: o.status || 'Active',
+      })))
+    }
   }, [dbOfficials])
   useEffect(() => {
-    setComplaints(dbComplaints.map((c: any) => ({
+    if (dbComplaints.length) {
+      setComplaints(dbComplaints.map((c: any) => ({
         id: c.id,
         date: new Date(c.created_at).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }),
         title: c.title || (c.description || '').slice(0, 60) || 'Complaint',
@@ -129,14 +137,17 @@ const [zones, setZones] = useState<ZoneRecord[]>([])
         createdAt: c.created_at,
         resolvedAt: c.resolved_at,
       })))
+    }
   }, [dbComplaints])
   useEffect(() => {
-    setAttRecords(dbAttendance.map((a: any) => ({
-      id: a.id, staffId: a.staff_id, staffName: a.staff_name, zone: a.zone || '',
-      dateTime: a.marked_at || a.dateTime || '', gps: a.gps_lat && a.gps_lng ? `${a.gps_lat},${a.gps_lng}` : '',
-      photoFile: a.photo_url || a.photoFile || null, markedBy: a.marked_by || '',
-      mobile: a.mobile || '', agency: a.agency || '', accuracy: a.accuracy || '', remarks: a.remarks || '',
-    })))
+    if (dbAttendance.length) {
+      setAttRecords(dbAttendance.map((a: any) => ({
+        id: a.id, staffId: a.staff_id, staffName: a.staff_name, zone: a.zone || '',
+        dateTime: a.marked_at || a.dateTime || '', gps: a.gps_lat && a.gps_lng ? `${a.gps_lat},${a.gps_lng}` : '',
+        photoFile: a.photo_url || a.photoFile || null, markedBy: a.marked_by || '',
+        mobile: a.mobile || '', agency: a.agency || '', accuracy: a.accuracy || '', remarks: a.remarks || '',
+      })))
+    }
   }, [dbAttendance])
 const [zoneFormOpen, setZoneFormOpen] = useState(false)
 const [editingZone, setEditingZone] = useState<ZoneRecord | null>(null)
@@ -167,7 +178,7 @@ const [editingAtt, setEditingAtt] = useState<AttendanceRow | null>(null)
 const [editingEmployee, setEditingEmployee] = useState<any>(null)
 const [logSearch, setLogSearch] = useState('')
 const [logActorFilter, setLogActorFilter] = useState('All Users')
-const [agencies, setAgencies] = useState<AgencyRecord[]>([])
+const [agencies, setAgencies] = useState<AgencyRecord[]>(defaultAgencies)
 const [agencyFormOpen, setAgencyFormOpen] = useState(false)
 const [editingAgency, setEditingAgency] = useState<AgencyRecord | null>(null)
 const [agencySearch, setAgencySearch] = useState('')
@@ -184,23 +195,64 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
   }, [])
   const [showItpoForm, setShowItpoForm] = useState(false)
 
-  const [officials, setOfficials] = useState<any[]>([])
+  const t = translations[language]
+
+  const [officials, setOfficials] = useState([
+    {
+      id: 1,
+      name: 'Mr. Premjit Lal',
+      initials: 'MP',
+      username: '@mrpremjitlal',
+      employeeId: '9123',
+      designation: 'ED',
+      phone: '9868217057',
+      email: 'editpo@itpo.gov.in',
+      zones: 'All Zones (Entire Complex)',
+      status: 'Active'
+    },
+    {
+      id: 2,
+      name: 'Mrs. Sunita Sharma',
+      initials: 'SS',
+      username: '@sunitasharma',
+      employeeId: '9124',
+      designation: 'Manager',
+      phone: '9868217058',
+      email: 'sunita@itpo.gov.in',
+      zones: 'Hall 1-5',
+      status: 'Active'
+    },
+    {
+      id: 3,
+      name: 'Mr. Rajesh Kumar',
+      initials: 'RK',
+      username: '@rajeshkumar',
+      employeeId: '9125',
+      designation: 'Supervisor',
+      phone: '9868217059',
+      email: 'rajesh@itpo.gov.in',
+      zones: 'Hall 6-10',
+      status: 'Inactive'
+    }
+  ])
   const [editingOfficial, setEditingOfficial] = useState<any>(null)
 
   const [complaints, setComplaints] = useState<any[]>([])
 
 
-  const [areas, setAreas] = useState<any[]>([])
-  const [categories, setCategories] = useState<any[]>([])
-  useEffect(() => {
-    setAreas(dbAreas.map((a: any) => ({ id: a.id, name: a.name, zone: a.zone || '', type: a.type || '', status: a.status || 'Active' })))
-  }, [dbAreas])
-  useEffect(() => {
-    setCategories(dbCategories.map((c: any) => ({
-      id: c.id, name: c.name, description: c.description || '', status: c.status || 'Active',
-      complaints: dbComplaints.filter((x: any) => (x.service || x.complaint_type || '').toLowerCase() === String(c.name).toLowerCase()).length,
-    })))
-  }, [dbCategories, dbComplaints])
+  const areas = [
+    { id: 1, name: 'Main Entrance', zone: 'Hall 1-5', type: 'Common Area', status: 'Active' },
+    { id: 2, name: 'Conference Room A', zone: 'Hall 6-10', type: 'Meeting Space', status: 'Active' },
+    { id: 3, name: 'Exhibition Hall', zone: 'Hall 11-14', type: 'Event Space', status: 'Active' },
+    { id: 4, name: 'Food Court', zone: 'Hall 1-5', type: 'Dining Area', status: 'Active' }
+  ]
+
+  const categories = [
+    { id: 1, name: 'Housekeeping', description: 'Cleaning and maintenance services', complaints: 45, status: 'Active' },
+    { id: 2, name: 'Electrical', description: 'Electrical repairs and maintenance', complaints: 12, status: 'Active' },
+    { id: 3, name: 'Plumbing', description: 'Plumbing and water-related issues', complaints: 8, status: 'Active' },
+    { id: 4, name: 'HVAC', description: 'Air conditioning and ventilation', complaints: 5, status: 'Active' }
+  ]
 
   const filteredOfficials = officials.filter((official) => {
     const query = searchQuery.trim().toLowerCase()
@@ -222,20 +274,20 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
       fetch('/api/zones', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) }).catch(() => {})
       setZones(zones.map((z) => (z.id === data.id ? { ...z, ...data } : z)))
       logActivity('System Admin', 'Admin', 'Zone Updated', data.name)
-      toast(t.zoneUpdated, 'success')
+      toast('Zone updated', 'success')
     } else {
       fetch('/api/zones', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) }).then((r) => r.json()).then((d) => { if (d.ok) setZones((prev) => [...prev, { ...data, id: d.zone.id, accessMobile: d.zone.access_mobiles || data.accessMobile }]) }).catch(() => setZones([...zones, { ...data, id: Math.max(...zones.map((z) => z.id), 0) + 1 }]))
       logActivity('System Admin', 'Admin', 'Zone Created', data.name)
-      toast(t.zoneCreated, 'success')
+      toast('Zone created', 'success')
     }
   }
 
   const handleDeleteZone = (id: number) => {
-    if (window.confirm(t.areYouSureDeleteZone)) {
+    if (window.confirm('Are you sure you want to delete this zone?')) {
       fetch('/api/zones', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) }).catch(() => {})
       setZones(zones.filter((z) => z.id !== id))
       logActivity('System Admin', 'Admin', 'Zone Deleted', 'Zone ID ' + id)
-      toast(t.zoneDeleted, 'success')
+      toast('Zone deleted', 'success')
     }
   }
 
@@ -296,7 +348,7 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
       setAgencies(agencies.map((a) => (a.id === data.id ? { ...a, ...data } : a)))
       postStaff(data.id)
       logActivity('System Admin', 'Admin', 'Agency Updated', data.name)
-      toast(t.agencyUpdated, 'success')
+      toast('Agency updated', 'success')
     } else {
       fetch('/api/agencies', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) }).then((r) => r.json()).then(async (d) => {
         // Resolve the real agency id — from response, or by refetching the list (covers ok:false / shape drift)
@@ -316,16 +368,16 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
         }
       }).catch(() => setAgencies([...agencies, { ...data, id: Math.max(...agencies.map((a) => a.id), 0) + 1 }]))
       logActivity('System Admin', 'Admin', 'Agency Created', data.name)
-      toast(t.agencyCreated, 'success')
+      toast('Agency created', 'success')
     }
   }
 
   const handleDeleteAgency = (id: number) => {
-    if (window.confirm(t.areYouSureDeleteAgency)) {
+    if (window.confirm('Are you sure you want to delete this agency?')) {
       fetch('/api/agencies', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) }).catch(() => {})
       setAgencies(agencies.filter((a) => a.id !== id))
       logActivity('System Admin', 'Admin', 'Agency Deleted', 'Agency ID ' + id)
-      toast(t.agencyDeleted, 'success')
+      toast('Agency deleted', 'success')
     }
   }
 
@@ -350,10 +402,10 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
       if (d.ok && d.official) {
         const mapped = mapOfficial(d.official)
         setOfficials((prev) => isEdit ? prev.map((x) => (x.id === mapped.id ? mapped : x)) : [...prev, mapped])
-        toast(isEdit ? t.itpoOfficialUpdated : t.itpoOfficialCreated, 'success')
+        toast(isEdit ? 'ITPO official updated' : 'ITPO official created', 'success')
         logActivity('System Admin', 'Admin', isEdit ? 'ITPO Official Updated' : 'ITPO Official Created', data.name)
       }
-    }).catch(() => toast(t.failedToSaveOfficial, 'error'))
+    }).catch(() => toast('Failed to save official', 'error'))
     setEditingOfficial(null)
   }
 
@@ -366,22 +418,22 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
     }).then((r) => r.json()).then((d) => {
       if (d.ok) {
         setOfficials((prev) => prev.map((x) => (x.id === official.id ? { ...x, status: newStatus } : x)))
-        toast(newStatus === 'Active' ? t.officialActivated : t.officialDisabled, newStatus === 'Active' ? 'success' : 'warning')
+        toast(`Official ${newStatus === 'Active' ? 'activated' : 'disabled'}`, newStatus === 'Active' ? 'success' : 'warning')
         logActivity('System Admin', 'Admin', newStatus === 'Active' ? 'ITPO Official Activated' : 'ITPO Official Disabled', official.name)
       }
-    }).catch(() => toast(t.failedToUpdateOfficial, 'error'))
+    }).catch(() => toast('Failed to update official', 'error'))
   }
 
   const handleDeleteOfficial = (official: any) => {
-    if (!window.confirm(t.deleteNameCannotBeUndone.replace('{name}', official.name))) return
+    if (!window.confirm(`Delete ${official.name}? This cannot be undone.`)) return
     fetch('/api/officials', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: official.id }) })
       .then((r) => r.json()).then((d) => {
         if (d.ok) {
           setOfficials((prev) => prev.filter((x) => x.id !== official.id))
-          toast(t.itpoOfficialDeleted, 'success')
+          toast('ITPO official deleted', 'success')
           logActivity('System Admin', 'Admin', 'ITPO Official Deleted', official.name)
         }
-      }).catch(() => toast(t.failedToDeleteOfficial, 'error'))
+      }).catch(() => toast('Failed to delete official', 'error'))
   }
 
   const staffOptions: StaffOption[] = employees.length
@@ -401,7 +453,7 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
       body: JSON.stringify(record),
     }).catch(() => {})
     logActivity('System Admin', 'Admin', 'Attendance Marked', record.staffName + ' · ' + record.timestamp)
-    toast(t.attendanceMarked, 'success')
+    toast('Attendance marked', 'success')
   }
 
   const handleImportEmployees = (items: ImportedEmployee[]) => {
@@ -410,7 +462,7 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
     setEmployees([...employees, ...items.map((it, i) => ({ ...it, id: base + i + 1, agencyId: selectedAgencyId, status: 'Active' as const }))])
     setAgencies(agencies.map((a) => (a.id === selectedAgencyId ? { ...a, employeeCount: a.employeeCount + items.length } : a)))
     logActivity('System Admin', 'Admin', 'Employees Imported', items.length + ' employee(s) added')
-    toast(t.employeesImported, 'success')
+    toast('Employees imported', 'success')
     items.forEach((it) => {
       fetch('/api/staff', {
         method: 'POST',
@@ -422,10 +474,10 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
 
   const handleDeleteEmployee = (id: number) => {
     const emp = employees.find((e) => e.id === id)
-    if (emp && window.confirm(t.deleteName.replace('{name}', emp.name))) {
+    if (emp && window.confirm(`Delete ${emp.name}?`)) {
       setEmployees(employees.filter((e) => e.id !== id))
       logActivity('System Admin', 'Admin', 'Employee Deleted', emp.name)
-      toast(t.employeeDeleted, 'success')
+      toast('Employee deleted', 'success')
       fetch('/api/staff', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) }).catch(() => {})
       setAgencies(agencies.map((a) => (a.id === emp.agencyId ? { ...a, employeeCount: Math.max(a.employeeCount - 1, 0) } : a)))
     }
@@ -446,7 +498,7 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
           <div>
             <button onClick={() => { setSelectedAgencyId(null); setEmployeeSearch('') }} className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[#0f766e] hover:text-[#0b3c4a] mb-4">
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M15 19l-7-7 7-7" /></svg>
-              {t.backToAgencies}
+              Back to Agencies
             </button>
 
             {/* Agency header card */}
@@ -459,28 +511,28 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
                       <h1 className="text-[20px] font-semibold text-[#1f2937]">{agency.name}</h1>
                       <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold ${agency.status === 'Active' ? 'bg-[#e8f8ef] text-[#16a34a]' : 'bg-[#f3f4f6] text-[#6b7280]'}`}>{agency.status}</span>
                     </div>
-                    <p className="text-[12px] text-[#9ca3af] mt-0.5">ID: AG-{String(agency.id).padStart(3, '0')} • {t.partnerSince} {agency.joinedDate}</p>
+                    <p className="text-[12px] text-[#9ca3af] mt-0.5">ID: AG-{String(agency.id).padStart(3, '0')} • Partner since {agency.joinedDate}</p>
                     <div className="flex flex-wrap gap-1.5 mt-2">
                       {agency.services.map((svc) => <span key={svc} className="inline-flex items-center px-2 py-0.5 rounded-full text-[10.5px] font-semibold bg-[#eef2ff] text-[#4f46e5]">{svc}</span>)}
                     </div>
                   </div>
                 </div>
                 <div className="text-[12.5px] text-[#6b7280] space-y-1">
-                  <p><span className="font-semibold text-[#374151]">{t.contact}:</span> {agency.contactPerson}</p>
-                  <p><span className="font-semibold text-[#374151]">{t.phone}:</span> {agency.phone}</p>
-                  <p><span className="font-semibold text-[#374151]">{t.email}:</span> {agency.email}</p>
-                  <p><span className="font-semibold text-[#374151]">{t.address}:</span> {agency.address}</p>
+                  <p><span className="font-semibold text-[#374151]">Contact:</span> {agency.contactPerson}</p>
+                  <p><span className="font-semibold text-[#374151]">Phone:</span> {agency.phone}</p>
+                  <p><span className="font-semibold text-[#374151]">Email:</span> {agency.email}</p>
+                  <p><span className="font-semibold text-[#374151]">Address:</span> {agency.address}</p>
                 </div>
               </div>
               <div className="mt-4 pt-4 border-t border-[#eef1f4]">
-                <p className="text-[11px] font-semibold tracking-[0.05em] text-[#9ca3af] uppercase mb-2">{t.operationalZones} ({agency.zones.length})</p>
+                <p className="text-[11px] font-semibold tracking-[0.05em] text-[#9ca3af] uppercase mb-2">Operational Zones ({agency.zones.length})</p>
                 <div className="flex flex-wrap gap-1.5">
                   {agency.zones.length ? agency.zones.map((z) => (
                     <span key={z} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#f8fafc] border border-[#e8edf2] text-[12px] font-medium text-[#374151]">
                       <svg className="w-3 h-3 text-[#0f766e]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
                       {z}
                     </span>
-                  )) : <span className="text-[12.5px] text-[#9ca3af]">{t.noZonesAssigned}</span>}
+                  )) : <span className="text-[12.5px] text-[#9ca3af]">No zones assigned</span>}
                 </div>
               </div>
             </div>
@@ -488,10 +540,10 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
             {/* Stats */}
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
               {([
-                { label: t.totalEmployees, value: String(agencyEmployees.length), iconBg: 'bg-[#eef2ff]', iconColor: 'text-[#4f46e5]' },
-                { label: t.activeStaff, value: String(activeEmp), iconBg: 'bg-[#e8f8ef]', iconColor: 'text-[#16a34a]' },
-                { label: t.zonesCovered, value: String(agency.zones.length), iconBg: 'bg-[#e6f7f4]', iconColor: 'text-[#0f766e]' },
-                { label: t.complaintsHandled, value: String(agencyComplaints.length), iconBg: 'bg-[#fff7ed]', iconColor: 'text-[#ea580c]' },
+                { label: 'TOTAL EMPLOYEES', value: String(agencyEmployees.length), iconBg: 'bg-[#eef2ff]', iconColor: 'text-[#4f46e5]' },
+                { label: 'ACTIVE STAFF', value: String(activeEmp), iconBg: 'bg-[#e8f8ef]', iconColor: 'text-[#16a34a]' },
+                { label: 'ZONES COVERED', value: String(agency.zones.length), iconBg: 'bg-[#e6f7f4]', iconColor: 'text-[#0f766e]' },
+                { label: 'COMPLAINTS HANDLED', value: String(agencyComplaints.length), iconBg: 'bg-[#fff7ed]', iconColor: 'text-[#ea580c]' },
               ]).map((c) => (
                 <div key={c.label} className="bg-white rounded-xl border border-[#e8edf2] px-4 py-3.5 shadow-[0_1px_2px_rgba(16,24,40,0.04)]">
                   <p className="text-[11px] font-semibold tracking-[0.04em] text-[#6b7280]">{c.label}</p>
@@ -504,17 +556,17 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
             <div className="bg-white rounded-xl border border-[#e8edf2] shadow-[0_1px_2px_rgba(16,24,40,0.04)] overflow-hidden">
               <div className="px-5 py-3.5 border-b border-[#eef1f4] flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h3 className="text-[15px] font-semibold text-[#111827]">{t.employees}</h3>
-                  <p className="text-[12px] text-[#9ca3af] mt-0.5">{filteredEmp.length} {t.ofImportedEmployees.replace('{count}', String(agencyEmployees.length))}</p>
+                  <h3 className="text-[15px] font-semibold text-[#111827]">Employees</h3>
+                  <p className="text-[12px] text-[#9ca3af] mt-0.5">{filteredEmp.length} of {agencyEmployees.length} imported employees</p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
                   <div className="relative">
                     <svg className="w-4 h-4 text-[#9ca3af] absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
-                    <input type="text" value={employeeSearch} onChange={(e) => setEmployeeSearch(e.target.value)} placeholder={t.searchEmployees} className="w-52 h-9 pl-9 pr-3 rounded-lg bg-white border border-[#e5e7eb] text-[13px]" />
+                    <input type="text" value={employeeSearch} onChange={(e) => setEmployeeSearch(e.target.value)} placeholder="Search employees..." className="w-52 h-9 pl-9 pr-3 rounded-lg bg-white border border-[#e5e7eb] text-[13px]" />
                   </div>
                   <button onClick={() => setImportOpen(true)} className="inline-flex items-center gap-1.5 px-3 py-1.5 sm:px-3.5 sm:py-2 text-[13px] font-semibold text-white bg-[#0e4c5e] rounded-lg hover:bg-[#0b3c4a] shadow-sm">
                     <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" /></svg>
-                    {t.importEmployees}
+                    Import Employees
                   </button>
                 </div>
               </div>
@@ -522,7 +574,7 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
                 <table className="w-full">
                   <thead>
                     <tr className="border-b border-[#eef1f4]">
-                      {[t.employee, t.role, t.phone, t.zone, t.shift, t.status, ''].map((h) => (
+                      {['EMPLOYEE', 'ROLE', 'PHONE', 'ZONE', 'SHIFT', 'STATUS', ''].map((h) => (
                         <th key={h} className="px-4 py-3 text-left text-[11px] font-semibold tracking-[0.04em] text-[#9ca3af]">{h}</th>
                       ))}
                     </tr>
@@ -912,7 +964,7 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder={t.searchByNameEmailPhoneOrEmployeeId}
+                  placeholder="Search by name, email, phone, or employee ID"
                   className="w-full h-10 pl-9 pr-9 bg-white border border-[#e5e7eb] rounded-lg text-[13px]"
                 />
                 {searchQuery && (
@@ -1483,7 +1535,7 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
                   <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
                     <div className="relative">
                       <svg className="w-4 h-4 text-[#9ca3af] absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
-                      <input type="text" value={zoneSearch} onChange={(e) => setZoneSearch(e.target.value)} placeholder={t.searchZones} className="w-full sm:w-56 h-9 pl-9 pr-3 rounded-lg bg-white border border-[#e5e7eb] text-[13px]" />
+                      <input type="text" value={zoneSearch} onChange={(e) => setZoneSearch(e.target.value)} placeholder="Search zones..." className="w-full sm:w-56 h-9 pl-9 pr-3 rounded-lg bg-white border border-[#e5e7eb] text-[13px]" />
                     </div>
                     <button onClick={() => { setEditingZone(null); setZoneFormOpen(true) }} className="inline-flex items-center gap-1.5 px-3 py-1.5 sm:px-3.5 sm:py-2 text-[13px] font-semibold text-white bg-[#0e4c5e] rounded-lg hover:bg-[#0b3c4a] shadow-sm">
                       <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" /></svg>
@@ -1571,7 +1623,7 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
                 <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
                   <div className="relative">
                     <svg className="w-4 h-4 text-[#9ca3af] absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
-                    <input type="text" value={agencySearch} onChange={(e) => setAgencySearch(e.target.value)} placeholder={t.searchAgencies} className="w-full sm:w-56 h-9 pl-9 pr-3 rounded-lg bg-white border border-[#e5e7eb] text-[13px]" />
+                    <input type="text" value={agencySearch} onChange={(e) => setAgencySearch(e.target.value)} placeholder="Search agencies..." className="w-full sm:w-56 h-9 pl-9 pr-3 rounded-lg bg-white border border-[#e5e7eb] text-[13px]" />
                   </div>
                   <button onClick={() => { setEditingAgency(null); setAgencyFormOpen(true) }} className="inline-flex items-center gap-1.5 px-3 py-1.5 sm:px-3.5 sm:py-2 text-[13px] font-semibold text-white bg-[#0e4c5e] rounded-lg hover:bg-[#0b3c4a] shadow-sm">
                     <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" /></svg>
@@ -1721,7 +1773,7 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
                 <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
                   <div className="relative">
                     <svg className="w-4 h-4 text-[#9ca3af] absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
-                    <input type="text" value={attSearch} onChange={(e) => setAttSearch(e.target.value)} placeholder={t.searchRecords} className="h-9 pl-9 pr-3 w-56 rounded-lg bg-white border border-[#e5e7eb] text-[13px]" />
+                    <input type="text" value={attSearch} onChange={(e) => setAttSearch(e.target.value)} placeholder="Search records..." className="h-9 pl-9 pr-3 w-56 rounded-lg bg-white border border-[#e5e7eb] text-[13px]" />
                   </div>
                   <button onClick={refreshAttRecords} className="inline-flex items-center gap-1.5 px-3 py-2 text-[12.5px] font-medium text-[#374151] bg-white border border-[#e5e7eb] rounded-lg hover:bg-[#f8fafc]">
                     <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
@@ -1925,7 +1977,7 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
             <div className="flex items-center gap-2 mb-3 flex-wrap">
               <div className="relative flex-1 min-w-[200px]">
                 <svg className="w-4 h-4 text-[#9ca3af] absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
-                <input type="text" value={qrSearch} onChange={(e) => setQrSearch(e.target.value)} placeholder={t.searchQrCodesByTitleZoneOrUrl} className="w-full h-9 pl-9 pr-3 rounded-lg bg-white border border-[#e5e7eb] text-[13px]" />
+                <input type="text" value={qrSearch} onChange={(e) => setQrSearch(e.target.value)} placeholder="Search QR codes by title, zone or URL..." className="w-full h-9 pl-9 pr-3 rounded-lg bg-white border border-[#e5e7eb] text-[13px]" />
               </div>
               <select value={qrStatusFilter} onChange={(e) => setQrStatusFilter(e.target.value)} className="h-9 px-3 bg-white border border-[#e5e7eb] rounded-lg text-[13px] text-[#374151]">
                 {['All Status', 'Active', 'Inactive'].map((o) => <option key={o}>{o}</option>)}
@@ -1985,7 +2037,7 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
                           <button
                             onClick={() => {
                               if (!zone) return
-                              if (!window.confirm(t.deleteZoneAndQr.replace('{name}', zone.name))) return
+                              if (!window.confirm(`Delete zone "${zone.name}" and its QR?`)) return
                               fetch('/api/zones', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: zone.id }) })
                                 .then(() => { setZones((p) => p.filter((z) => z.id !== zone.id)); logActivity('System Admin', 'Admin', 'Zone Deleted', zone.name) })
                                 .catch(() => {})
@@ -2042,7 +2094,7 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
             <div className="flex items-center gap-2 mb-3 flex-wrap">
               <div className="relative flex-1 min-w-[200px]">
                 <svg className="w-4 h-4 text-[#9ca3af] absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
-                <input type="text" value={logSearch} onChange={(e) => setLogSearch(e.target.value)} placeholder={t.searchLogsByUserActionOrDetails} className="w-full h-9 pl-9 pr-3 rounded-lg bg-white border border-[#e5e7eb] text-[13px]" />
+                <input type="text" value={logSearch} onChange={(e) => setLogSearch(e.target.value)} placeholder="Search logs by user, action or details..." className="w-full h-9 pl-9 pr-3 rounded-lg bg-white border border-[#e5e7eb] text-[13px]" />
               </div>
               <select value={logActorFilter} onChange={(e) => setLogActorFilter(e.target.value)} className="h-9 px-3 bg-white border border-[#e5e7eb] rounded-lg text-[13px] text-[#374151]">
                 <option>All Users</option>
@@ -2231,7 +2283,7 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
                 </div>
                 <div className="relative">
                   <svg className="w-4 h-4 text-[#9ca3af] absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
-                  <input type="text" value={attSearch} onChange={(e) => setAttSearch(e.target.value)} placeholder={t.searchStaffZoneDate} className="h-9 pl-9 pr-3 w-64 rounded-lg bg-white border border-[#e5e7eb] text-[13px]" />
+                  <input type="text" value={attSearch} onChange={(e) => setAttSearch(e.target.value)} placeholder="Search staff, zone, date..." className="h-9 pl-9 pr-3 w-64 rounded-lg bg-white border border-[#e5e7eb] text-[13px]" />
                 </div>
               </div>
               <div className="overflow-x-auto">
@@ -2433,7 +2485,7 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
   }
 
   const handleDeleteAtt = async (id: number) => {
-    if (!window.confirm(t.deleteAttendanceRecord)) return
+    if (!window.confirm('Delete this attendance record?')) return
     await fetch('/api/attendance', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) }).catch(() => {})
     refreshAttRecords()
   }
@@ -2451,7 +2503,7 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
   }
 
   const handleDeleteQr = (id: string) => {
-    if (window.confirm(t.deleteQrCode)) {
+    if (window.confirm('Delete this QR code?')) {
       if (/^\d+$/.test(id)) fetch('/api/qrcodes', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: Number(id) }) }).catch(() => {})
       persistQr(qrRecords.filter((r) => r.id !== id)); logActivity('System Admin', 'Admin', 'QR Deleted', id)
     }
@@ -2498,25 +2550,25 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
     notifications: 'Notifications',
   }
 
-  const complaintItems: { id: ViewType; labelKey: TranslationKey; icon: string; badge?: string }[] = [
-    { id: 'overview', labelKey: 'overview', icon: 'grid' },
-    { id: 'notifications', labelKey: 'notificationsLabel', icon: 'bell', badge: unreadNotifs > 0 ? String(unreadNotifs) : undefined },
-    { id: 'complaint-register', labelKey: 'complaintRegister', icon: 'clipboard', badge: String(complaints.filter((c) => c.status === 'PENDING').length) },
-    { id: 'housekeeping-ranking', labelKey: 'housekeepingRanking', icon: 'users' },
-    { id: 'itpo-performance', labelKey: 'itpoPerformance', icon: 'chart' },
+  const complaintItems: { id: ViewType; label: string; icon: string; badge?: string }[] = [
+    { id: 'overview', label: 'Overview', icon: 'grid' },
+    { id: 'notifications', label: 'Notifications', icon: 'bell', badge: unreadNotifs > 0 ? String(unreadNotifs) : undefined },
+    { id: 'complaint-register', label: 'Complaint Register', icon: 'clipboard', badge: String(complaints.filter((c) => c.status === 'PENDING').length) },
+    { id: 'housekeeping-ranking', label: 'Housekeeping Worker Ranking', icon: 'users' },
+    { id: 'itpo-performance', label: 'ITPO Official Performance', icon: 'chart' },
   ]
 
-  const masterItems: { id: ViewType; labelKey: TranslationKey; icon: string }[] = [
-    { id: 'master-data-hub', labelKey: 'masterDataHub', icon: 'database' },
-    { id: 'zones-areas', labelKey: 'zones', icon: 'pin' },
-    { id: 'agencies', labelKey: 'agencies', icon: 'building' },
-    { id: 'itpo-officials', labelKey: 'itpoOfficials', icon: 'badge' },
-    { id: 'field-staff', labelKey: 'fieldStaffLabel', icon: 'users' },
-    { id: 'attendance', labelKey: 'attendance', icon: 'clock' },
-    { id: 'reports', labelKey: 'reportsLabel', icon: 'chart' },
-    { id: 'qr-manager', labelKey: 'qrManager', icon: 'qr' },
-    { id: 'activity-logs', labelKey: 'activityLogs', icon: 'log' },
-    { id: 'escalation-settings', labelKey: 'escalationSettings', icon: 'gear' },
+  const masterItems: { id: ViewType; label: string; icon: string }[] = [
+    { id: 'master-data-hub', label: 'Master Data Hub', icon: 'database' },
+    { id: 'zones-areas', label: 'Zones & Areas', icon: 'pin' },
+    { id: 'agencies', label: 'Agencies', icon: 'building' },
+    { id: 'itpo-officials', label: 'ITPO Officials', icon: 'badge' },
+    { id: 'field-staff', label: 'Field Staff', icon: 'users' },
+    { id: 'attendance', label: 'Attendance', icon: 'clock' },
+    { id: 'reports', label: 'Reports', icon: 'chart' },
+    { id: 'qr-manager', label: 'QR Manager', icon: 'qr' },
+    { id: 'activity-logs', label: 'Activity Logs', icon: 'log' },
+    { id: 'escalation-settings', label: 'Escalation Settings', icon: 'gear' },
   ]
 
   const NavIcon = ({ name }: { name: string }) => {
@@ -2537,20 +2589,20 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
     return <svg className={common} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.7} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.7} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
   }
 
-  const navButton = (item: { id: ViewType; labelKey: TranslationKey; icon: string; badge?: string }) => {
+  const navButton = (item: { id: ViewType; label: string; icon: string; badge?: string }) => {
     const active = currentView === item.id
     return (
       <button
         key={item.id}
         onClick={() => { setSelectedAgencyId(null); setCurrentView(item.id); setNavOpen(false) }}
-        onMouseEnter={(e) => { if (navCollapsed) { const r = e.currentTarget.getBoundingClientRect(); setNavTip({ label: t(item.labelKey), top: r.top + r.height / 2 }) } }}
+        onMouseEnter={(e) => { if (navCollapsed) { const r = e.currentTarget.getBoundingClientRect(); setNavTip({ label: item.label, top: r.top + r.height / 2 }) } }}
         onMouseLeave={() => setNavTip(null)}
         className={`w-full flex items-center gap-2.5 px-3 py-[9px] rounded-lg text-[13px] text-left ${
           active ? 'bg-[#1b8f84] text-white font-medium shadow-sm' : 'text-[#d5e6ec] hover:bg-white/5'
         }`}
       >
         <NavIcon name={item.icon} />
-        <span className={`flex-1 leading-tight ${navCollapsed ? 'md:hidden' : ''}`}>{t(item.labelKey)}</span>
+        <span className={`flex-1 leading-tight ${navCollapsed ? 'md:hidden' : ''}`}>{item.label}</span>
         {item.badge && (
           <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-[#e11d48] text-white text-[10px] font-bold flex items-center justify-center">{item.badge}</span>
         )}
@@ -2567,7 +2619,7 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
           <div className={`bg-white rounded-lg px-2 py-1.5 shadow-sm ${navCollapsed ? 'md:px-1' : ''}`}>
             <img src="https://vigpl.com/bm360_dark_logo.png" alt="BM360 Bharat Mandapam" className="h-8 w-auto" />
           </div>
-          <button onClick={() => setNavCollapsed(!navCollapsed)} className="hidden md:flex p-1 text-[#9ec3d0] hover:text-white shrink-0" title={t('settings')}>
+          <button onClick={() => setNavCollapsed(!navCollapsed)} className="hidden md:flex p-1 text-[#9ec3d0] hover:text-white shrink-0" title="Toggle sidebar">
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d={navCollapsed ? 'M9 5l7 7-7 7' : 'M15 19l-7-7 7-7'} /></svg>
           </button>
           <button onClick={() => setNavOpen(false)} className="md:hidden ml-auto p-1.5 text-[#9ec3d0] hover:text-white hover:bg-white/10 rounded-lg" title="Close menu">
@@ -2584,7 +2636,7 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.7} d="M4 6h6v6H4V6zm10 0h6v6h-6V6zM4 16h6v4H4v-4zm10 0h6v4h-6v-4z" /></svg>
             </span>
             <span className={`flex-1 min-w-0 ${navCollapsed ? 'md:hidden' : ''}`}>
-              <span className="block text-[13px] font-semibold leading-tight">{t('itpoOperations')}</span>
+              <span className="block text-[13px] font-semibold leading-tight">ITPO Operations</span>
               <span className="block text-[10px] text-[#9ec3d0] leading-tight mt-0.5">BM360 · Operations</span>
             </span>
             <svg className={`w-4 h-4 text-[#9ec3d0] transition-transform ${opsOpen ? '' : '-rotate-90'}`} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M19 9l-7 7-7-7" /></svg>
@@ -2594,20 +2646,20 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
         <div className="flex-1 min-h-0 overflow-y-auto sidebar-scroll px-3 pt-3 pb-2">
           {opsOpen && (
             <>
-              <p className={`px-2 pb-1.5 text-[10px] font-semibold tracking-[0.14em] text-[#7f9eab] ${navCollapsed ? 'md:hidden' : ''}`}>{t('complaints')}</p>
+              <p className={`px-2 pb-1.5 text-[10px] font-semibold tracking-[0.14em] text-[#7f9eab] ${navCollapsed ? 'md:hidden' : ''}`}>COMPLAINTS</p>
               <nav className="space-y-0.5">{complaintItems.map(navButton)}</nav>
             </>
           )}
-          <p className={`px-2 pt-4 pb-1.5 text-[10px] font-semibold tracking-[0.14em] text-[#7f9eab] ${navCollapsed ? 'md:hidden' : ''}`}>{t('masterDataEntry')}</p>
+          <p className={`px-2 pt-4 pb-1.5 text-[10px] font-semibold tracking-[0.14em] text-[#7f9eab] ${navCollapsed ? 'md:hidden' : ''}`}>MASTER DATA ENTRY</p>
           <nav className="space-y-0.5">{masterItems.map(navButton)}</nav>
         </div>
 
         <div className="px-3.5 py-2.5 border-t border-white/10">
           <div className={`flex items-center justify-between ${navCollapsed ? 'md:justify-center' : ''}`}>
-            <span className={`text-[11px] text-[#b7d0d8] ${navCollapsed ? 'md:hidden' : ''}`}>{t('language')}</span>
+            <span className={`text-[11px] text-[#b7d0d8] ${navCollapsed ? 'md:hidden' : ''}`}>Language / हिंदी</span>
             <div className="flex items-center rounded-full bg-[#082f3b] p-0.5">
-              <button onClick={() => setLanguage('en')} className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${language === 'en' ? 'bg-[#22a35a] text-white' : 'text-[#b7d0d8]'}`}>{t('english')}</button>
-              <button onClick={() => setLanguage('hi')} className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${language === 'hi' ? 'bg-[#22a35a] text-white' : 'text-[#b7d0d8]'}`}>{t('hindi')}</button>
+              <button onClick={() => setLanguage('en')} className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${language === 'en' ? 'bg-[#22a35a] text-white' : 'text-[#b7d0d8]'}`}>EN</button>
+              <button onClick={() => setLanguage('hi')} className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${language === 'hi' ? 'bg-[#22a35a] text-white' : 'text-[#b7d0d8]'}`}>हिंदी</button>
             </div>
           </div>
         </div>
@@ -2617,8 +2669,8 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
             <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.7} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" /></svg>
           </div>
           <div className={`min-w-0 flex-1 ${navCollapsed ? 'md:hidden' : ''}`}>
-            <p className="text-[13px] font-semibold leading-tight truncate">{t('itpoAdministrator')}</p>
-            <p className="text-[11px] text-[#9ec3d0] leading-tight">{t('itpoOfficials')}</p>
+            <p className="text-[13px] font-semibold leading-tight truncate">ITPO Administrator</p>
+            <p className="text-[11px] text-[#9ec3d0] leading-tight">ITPO Official</p>
           </div>
           <button
             onClick={() => { fetch('/api/auth/logout', { method: 'POST' }).catch(() => {}); localStorage.removeItem('isLoggedIn'); localStorage.removeItem('userRole'); window.location.href = '/' }}
@@ -2668,7 +2720,7 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
                 type="text"
                 value={headerSearch}
                 onChange={(e) => setHeaderSearch(e.target.value)}
-                placeholder={t.searchComplaints}
+                placeholder="Search complaints..."
                 className="w-[230px] h-9 pl-9 pr-3 rounded-full bg-[#f8fafc] text-[13px]"
               />
             </div>

@@ -10,21 +10,19 @@ import AddSupervisorModal, { SupervisorFormData } from '@/components/AddSupervis
 import AddFieldStaffModal, { FieldStaffFormData } from '@/components/AddFieldStaffModal'
 import StaffEditModal from '@/components/StaffEditModal'
 import { logActivity } from '@/lib/activity'
-import { useLanguage } from '@/lib/LanguageContext'
+import { translations } from '@/lib/translations'
 import DocumentTitle from '@/components/DocumentTitle'
 import { useToast } from '@/components/Toast'
-import { useComplaints, useStaff, useZones } from '@/lib/hooks'
+import { useComplaints, useStaff } from '@/lib/hooks'
 import { SkeletonPage } from '@/components/Skeleton'
 
 export default function AgencyDashboardPage() {
   const { toast } = useToast()
-  const { language, setLanguage, t } = useLanguage()
   const router = useRouter()
   // React Query hooks
   const { data: dbComplaints = [], isLoading: complaintsLoading, refetch: refetchComplaints } = useComplaints()
   const { data: dbStaff = [], isLoading: staffLoading, refetch: refetchStaff } = useStaff()
-  const { data: dbZones = [], isLoading: zonesLoading } = useZones()
-  const dataLoading = complaintsLoading || staffLoading || zonesLoading
+  const dataLoading = complaintsLoading || staffLoading
 
   const [me, setMe] = useState<{ name: string; role: string; agency: string; agencyId: number | null }>({ name: '', role: '', agency: '', agencyId: null })
   const agencyName = me.agency || 'Agency'
@@ -36,8 +34,9 @@ export default function AgencyDashboardPage() {
   const [unreadNotifs, setUnreadNotifs] = useState(0)
   const [notifOpen, setNotifOpen] = useState(false)
   const [myZones, setMyZones] = useState<string[]>([])
+  const [language, setLanguage] = useState<'en' | 'hi'>('en')
   const [headerSearch, setHeaderSearch] = useState('')
-  const [operationalZone, setOperationalZone] = useState(t.allCampusLabel)
+  const [operationalZone, setOperationalZone] = useState('All Campus')
   useEffect(() => {
     const z = localStorage.getItem('bm360_assigned_zone')
     if (z) setOperationalZone(z === 'All Campus Zones (Entire Complex)' ? 'All Campus' : z)
@@ -62,7 +61,7 @@ export default function AgencyDashboardPage() {
                 if (ag?.contact_person && ag.contact_person.trim().toLowerCase() === (s.name || '').trim().toLowerCase()) isMgr = true
               } catch {}
             }
-            const roleLabel = isMgr ? t.agencyManager : /supervisor/i.test(s.role || '') || /supervisor/i.test(s.designation || '') ? t.agencySupervisor : t.fieldStaffLabel
+            const roleLabel = isMgr ? 'Agency Manager' : /supervisor/i.test(s.role || '') || /supervisor/i.test(s.designation || '') ? 'Agency Supervisor' : 'Field Staff'
             setMyZones(Array.isArray(s.zones) ? s.zones : String(s.zones || '').split(',').map((z: string) => z.trim()).filter(Boolean))
             setMe({ name: s.name, role: roleLabel, agency: s.agency_name || '', agencyId: s.agency_id ?? null })
           } else if (d?.user?.name) {
@@ -74,7 +73,8 @@ export default function AgencyDashboardPage() {
   }, [])
   // Sync React Query data to local state
   useEffect(() => {
-    setComplaints(dbComplaints.map((c: any) => ({
+    if (dbComplaints.length) {
+      setComplaints(dbComplaints.map((c: any) => ({
         id: c.id, date: new Date(c.created_at).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }),
         title: c.title || (c.description || '').slice(0, 60) || 'Complaint', description: c.description || '',
         status: c.status === 'COMPLETED' || c.status === 'RESOLVED' ? 'COMPLETED' : 'PENDING',
@@ -87,16 +87,19 @@ export default function AgencyDashboardPage() {
         priority: c.priority || 'HIGH', reportedBy: c.reporter_name || 'Citizen', reporterRole: c.reported_by || 'ITPO Official',
         publicId: c.public_id, agencyId: c.agency_id ?? null, resolvedAt: c.resolved_at, createdAt: c.created_at, zone: c.zone
       })))
+    }
   }, [dbComplaints, me.agency])
 
   useEffect(() => {
-    const mapped = dbStaff.map((m: any) => ({
+    if (dbStaff.length) {
+      const mapped = dbStaff.map((m: any) => ({
         id: m.employee_id || 'SFM-'+m.id, dbId: m.id, agencyDbId: m.agency_id ?? null,
         name: m.name, role: m.role, designation: m.designation || m.role, username: m.username || '', phone: m.phone || '',
         agency: m.agency_name || agencyName, zones: m.zones || [], shift: m.shift || 'No Shift',
         status: m.status === 'Active' ? 'Active' : 'Pending'
       }))
-    setStaffMembers(mapped)
+      setStaffMembers(mapped)
+    }
   }, [dbStaff, agencyName])
   const [zoneModalOpen, setZoneModalOpen] = useState(false)
   const [overviewTab, setOverviewTab] = useState<'all' | 'pending' | 'completed'>('all')
@@ -134,12 +137,12 @@ const [fieldStaffFormOpen, setFieldStaffFormOpen] = useState(false)
   const handleComplaintStatus = (id: number, status: 'PENDING' | 'COMPLETED') => {
     const now = new Date().toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
     const by = displayName + ' (' + displayRole + ')'
-    const action = status === 'COMPLETED' ? t.complaintClosedCompleted : t.complaintReopenedLabel
+    const action = status === 'COMPLETED' ? 'Complaint Closed / Completed' : 'Complaint Reopened'
     fetch('/api/complaints', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, status, actor: by, role: displayRole }) }).catch(() => {})
     setComplaints((prev) => prev.map((c) => (c.id === id ? { ...c, status, completionTime: status === 'COMPLETED' ? `Completed on ${now}` : undefined } : c)))
     setComplaintHistory((prev) => ({ ...prev, [id]: [...(prev[id] || []), { action, timestamp: now, by }] }))
     logActivity(displayName, displayRole, action, `Complaint #${id}`)
-    toast(status === 'COMPLETED' ? t.complaintClosedSuccess.replace('{id}', String(id)) : t.complaintReopenedSuccess.replace('{id}', String(id)), status === 'COMPLETED' ? 'success' : 'info')
+    toast(status === 'COMPLETED' ? `Complaint #${id} closed successfully` : `Complaint #${id} reopened`, status === 'COMPLETED' ? 'success' : 'info')
   }
 
   // Agency users see only their own agency's complaints; admin/ITPO see all
@@ -152,6 +155,7 @@ const [fieldStaffFormOpen, setFieldStaffFormOpen] = useState(false)
     overviewTab === 'all' ? true : overviewTab === 'pending' ? c.status === 'PENDING' : c.status === 'COMPLETED'
   )
 
+  const t = translations[language]
   const navItems = [
     { id: 'overview', label: language === 'hi' ? 'अवलोकन' : 'Overview', icon: 'grid' },
     { id: 'complaints', label: t.allComplaintsTitle, icon: 'clipboard', badge: '3' },
@@ -176,7 +180,7 @@ const [fieldStaffFormOpen, setFieldStaffFormOpen] = useState(false)
     }).catch(() => {})
     logActivity(displayName, displayRole, 'Attendance Marked', record.staffName + ' · ' + record.timestamp)
 
-    toast(t.attendanceMarked, 'success')
+    toast('Attendance marked', 'success')
   }
   const [staffMembers, setStaffMembers] = useState<any[]>([])
 
@@ -192,9 +196,12 @@ const [fieldStaffFormOpen, setFieldStaffFormOpen] = useState(false)
         phone: m.phone || '',
         agency: m.agency || agencyName,
       }))
-    : []
-
-  const zoneOptions = Array.from(new Set([...(dbZones || []).map((z: any) => z.name), 'All Zones']))
+    : [
+        { id: 1, name: 'Ramesh Singh', zone: 'Hall 1-5' },
+        { id: 2, name: 'Suresh Gupta', zone: 'Hall 6-10' },
+        { id: 3, name: 'Mahesh Verma', zone: 'Hall 11-14' },
+        { id: 4, name: 'Anil Sharma', zone: 'Parking Area' },
+      ]
 
   // Load today's attendance from DB (survives refresh)
   useEffect(() => {
@@ -232,7 +239,7 @@ const [fieldStaffFormOpen, setFieldStaffFormOpen] = useState(false)
     }, ...prev])
     logActivity(displayName, displayRole, 'Supervisor Added', `${data.fullName} · ${data.designation} · ${data.zone}`)
 
-    toast(t.supervisorAdded, 'success')
+    toast('Supervisor added', 'success')
     fetch('/api/staff', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: data.fullName, role: 'Supervisor', designation: data.designation, username: data.username, phone: data.mobile, employeeId: data.employeeId, zones: [data.zone], status: 'Pending', agencyId: me.agencyId ?? 1 }) }).catch(() => {})
   }
 
@@ -251,7 +258,7 @@ const [fieldStaffFormOpen, setFieldStaffFormOpen] = useState(false)
     }, ...prev])
     logActivity(displayName, displayRole, 'Field Staff Added', `${data.fullName} · ${data.designation} · ${data.zone}`)
 
-    toast(t.fieldStaffAdded, 'success')
+    toast('Field Staff added', 'success')
     fetch('/api/staff', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: data.fullName, role: 'Field Staff', designation: data.designation, username: data.username, phone: data.mobile, employeeId: data.employeeId, zones: [data.zone], status: 'Pending', agencyId: 1 }) }).catch(() => {})
   }
   const agencyStaff = staffMembers.filter((m) => me.agencyId == null || m.agencyDbId == null || m.agencyDbId === me.agencyId)
@@ -268,10 +275,10 @@ const [fieldStaffFormOpen, setFieldStaffFormOpen] = useState(false)
   const fieldCount = agencyStaff.length - supCount
   const activeCount = agencyStaff.filter((m) => m.status === 'Active').length
   const pendingCount = agencyStaff.filter((m) => m.status === 'Pending').length
-
   return (
-    <div className="agency-shell min-h-screen flex bg-[#f3f5f8]">
-      <DocumentTitle title="BM360 Agency Dashboard" />
+    
+      <div className="admin-shell min-h-screen flex bg-[#f3f5f8]">
+      <DocumentTitle title="Agency Portal" />
       {/* Sidebar - same theme as main dashboard */}
       {navOpen && <div className="fixed inset-0 bg-black/40 z-30 md:hidden" onClick={() => setNavOpen(false)} />}
       <aside className={`fixed inset-y-0 left-0 z-40 w-[270px] bg-[#0b3c4a] text-white flex flex-col transform transition-transform duration-200 ${navOpen ? 'translate-x-0' : '-translate-x-full'} md:sticky md:top-0 md:bottom-auto md:left-auto md:h-screen md:self-start md:translate-x-0 ${navCollapsed ? 'md:w-[96px]' : 'md:w-[248px]'} md:shrink-0`}>
@@ -436,7 +443,7 @@ const [fieldStaffFormOpen, setFieldStaffFormOpen] = useState(false)
                 type="text"
                 value={headerSearch}
                 onChange={(e) => setHeaderSearch(e.target.value)}
-                placeholder={t.searchComplaints}
+                placeholder="Search complaints..."
                 className="w-[230px] h-9 pl-9 pr-3 rounded-full bg-[#f8fafc] text-[13px]"
               />
             </div>
@@ -503,7 +510,7 @@ const [fieldStaffFormOpen, setFieldStaffFormOpen] = useState(false)
             <div className="flex items-center gap-2 mb-3 flex-wrap">
               <div className="relative flex-1 min-w-[200px]">
                 <svg className="w-4 h-4 text-[#9ca3af] absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
-                <input type="text" value={staffSearch} onChange={(e) => setStaffSearch(e.target.value)} placeholder={t.searchStaffIdUsernameDesignationZone} className="w-full h-9 pl-9 pr-3 rounded-lg bg-white border border-[#e5e7eb] text-[13px]" />
+                <input type="text" value={staffSearch} onChange={(e) => setStaffSearch(e.target.value)} placeholder="Search staff, ID, username, designation, zone..." className="w-full h-9 pl-9 pr-3 rounded-lg bg-white border border-[#e5e7eb] text-[13px]" />
               </div>
               {[
                 { val: staffRoleFilter, set: setStaffRoleFilter, opts: ['All Roles', 'Supervisor', 'Field Staff'] },
@@ -578,7 +585,7 @@ const [fieldStaffFormOpen, setFieldStaffFormOpen] = useState(false)
                                   <button title="Schedule / View Shifts by Date" className="w-7 h-7 inline-flex items-center justify-center rounded-md border border-[#e5e7eb] bg-white text-[#d97706] hover:bg-[#fff7ed] transition-colors">
                                     <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
                                   </button>
-                                  <button title={t.deleteStaff} onClick={() => { if (window.confirm(t.deleteName.replace('{name}', m.name))) fetch('/api/staff', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: m.dbId }) }).then(() => { setStaffMembers((p) => p.filter((x) => x.dbId !== m.dbId)); logActivity(m.username, displayRole, t.staffDeleted, m.name) }) }} className="w-7 h-7 inline-flex items-center justify-center rounded-md border border-[#fecaca] bg-white text-[#dc2626] hover:bg-[#fef2f2] transition-colors">
+                                  <button title="Delete Staff" onClick={() => { if (window.confirm(`Delete ${m.name}?`)) fetch('/api/staff', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: m.dbId }) }).then(() => { setStaffMembers((p) => p.filter((x) => x.dbId !== m.dbId)); logActivity(m.username, displayRole, 'Staff Deleted', m.name) }) }} className="w-7 h-7 inline-flex items-center justify-center rounded-md border border-[#fecaca] bg-white text-[#dc2626] hover:bg-[#fef2f2] transition-colors">
                                     <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
                                   </button>
                                 </>
@@ -770,7 +777,7 @@ const [fieldStaffFormOpen, setFieldStaffFormOpen] = useState(false)
                   <svg className="w-4 h-4 text-[#9ca3af] absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
                   <input
                     type="text"
-                    placeholder={t.searchComplaints}
+                    placeholder="Search complaints..."
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     className="w-64 h-9 pl-9 pr-3 rounded-lg bg-white border border-[#e5e7eb] text-[13px]"
@@ -952,7 +959,7 @@ const [fieldStaffFormOpen, setFieldStaffFormOpen] = useState(false)
         open={zoneModalOpen}
         onClose={() => setZoneModalOpen(false)}
         currentZone={operationalZone}
-        onConfirm={(zone) => { const z = zone === 'All Campus Zones (Entire Complex)' ? 'All Campus' : zone; setOperationalZone(z); setZoneModalOpen(false); logActivity(displayName, displayRole, t.zoneSwitched, z); toast(t.zoneSwitchedTo + ' ' + z, 'info') }}
+        onConfirm={(zone) => { const z = zone === 'All Campus Zones (Entire Complex)' ? 'All Campus' : zone; setOperationalZone(z); setZoneModalOpen(false); logActivity(displayName, displayRole, 'Zone Switched', z); toast('Zone switched to ' + z, 'info') }}
       />
       <AddSupervisorModal
         open={supervisorFormOpen}
@@ -977,7 +984,7 @@ const [fieldStaffFormOpen, setFieldStaffFormOpen] = useState(false)
       <StaffEditModal
         open={editingStaff != null}
         staff={editingStaff ? { id: editingStaff.dbId, name: editingStaff.name, role: editingStaff.role, designation: editingStaff.designation, phone: editingStaff.phone, zones: editingStaff.zones, shift: editingStaff.shift, status: editingStaff.status, agencyId: me.agencyId } : null}
-        zones={zoneOptions}
+        zones={['Admin Building', 'Hall 1', 'Hall 2-4', 'Hall 5', 'Hall 6', 'Hall 2-5 First Floors', 'Hall 11', 'Hall 12', 'Hall 14', 'Grand Canopy', 'All Zones']}
         onClose={() => setEditingStaff(null)}
         onSaved={() => window.location.reload()}
       />

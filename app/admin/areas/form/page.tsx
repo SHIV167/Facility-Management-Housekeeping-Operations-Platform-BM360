@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { translations, Language } from '@/lib/translations'
 import { logActivity } from '@/lib/activity'
@@ -18,18 +18,12 @@ export default function AreaFormPage() {
     type: '',
     status: 'Active'
   })
-  const [zones, setZones] = useState<any[]>([])
-  useEffect(() => {
-    fetch('/api/zones').then((r) => r.json()).then((d) => setZones(d.zones || [])).catch(() => {})
-  }, [])
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
-    const res = await fetch('/api/areas', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(formData) }).catch(() => null)
-    const d = res ? await res.json().catch(() => ({})) : {}
-    if (!res?.ok || d.ok === false) { toast(t.failedToSaveArea, 'error'); return }
-    logActivity('System Admin', 'Admin', 'Area Saved', formData.name)
-    toast(t.successfullySaved)
+    console.log('Form submitted:', formData)
+    logActivity('System Admin', 'Admin', 'Area Saved', 'Master data form submitted')
+    toast(language === 'en' ? t.successfullySaved : t.successfullySaved)
     router.push('/admin')
   }
 
@@ -62,24 +56,27 @@ export default function AreaFormPage() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">{t.areaName} *</label>
-                <input type="text" required value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder={t.enterAreaName} />
+                <input type="text" required value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder={language === 'en' ? 'Enter area name' : 'क्षेत्र का नाम दर्ज करें'} />
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">{t.zone} *</label>
                 <select required value={formData.zone} onChange={(e) => setFormData({ ...formData, zone: e.target.value })} className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
                   <option value="">{t.selectZone}</option>
-                  {zones.map((z: any) => <option key={z.id} value={z.name}>{z.name}</option>)}
+                  <option value="Hall 1-5">Hall 1-5</option>
+                  <option value="Hall 6-10">Hall 6-10</option>
+                  <option value="Hall 11-14">Hall 11-14</option>
+                  <option value="Parking Area">Parking Area</option>
                 </select>
               </div>
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-2">{t.type} *</label>
                 <select required value={formData.type} onChange={(e) => setFormData({ ...formData, type: e.target.value })} className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
                   <option value="">{t.selectType}</option>
-                  <option value="Common Area">{t.commonArea}</option>
-                  <option value="Meeting Space">{t.meetingSpace}</option>
-                  <option value="Event Space">{t.eventSpace}</option>
-                  <option value="Dining Area">{t.diningArea}</option>
-                  <option value="Office Space">{t.officeSpace}</option>
+                  <option value="Common Area">Common Area</option>
+                  <option value="Meeting Space">Meeting Space</option>
+                  <option value="Event Space">Event Space</option>
+                  <option value="Dining Area">Dining Area</option>
+                  <option value="Office Space">Office Space</option>
                 </select>
               </div>
               <div>
