@@ -13,17 +13,26 @@ export function LoadingScreen({ onComplete }: { onComplete: () => void }) {
   return (
     <View style={styles.container}>
       <Image
-        source={require('../../assets/bharat-mandapam-portrait.jpg')}
+        source={require('../../assets/nataraja-loader.png')}
         style={StyleSheet.absoluteFill}
         resizeMode="cover"
       />
       <View style={styles.dim} pointerEvents="none" />
-      <View style={[styles.center, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
-        <Image source={require('../../assets/bm360_logo.png')} style={styles.logo} resizeMode="contain" />
-        <Text style={styles.title}>BM360</Text>
-        <Text style={styles.subtitle}>Bharat Mandapam Facility Management</Text>
+      <View style={[styles.content, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
+        <View style={styles.header}>
+          <Image source={require('../../assets/bm360_logo.png')} style={styles.logo} resizeMode="contain" />
+          <Text style={styles.title}>BM360</Text>
+          <Text style={styles.subtitle}>BHARAT MANDAPAM</Text>
+        </View>
+        <View style={styles.categories}>
+          <Text style={styles.category}>OPERATIONS</Text>
+          <View style={styles.divider} />
+          <Text style={styles.category}>MAINTENANCE</Text>
+          <View style={styles.divider} />
+          <Text style={styles.category}>HOUSEKEEPING</Text>
+        </View>
         <View style={styles.spinnerWrap}>
-          <ActivityIndicator size="small" color="#FF6B35" />
+          <ActivityIndicator size="large" color="#FFFFFF" />
         </View>
       </View>
     </View>
@@ -32,29 +41,43 @@ export function LoadingScreen({ onComplete }: { onComplete: () => void }) {
 
 const styles = StyleSheet.create({
   container: {
-    flex: 1, backgroundColor: '#0B3C4A',
+    flex: 1, backgroundColor: '#0A1628',
   },
   dim: {
     position: 'absolute', top: 0, bottom: 0, left: 0, right: 0,
-    backgroundColor: 'rgba(11, 60, 74, 0.72)',
+    backgroundColor: 'rgba(10, 22, 40, 0.6)',
   },
-  center: {
-    flex: 1, alignItems: 'center', justifyContent: 'center',
+  content: {
+    flex: 1, alignItems: 'center', justifyContent: 'space-between',
+  },
+  header: {
+    alignItems: 'center', marginTop: 40,
   },
   logo: {
-    width: 180, height: 51,
+    width: 200, height: 56,
   },
   title: {
-    marginTop: 18,
-    fontSize: 34, fontWeight: '800', color: '#FFFFFF',
-    letterSpacing: 2,
+    marginTop: 16,
+    fontSize: 38, fontWeight: '800', color: '#FFFFFF',
+    letterSpacing: 3,
   },
   subtitle: {
-    marginTop: 6,
-    fontSize: 14, fontWeight: '500', color: '#BFE3DA',
-    letterSpacing: 0.8,
+    marginTop: 4,
+    fontSize: 16, fontWeight: '600', color: '#FF6B35',
+    letterSpacing: 2,
+  },
+  categories: {
+    flexDirection: 'row', alignItems: 'center',
+  },
+  category: {
+    fontSize: 13, fontWeight: '600', color: '#FFFFFF',
+    letterSpacing: 1.5,
+  },
+  divider: {
+    width: 1, height: 20, backgroundColor: 'rgba(255,255,255,0.4)',
+    marginHorizontal: 12,
   },
   spinnerWrap: {
-    marginTop: 48,
+    marginBottom: 60,
   },
 })
