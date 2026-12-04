@@ -936,7 +936,7 @@ const [fieldStaffFormOpen, setFieldStaffFormOpen] = useState(false)
           </div>
           )}
           </>
-          )}
+        )}
         </main>
       </div>
       <RegisterComplaintModal open={showComplaintForm} onClose={() => setShowComplaintForm(false)} source="agency" agencyId={me.agencyId} reporterName={me.name || 'Agency Staff'} />
