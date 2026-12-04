@@ -741,8 +741,6 @@ const [fieldStaffFormOpen, setFieldStaffFormOpen] = useState(false)
             </div>
           </div>
 
-          )}
-
           {(activeView === 'overview' || activeView === 'complaints') && (
           <>
           {activeView === 'complaints' && (
