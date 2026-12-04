@@ -7,6 +7,7 @@ import ZoneSelectModal from '@/components/ZoneSelectModal'
 import DocumentTitle from '@/components/DocumentTitle'
 import { logActivity } from '@/lib/activity'
 import { useToast } from '@/components/Toast'
+import { useLanguage } from '@/lib/LanguageContext'
 import { useOfficials } from '@/lib/hooks'
 import { SkeletonPage } from '@/components/Skeleton'
 
@@ -14,12 +15,12 @@ type ViewType = 'overview' | 'officials' | 'performance' | 'assignments' | 'repo
 
 export default function ITPODashboardPage() {
   const { toast } = useToast()
+  const { language, setLanguage, t } = useLanguage()
   const router = useRouter()
   // React Query hooks
   const { data: dbOfficials = [], isLoading: officialsLoading, refetch: refetchOfficials } = useOfficials()
 
   const [currentView, setCurrentView] = useState<ViewType>('overview')
-  const [language, setLanguage] = useState<'en' | 'hi'>('en')
   const [headerSearch, setHeaderSearch] = useState('')
   const [operationalZone, setOperationalZone] = useState('Hall 1-5')
   useEffect(() => {
@@ -59,18 +60,18 @@ export default function ITPODashboardPage() {
   ]
 
   const navItems: { id: ViewType; label: string; icon: string }[] = [
-    { id: 'overview', label: 'Overview', icon: 'grid' },
-    { id: 'officials', label: 'Officials Directory', icon: 'badge' },
-    { id: 'performance', label: 'Performance Analytics', icon: 'chart' },
-    { id: 'assignments', label: 'Zone Assignments', icon: 'pin' },
-    { id: 'reports', label: 'Reports', icon: 'clipboard' },
+    { id: 'overview', label: t('overview'), icon: 'grid' },
+    { id: 'officials', label: t('officialsDirectory'), icon: 'badge' },
+    { id: 'performance', label: t('performanceAnalyticsLabel'), icon: 'chart' },
+    { id: 'assignments', label: t('zoneAssignmentsLabel'), icon: 'pin' },
+    { id: 'reports', label: t('reportsLabelButton'), icon: 'clipboard' },
   ]
 
   const breadcrumbs: Record<ViewType, string> = {
-    overview: 'ITPO Overview',
-    officials: 'Officials Directory',
-    performance: 'Performance Analytics',
-    assignments: 'Zone Assignments',
+    overview: t('itpoOverviewLabel'),
+    officials: t('officialsDirectory'),
+    performance: t('performanceAnalyticsLabel'),
+    assignments: t('zoneAssignmentsLabel'),
     reports: 'Reports',
   }
 
@@ -112,18 +113,18 @@ export default function ITPODashboardPage() {
                   <svg className="w-[18px] h-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" /></svg>
                 </div>
                 <div>
-                  <h1 className="text-[20px] font-semibold text-[#1f2937] leading-tight">ITPO Operations Overview</h1>
-                  <p className="text-[13px] text-[#6b7280] mt-0.5">Monitor officials, performance metrics, and complaint resolution across zones.</p>
+                  <h1 className="text-[20px] font-semibold text-[#1f2937] leading-tight">{t('itpoOperationsOverview')}</h1>
+                  <p className="text-[13px] text-[#6b7280] mt-0.5">{t('monitorOfficialsPerformance')}</p>
                 </div>
               </div>
             </div>
 
             <div className="grid grid-cols-4 gap-3">
               {[
-                { label: 'TOTAL OFFICIALS', value: '124', sub: '↑ 12% from last month', iconBg: 'bg-[#eef2ff]', iconColor: 'text-[#4f46e5]', icon: 'users' },
-                { label: 'ACTIVE ON DUTY', value: '122', sub: '98.4% active rate', iconBg: 'bg-[#e8f8ef]', iconColor: 'text-[#16a34a]', icon: 'check' },
-                { label: 'COMPLAINTS ASSIGNED', value: '1,247', sub: 'This month', iconBg: 'bg-[#fff7ed]', iconColor: 'text-[#ea580c]', icon: 'clipboard' },
-                { label: 'AVG. RESOLUTION', value: '94.2%', sub: '↑ 3% improvement', iconBg: 'bg-[#f3e8ff]', iconColor: 'text-[#7c3aed]', icon: 'chart' },
+                { label: t('totalOfficials'), value: '124', sub: `↑ 12% ${t('fromLastMonthLabel')}`, iconBg: 'bg-[#eef2ff]', iconColor: 'text-[#4f46e5]', icon: 'users' },
+                { label: t('activeOnDuty'), value: '122', sub: '98.4% ' + t('activeRateLabel'), iconBg: 'bg-[#e8f8ef]', iconColor: 'text-[#16a34a]', icon: 'check' },
+                { label: t('complaintsAssigned'), value: '1,247', sub: t('thisMonthLabel'), iconBg: 'bg-[#fff7ed]', iconColor: 'text-[#ea580c]', icon: 'clipboard' },
+                { label: t('avgResolution'), value: '94.2%', sub: `↑ 3% ${t('improvementLabel')}`, iconBg: 'bg-[#f3e8ff]', iconColor: 'text-[#7c3aed]', icon: 'chart' },
               ].map((card) => (
                 <div key={card.label} className="bg-white rounded-xl border border-[#e8edf2] px-4 py-3.5 flex items-center justify-between shadow-[0_1px_2px_rgba(16,24,40,0.04)]">
                   <div>
@@ -143,7 +144,7 @@ export default function ITPODashboardPage() {
 
             <div className="grid grid-cols-2 gap-3">
               <div className="bg-white rounded-xl border border-[#e8edf2] p-5 shadow-[0_1px_2px_rgba(16,24,40,0.04)]">
-                <h3 className="text-[15px] font-semibold text-[#111827] mb-4">Top Performers This Month</h3>
+                <h3 className="text-[15px] font-semibold text-[#111827] mb-4">{t('topPerformersThisMonth')}</h3>
                 <div className="space-y-3">
                   {officials.slice(0, 3).map((official, index) => (
                     <div key={official.id} className="flex items-center gap-3 p-3 bg-[#fafbfc] rounded-lg border border-[#f0f2f5]">
@@ -159,7 +160,7 @@ export default function ITPODashboardPage() {
                       </div>
                       <div className="text-right">
                         <p className="text-[15px] font-bold text-[#16a34a]">{official.resolutionRate}%</p>
-                        <p className="text-[10px] text-[#9ca3af]">Resolution</p>
+                        <p className="text-[10px] text-[#9ca3af]">{t('resolution')}</p>
                       </div>
                     </div>
                   ))}
@@ -167,7 +168,7 @@ export default function ITPODashboardPage() {
               </div>
 
               <div className="bg-white rounded-xl border border-[#e8edf2] p-5 shadow-[0_1px_2px_rgba(16,24,40,0.04)]">
-                <h3 className="text-[15px] font-semibold text-[#111827] mb-4">Recent Activities</h3>
+                <h3 className="text-[15px] font-semibold text-[#111827] mb-4">{t('recentActivities')}</h3>
                 <div className="space-y-2.5">
                   {recentActivities.map((activity) => (
                     <div key={activity.id} className="flex items-center gap-3 p-2.5 border border-[#f0f2f5] rounded-lg">
@@ -196,13 +197,13 @@ export default function ITPODashboardPage() {
                   <svg className="w-[18px] h-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M10 6H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V8a2 2 0 00-2-2h-5m-4 0V5a2 2 0 114 0v1m-4 0a2 2 0 104 0m-5 8a2 2 0 11-4 0 2 2 0 014 0zm6 0h4" /></svg>
                 </div>
                 <div>
-                  <h1 className="text-[20px] font-semibold text-[#1f2937] leading-tight">ITPO Officials Directory</h1>
-                  <p className="text-[13px] text-[#6b7280] mt-0.5">Manage authorized ITPO officials and their zone assignments.</p>
+                  <h1 className="text-[20px] font-semibold text-[#1f2937] leading-tight">{t('itpoOfficialsDirectoryLabel')}</h1>
+                  <p className="text-[13px] text-[#6b7280] mt-0.5">{t('manageAuthorizedOfficials')}</p>
                 </div>
               </div>
               <button onClick={() => setShowItpoForm(true)} className="inline-flex items-center gap-1.5 px-3.5 py-2 text-[13px] font-semibold text-white bg-[#2563eb] rounded-lg hover:bg-[#1d4ed8] shadow-sm shrink-0">
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" /></svg>
-                Add Official
+                {t('addOfficial')}
               </button>
             </div>
 
@@ -210,7 +211,7 @@ export default function ITPODashboardPage() {
               <table className="w-full">
                 <thead>
                   <tr className="border-b border-[#eef1f4]">
-                    {['OFFICIAL', 'DESIGNATION', 'ZONES', 'ASSIGNED', 'RESOLVED', 'RATE', 'STATUS', 'ACTIONS'].map((h) => (
+                    {[t('officialsLabelTable'), t('designationLabel'), t('zonesLabelTable'), t('assignedLabel'), t('resolvedLabel'), t('rateLabel'), t('status'), t('actions')].map((h) => (
                       <th key={h} className="px-4 py-3 text-left text-[11px] font-semibold tracking-[0.04em] text-[#9ca3af]">{h}</th>
                     ))}
                   </tr>
@@ -263,8 +264,8 @@ export default function ITPODashboardPage() {
                   <svg className="w-[18px] h-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" /></svg>
                 </div>
                 <div>
-                  <h1 className="text-[20px] font-semibold text-[#1f2937] leading-tight">Performance Analytics</h1>
-                  <p className="text-[13px] text-[#6b7280] mt-0.5">Resolution rates, response times, and official rankings.</p>
+                  <h1 className="text-[20px] font-semibold text-[#1f2937] leading-tight">{t('performanceAnalyticsLabel2')}</h1>
+                  <p className="text-[13px] text-[#6b7280] mt-0.5">{t('resolutionRatesResponseTimesLabel')}</p>
                 </div>
               </div>
             </div>
