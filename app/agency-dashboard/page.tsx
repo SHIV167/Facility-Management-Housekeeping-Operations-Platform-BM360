@@ -142,7 +142,7 @@ const [fieldStaffFormOpen, setFieldStaffFormOpen] = useState(false)
     setComplaints((prev) => prev.map((c) => (c.id === id ? { ...c, status, completionTime: status === 'COMPLETED' ? `Completed on ${now}` : undefined } : c)))
     setComplaintHistory((prev) => ({ ...prev, [id]: [...(prev[id] || []), { action, timestamp: now, by }] }))
     logActivity(displayName, displayRole, action, `Complaint #${id}`)
-    toast(status === 'COMPLETED' ? `Complaint #${id} closed successfully` : `Complaint #${id} reopened`, status === 'COMPLETED' ? 'success' : 'info')
+    toast(`Complaint #${id} ${status === 'COMPLETED' ? t('closedSuccessfully') : t('reopenedSuccessfully')}`, status === 'COMPLETED' ? 'success' : 'info')
   }
 
   // Agency users see only their own agency's complaints; admin/ITPO see all
@@ -238,7 +238,7 @@ const [fieldStaffFormOpen, setFieldStaffFormOpen] = useState(false)
     }, ...prev])
     logActivity(displayName, displayRole, 'Supervisor Added', `${data.fullName} · ${data.designation} · ${data.zone}`)
 
-    toast('Supervisor added', 'success')
+    toast(t('supervisorAdded'), 'success')
     fetch('/api/staff', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: data.fullName, role: 'Supervisor', designation: data.designation, username: data.username, phone: data.mobile, employeeId: data.employeeId, zones: [data.zone], status: 'Pending', agencyId: me.agencyId ?? 1 }) }).catch(() => {})
   }
 
@@ -257,7 +257,7 @@ const [fieldStaffFormOpen, setFieldStaffFormOpen] = useState(false)
     }, ...prev])
     logActivity(displayName, displayRole, 'Field Staff Added', `${data.fullName} · ${data.designation} · ${data.zone}`)
 
-    toast('Field Staff added', 'success')
+    toast(t('fieldStaffAdded'), 'success')
     fetch('/api/staff', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: data.fullName, role: 'Field Staff', designation: data.designation, username: data.username, phone: data.mobile, employeeId: data.employeeId, zones: [data.zone], status: 'Pending', agencyId: 1 }) }).catch(() => {})
   }
   const agencyStaff = staffMembers.filter((m) => me.agencyId == null || m.agencyDbId == null || m.agencyDbId === me.agencyId)
@@ -960,7 +960,7 @@ const [fieldStaffFormOpen, setFieldStaffFormOpen] = useState(false)
         open={zoneModalOpen}
         onClose={() => setZoneModalOpen(false)}
         currentZone={operationalZone}
-        onConfirm={(zone) => { const z = zone === 'All Campus Zones (Entire Complex)' ? 'All Campus' : zone; setOperationalZone(z); setZoneModalOpen(false); logActivity(displayName, displayRole, 'Zone Switched', z); toast('Zone switched to ' + z, 'info') }}
+        onConfirm={(zone) => { const z = zone === 'All Campus Zones (Entire Complex)' ? 'All Campus' : zone; setOperationalZone(z); setZoneModalOpen(false); logActivity(displayName, displayRole, 'Zone Switched', z); toast(t('zoneSwitchedTo') + ' ' + z, 'info') }}
       />
       <AddSupervisorModal
         open={supervisorFormOpen}

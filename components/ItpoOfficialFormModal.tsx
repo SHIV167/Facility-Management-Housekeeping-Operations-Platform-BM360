@@ -46,8 +46,8 @@ export default function ItpoOfficialFormModal({ open, onClose, editing, onSave }
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
-    if (!formData.name.trim()) { toast('Official name is required', 'error'); return }
-    if (!formData.zonesList.length && !formData.zones.trim()) { toast('Please select at least one operational zone', 'error'); return }
+    if (!formData.name.trim()) { toast(t.officialNameRequired, 'error'); return }
+    if (!formData.zonesList.length && !formData.zones.trim()) { toast(t.selectZoneRequired, 'error'); return }
     const payload = { ...formData, zones: formData.zonesList.length ? formData.zonesList.join(', ') : formData.zones }
     if (onSave) {
       onSave(payload)

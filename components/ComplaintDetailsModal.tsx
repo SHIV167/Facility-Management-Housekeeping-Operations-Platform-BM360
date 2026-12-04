@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect } from 'react'
 import { useToast } from '@/components/Toast'
+import { useLanguage } from '@/lib/LanguageContext'
 
 export interface ComplaintData {
   id: number
@@ -33,6 +34,7 @@ interface ComplaintDetailsModalProps {
 
 export default function ComplaintDetailsModal({ open, onClose, complaint, history = [], onStatusChange }: ComplaintDetailsModalProps) {
   const { toast } = useToast()
+  const { t } = useLanguage()
   const [selectedPhoto, setSelectedPhoto] = useState(0)
   const [extraPhotos, setExtraPhotos] = useState<string[]>([])
   const [uploading, setUploading] = useState(false)
@@ -58,7 +60,7 @@ export default function ComplaintDetailsModal({ open, onClose, complaint, histor
   useEffect(() => {
     if (breached && !breachedRef.current) {
       breachedRef.current = true
-      toast(`SLA BREACHED — ${complaint?.title || 'complaint'} response window ended`, 'error')
+      toast(`${t('slaBreachedPrefix')} ${complaint?.title || t('complaintFallback')} ${t('slaResponseEnded')}`, 'error')
     }
   }, [breached])
 
@@ -83,10 +85,10 @@ export default function ComplaintDetailsModal({ open, onClose, complaint, histor
   const uploadPhoto = async (files: FileList | null) => {
     if (!files?.length) return
     const imageFiles = Array.from(files).filter((f) => f.type.startsWith('image/'))
-    if (!imageFiles.length) { toast('Please select image files', 'error'); return }
-    if (imageFiles.length > 5 - dbPhotos.length) { toast(`Maximum ${5 - dbPhotos.length} more photos allowed`, 'error'); return }
+    if (!imageFiles.length) { toast(t('selectImages'), 'error'); return }
+    if (imageFiles.length > 5 - dbPhotos.length) { toast(`Maximum ${5 - dbPhotos.length} ${t('morePhotosAllowed')}`, 'error'); return }
     for (const file of imageFiles) {
-      if (file.size > 5 * 1024 * 1024) { toast(`Image ${file.name} too large — max 5MB`, 'error'); continue }
+      if (file.size > 5 * 1024 * 1024) { toast(`${file.name} — ${t('imageTooLarge')}`, 'error'); continue }
     }
     setUploading(true)
     try {
@@ -97,16 +99,16 @@ export default function ComplaintDetailsModal({ open, onClose, complaint, histor
       imageFiles.forEach((f) => fd.append('addPhotos', f))
       const res = await fetch('/api/complaints', { method: 'PATCH', body: fd })
       const d = await res.json().catch(() => ({}))
-      if (!res.ok || !d.ok) { toast(d.error || 'Upload failed', 'error'); return }
+      if (!res.ok || !d.ok) { toast(d.error || t('uploadFailed'), 'error'); return }
       setExtraPhotos((prev) => [...prev, ...(d.photos || []).slice(-imageFiles.length)])
       setSelectedPhoto(photos.length)
-      toast(`${imageFiles.length} photo(s) uploaded successfully`, 'success')
-    } catch { toast('Upload failed', 'error') } finally { setUploading(false) }
+      toast(`${imageFiles.length} ${t('photosUploaded')}`, 'success')
+    } catch { toast(t('uploadFailed'), 'error') } finally { setUploading(false) }
   }
 
   const markCompleted = () => {
     if (dbPhotos.length === 0) {
-      toast('Photo is mandatory — upload site evidence before closing this complaint', 'error')
+      toast(t('photoMandatory'), 'error')
       fileRef.current?.click()
       return
     }
@@ -368,7 +370,7 @@ export default function ComplaintDetailsModal({ open, onClose, complaint, histor
               </button>
             )}
             <button
-              onClick={() => { const p = (complaint as any).photo; if (p) { const a = document.createElement('a'); a.href = p; a.download = `complaint_${complaint.id}.jpg`; a.click() } else toast('No photo attached to this complaint') }}
+              onClick={() => { const p = (complaint as any).photo; if (p) { const a = document.createElement('a'); a.href = p; a.download = `complaint_${complaint.id}.jpg`; a.click() } else toast(t('noPhotoAttached')) }}
               className="inline-flex items-center gap-1.5 px-5 py-2.5 border border-[#e5e7eb] bg-white text-[#374151] rounded-lg text-[13px] font-medium hover:bg-[#f3f5f8] transition-colors"
             >
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">

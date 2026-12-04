@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import { useToast } from '@/components/Toast'
+import { useLanguage } from '@/lib/LanguageContext'
 
 type Props = {
   open: boolean
@@ -17,6 +18,7 @@ const labelCls = 'block text-[12.5px] font-semibold text-[#374151] mb-1.5'
 
 export default function ComplaintEditModal({ open, onClose, complaint, zones = [], agencies = [], onSaved }: Props) {
   const { toast } = useToast()
+  const { t } = useLanguage()
   const [title, setTitle] = useState('')
   const [zone, setZone] = useState('')
   const [subArea, setSubArea] = useState('')
@@ -60,11 +62,11 @@ export default function ComplaintEditModal({ open, onClose, complaint, zones = [
         }),
       })
       const d = await res.json().catch(() => ({}))
-      if (!res.ok || !d.ok) { toast(d.error || 'Update failed', 'error'); return }
-      toast('Complaint updated', 'success')
+      if (!res.ok || !d.ok) { toast(d.error || t('updateFailed'), 'error'); return }
+      toast(t('complaintUpdated'), 'success')
       onSaved?.()
       onClose()
-    } catch { toast('Update failed', 'error') } finally { setSaving(false) }
+    } catch { toast(t('updateFailed'), 'error') } finally { setSaving(false) }
   }
 
   return (

@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from 'react'
 import { Html5Qrcode } from 'html5-qrcode'
 import { logActivity } from '@/lib/activity'
 import { useToast } from '@/components/Toast'
+import { useLanguage } from '@/lib/LanguageContext'
 
 type Props = {
   open: boolean
@@ -59,6 +60,7 @@ function parseScannedData(text: string) {
 
 export default function RegisterComplaintModal({ open, onClose, onSuccess, source = 'agency', officialId, agencyId, reporterName, allowedZones }: Props) {
   const { toast } = useToast()
+  const { t } = useLanguage()
   const [photos, setPhotos] = useState<string[]>([])
   const fileInputRef = useRef<HTMLInputElement>(null)
   const cameraInputRef = useRef<HTMLInputElement>(null)
@@ -234,18 +236,18 @@ export default function RegisterComplaintModal({ open, onClose, onSuccess, sourc
     if (submitting) return
     // Validations
     if (!complaintDetails.trim()) {
-      toast('Please enter complaint details / work instructions', 'error')
+      toast(t('enterComplaintDetails'), 'error')
       return
     }
     if (!allZones && !selectedZone) {
-      toast('Please select a Zone or enable All Zones', 'error')
+      toast(t('selectZoneOrAll'), 'error')
       return
     }
     // Agency is mandatory for admin/ITPO complaints
     const finalAgencyId = agencyId || selectedAgencyId || null
     if (!agencyId && (source === 'admin' || source === 'itpo')) {
       if (!finalAgencyId) {
-        toast('Please select an Assigned Agency before submitting', 'error')
+        toast(t('selectAgencyRequired'), 'error')
         return
       }
     }
@@ -272,15 +274,15 @@ export default function RegisterComplaintModal({ open, onClose, onSuccess, sourc
       })
       const d = await res.json().catch(() => ({}))
       if (!res.ok || !d.ok) {
-        toast(d.error || 'Failed to register complaint. Please try again.', 'error')
+        toast(d.error || t('failedRegisterComplaint'), 'error')
         return
       }
-      toast(`Complaint ${d.id || ''} registered successfully!`, 'success')
+      toast(`Complaint ${d.id || ''} ${t('registeredSuccessfully')}`, 'success')
       logActivity(reporterName || 'Portal User', source === 'itpo' ? 'ITPO Official' : source === 'agency' ? 'Agency' : 'Citizen', 'Complaint Registered', `${d.id || ''} · ${selectedService} · ${allZones ? 'All Zones' : selectedZone}`)
       onClose()
       onSuccess?.()
     } catch {
-      toast('Network error — complaint not saved. Please try again.', 'error')
+      toast(t('networkNotSaved'), 'error')
     } finally {
       setSubmitting(false)
     }
@@ -289,8 +291,8 @@ export default function RegisterComplaintModal({ open, onClose, onSuccess, sourc
   const addPhotoFiles = (files: FileList | null) => {
     if (!files?.length) return
     Array.from(files).slice(0, 6 - photos.length).forEach((file) => {
-      if (!file.type.startsWith('image/')) { toast('Only image files allowed', 'error'); return }
-      if (file.size > 5 * 1024 * 1024) { toast('Image too large — max 5MB', 'error'); return }
+      if (!file.type.startsWith('image/')) { toast(t('onlyImages'), 'error'); return }
+      if (file.size > 5 * 1024 * 1024) { toast(t('imageTooLarge'), 'error'); return }
       const reader = new FileReader()
       reader.onload = () => setPhotos((prev) => [...prev, String(reader.result)])
       reader.readAsDataURL(file)

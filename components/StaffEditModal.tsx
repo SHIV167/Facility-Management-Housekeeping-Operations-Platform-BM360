@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import { useToast } from '@/components/Toast'
+import { useLanguage } from '@/lib/LanguageContext'
 
 export interface StaffEditData {
   id: number
@@ -28,6 +29,7 @@ const labelCls = 'block text-[12.5px] font-semibold text-[#374151] mb-1.5'
 
 export default function StaffEditModal({ open, staff, zones = [], onClose, onSaved }: Props) {
   const { toast } = useToast()
+  const { t } = useLanguage()
   const [name, setName] = useState('')
   const [role, setRole] = useState('Field Staff')
   const [designation, setDesignation] = useState('')
@@ -50,8 +52,8 @@ export default function StaffEditModal({ open, staff, zones = [], onClose, onSav
   const toggleZone = (z: string) => setZonesSel((p) => p.includes(z) ? p.filter((x) => x !== z) : [...p, z])
 
   const save = async () => {
-    if (!name.trim()) { toast('Name is required', 'error'); return }
-    if (phone && !/^\d{10}$/.test(phone)) { toast('Mobile must be 10 digits', 'error'); return }
+    if (!name.trim()) { toast(t('nameRequired'), 'error'); return }
+    if (phone && !/^\d{10}$/.test(phone)) { toast(t('mobile10Digits'), 'error'); return }
     setSaving(true)
     try {
       const res = await fetch('/api/staff', {
@@ -64,9 +66,9 @@ export default function StaffEditModal({ open, staff, zones = [], onClose, onSav
         }),
       })
       const d = await res.json().catch(() => ({}))
-      if (!res.ok || !d.ok) { toast(d.error || 'Update failed', 'error'); return }
-      toast('Staff updated', 'success'); onSaved(); onClose()
-    } catch { toast('Update failed', 'error') } finally { setSaving(false) }
+      if (!res.ok || !d.ok) { toast(d.error || t('updateFailed'), 'error'); return }
+      toast(t('staffUpdated'), 'success'); onSaved(); onClose()
+    } catch { toast(t('updateFailed'), 'error') } finally { setSaving(false) }
   }
 
   return (

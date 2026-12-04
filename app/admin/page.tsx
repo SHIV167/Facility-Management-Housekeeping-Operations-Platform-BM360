@@ -62,16 +62,16 @@ const [navCollapsed, setNavCollapsed] = useState(false)
 const [navTip, setNavTip] = useState<{ label: string; top: number } | null>(null)
 
   const deleteComplaint = (id: number) => {
-    if (!window.confirm('Delete this complaint permanently?')) return
+    if (!window.confirm(t.deleteComplaintPermanently)) return
     // Optimistic removal — disappear instantly
     setComplaints((prev) => prev.filter((c) => c.id !== id))
     deleteComplaintMutation.mutate(id, {
       onSuccess: () => {
         logActivity('System Admin', 'Admin', 'Complaint Deleted', `Complaint #${id} removed`)
-        toast('Complaint deleted', 'success')
+        toast(t.complaintDeleted, 'success')
       },
       onError: (err: any) => {
-        toast(err.message || 'Delete failed', 'error')
+        toast(err.message || t.deleteFailed, 'error')
         refetchComplaints()
       },
     })
@@ -274,20 +274,20 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
       fetch('/api/zones', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) }).catch(() => {})
       setZones(zones.map((z) => (z.id === data.id ? { ...z, ...data } : z)))
       logActivity('System Admin', 'Admin', 'Zone Updated', data.name)
-      toast('Zone updated', 'success')
+      toast(t.zoneUpdated, 'success')
     } else {
       fetch('/api/zones', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) }).then((r) => r.json()).then((d) => { if (d.ok) setZones((prev) => [...prev, { ...data, id: d.zone.id, accessMobile: d.zone.access_mobiles || data.accessMobile }]) }).catch(() => setZones([...zones, { ...data, id: Math.max(...zones.map((z) => z.id), 0) + 1 }]))
       logActivity('System Admin', 'Admin', 'Zone Created', data.name)
-      toast('Zone created', 'success')
+      toast(t.zoneCreated, 'success')
     }
   }
 
   const handleDeleteZone = (id: number) => {
-    if (window.confirm('Are you sure you want to delete this zone?')) {
+    if (window.confirm(t.deleteZoneConfirm)) {
       fetch('/api/zones', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) }).catch(() => {})
       setZones(zones.filter((z) => z.id !== id))
       logActivity('System Admin', 'Admin', 'Zone Deleted', 'Zone ID ' + id)
-      toast('Zone deleted', 'success')
+      toast(t.zoneDeleted, 'success')
     }
   }
 
@@ -348,7 +348,7 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
       setAgencies(agencies.map((a) => (a.id === data.id ? { ...a, ...data } : a)))
       postStaff(data.id)
       logActivity('System Admin', 'Admin', 'Agency Updated', data.name)
-      toast('Agency updated', 'success')
+      toast(t.agencyUpdated, 'success')
     } else {
       fetch('/api/agencies', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) }).then((r) => r.json()).then(async (d) => {
         // Resolve the real agency id — from response, or by refetching the list (covers ok:false / shape drift)
@@ -368,16 +368,16 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
         }
       }).catch(() => setAgencies([...agencies, { ...data, id: Math.max(...agencies.map((a) => a.id), 0) + 1 }]))
       logActivity('System Admin', 'Admin', 'Agency Created', data.name)
-      toast('Agency created', 'success')
+      toast(t.agencyCreated, 'success')
     }
   }
 
   const handleDeleteAgency = (id: number) => {
-    if (window.confirm('Are you sure you want to delete this agency?')) {
+    if (window.confirm(t.deleteAgencyConfirm)) {
       fetch('/api/agencies', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) }).catch(() => {})
       setAgencies(agencies.filter((a) => a.id !== id))
       logActivity('System Admin', 'Admin', 'Agency Deleted', 'Agency ID ' + id)
-      toast('Agency deleted', 'success')
+      toast(t.agencyDeleted, 'success')
     }
   }
 
@@ -402,10 +402,10 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
       if (d.ok && d.official) {
         const mapped = mapOfficial(d.official)
         setOfficials((prev) => isEdit ? prev.map((x) => (x.id === mapped.id ? mapped : x)) : [...prev, mapped])
-        toast(isEdit ? 'ITPO official updated' : 'ITPO official created', 'success')
+        toast(isEdit ? t.itpoOfficialUpdated : t.itpoOfficialCreated, 'success')
         logActivity('System Admin', 'Admin', isEdit ? 'ITPO Official Updated' : 'ITPO Official Created', data.name)
       }
-    }).catch(() => toast('Failed to save official', 'error'))
+    }).catch(() => toast(t.failedToSaveOfficial, 'error'))
     setEditingOfficial(null)
   }
 
@@ -418,22 +418,22 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
     }).then((r) => r.json()).then((d) => {
       if (d.ok) {
         setOfficials((prev) => prev.map((x) => (x.id === official.id ? { ...x, status: newStatus } : x)))
-        toast(`Official ${newStatus === 'Active' ? 'activated' : 'disabled'}`, newStatus === 'Active' ? 'success' : 'warning')
+        toast(newStatus === 'Active' ? t.officialActivated : t.officialDisabled, newStatus === 'Active' ? 'success' : 'warning')
         logActivity('System Admin', 'Admin', newStatus === 'Active' ? 'ITPO Official Activated' : 'ITPO Official Disabled', official.name)
       }
-    }).catch(() => toast('Failed to update official', 'error'))
+    }).catch(() => toast(t.failedToUpdateOfficial, 'error'))
   }
 
   const handleDeleteOfficial = (official: any) => {
-    if (!window.confirm(`Delete ${official.name}? This cannot be undone.`)) return
+    if (!window.confirm(t.deleteOfficialConfirm)) return
     fetch('/api/officials', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: official.id }) })
       .then((r) => r.json()).then((d) => {
         if (d.ok) {
           setOfficials((prev) => prev.filter((x) => x.id !== official.id))
-          toast('ITPO official deleted', 'success')
+          toast(t.itpoOfficialDeleted, 'success')
           logActivity('System Admin', 'Admin', 'ITPO Official Deleted', official.name)
         }
-      }).catch(() => toast('Failed to delete official', 'error'))
+      }).catch(() => toast(t.failedToDeleteOfficial, 'error'))
   }
 
   const staffOptions: StaffOption[] = employees.length
@@ -453,7 +453,7 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
       body: JSON.stringify(record),
     }).catch(() => {})
     logActivity('System Admin', 'Admin', 'Attendance Marked', record.staffName + ' · ' + record.timestamp)
-    toast('Attendance marked', 'success')
+    toast(t.attendanceMarked, 'success')
   }
 
   const handleImportEmployees = (items: ImportedEmployee[]) => {
@@ -462,7 +462,7 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
     setEmployees([...employees, ...items.map((it, i) => ({ ...it, id: base + i + 1, agencyId: selectedAgencyId, status: 'Active' as const }))])
     setAgencies(agencies.map((a) => (a.id === selectedAgencyId ? { ...a, employeeCount: a.employeeCount + items.length } : a)))
     logActivity('System Admin', 'Admin', 'Employees Imported', items.length + ' employee(s) added')
-    toast('Employees imported', 'success')
+    toast(t.employeesImported, 'success')
     items.forEach((it) => {
       fetch('/api/staff', {
         method: 'POST',
@@ -474,10 +474,10 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
 
   const handleDeleteEmployee = (id: number) => {
     const emp = employees.find((e) => e.id === id)
-    if (emp && window.confirm(`Delete ${emp.name}?`)) {
+    if (emp && window.confirm(t.deleteEmployeeConfirm)) {
       setEmployees(employees.filter((e) => e.id !== id))
       logActivity('System Admin', 'Admin', 'Employee Deleted', emp.name)
-      toast('Employee deleted', 'success')
+      toast(t.employeeDeleted, 'success')
       fetch('/api/staff', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) }).catch(() => {})
       setAgencies(agencies.map((a) => (a.id === emp.agencyId ? { ...a, employeeCount: Math.max(a.employeeCount - 1, 0) } : a)))
     }
@@ -2037,7 +2037,7 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
                           <button
                             onClick={() => {
                               if (!zone) return
-                              if (!window.confirm(`Delete zone "${zone.name}" and its QR?`)) return
+                              if (!window.confirm(t.deleteZoneQrConfirm)) return
                               fetch('/api/zones', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: zone.id }) })
                                 .then(() => { setZones((p) => p.filter((z) => z.id !== zone.id)); logActivity('System Admin', 'Admin', 'Zone Deleted', zone.name) })
                                 .catch(() => {})
@@ -2485,7 +2485,7 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
   }
 
   const handleDeleteAtt = async (id: number) => {
-    if (!window.confirm('Delete this attendance record?')) return
+    if (!window.confirm(t.deleteAttendanceConfirm)) return
     await fetch('/api/attendance', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) }).catch(() => {})
     refreshAttRecords()
   }
@@ -2503,7 +2503,7 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
   }
 
   const handleDeleteQr = (id: string) => {
-    if (window.confirm('Delete this QR code?')) {
+    if (window.confirm(t.deleteQrConfirm)) {
       if (/^\d+$/.test(id)) fetch('/api/qrcodes', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: Number(id) }) }).catch(() => {})
       persistQr(qrRecords.filter((r) => r.id !== id)); logActivity('System Admin', 'Admin', 'QR Deleted', id)
     }
