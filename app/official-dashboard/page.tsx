@@ -351,7 +351,7 @@ const [navTip, setNavTip] = useState<{ label: string; top: number } | null>(null
                           <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold ${statusPill(c.status)}`}>{c.status}</span>
                         </td>
                         <td className="px-4 py-3">
-                          <button onClick={() => setInspectComplaint(c)} className="px-2.5 py-1 text-[11.5px] font-semibold text-white bg-[#0e4c5e] rounded-md hover:bg-[#0b3c4a]">Inspect</button>
+                          <button onClick={() => setInspectComplaint(c)} className="px-2.5 py-1 text-[11.5px] font-semibold text-white bg-[#0e4c5e] rounded-md hover:bg-[#0b3c4a]">{t('inspect')}</button>
                         </td>
                       </tr>
                     ))}
@@ -365,11 +365,11 @@ const [navTip, setNavTip] = useState<{ label: string; top: number } | null>(null
                 <div className="px-5 py-3 border-t border-[#eef1f4] flex flex-wrap items-center justify-between gap-2">
                   <p className="text-[12px] text-[#9ca3af]">Showing {(compPageClamped - 1) * COMP_PAGE_SIZE + 1}–{Math.min(compPageClamped * COMP_PAGE_SIZE, myComplaints.length)} of {myComplaints.length}</p>
                   <div className="flex items-center gap-1.5">
-                    <button onClick={() => setCompPage((p) => Math.max(1, p - 1))} disabled={compPageClamped <= 1} className="px-2.5 py-1 text-[12px] font-medium border border-[#e5e7eb] rounded-md disabled:opacity-40 hover:bg-[#f8fafc]">Prev</button>
+                    <button onClick={() => setCompPage((p) => Math.max(1, p - 1))} disabled={compPageClamped <= 1} className="px-2.5 py-1 text-[12px] font-medium border border-[#e5e7eb] rounded-md disabled:opacity-40 hover:bg-[#f8fafc]">{t('prevPage')}</button>
                     {Array.from({ length: compPages }, (_, i) => i + 1).map((p) => (
                       <button key={p} onClick={() => setCompPage(p)} className={`w-7 h-7 text-[12px] font-semibold rounded-md ${p === compPageClamped ? 'bg-[#0e4c5e] text-white' : 'border border-[#e5e7eb] hover:bg-[#f8fafc]'}`}>{p}</button>
                     ))}
-                    <button onClick={() => setCompPage((p) => Math.min(compPages, p + 1))} disabled={compPageClamped >= compPages} className="px-2.5 py-1 text-[12px] font-medium border border-[#e5e7eb] rounded-md disabled:opacity-40 hover:bg-[#f8fafc]">Next</button>
+                    <button onClick={() => setCompPage((p) => Math.min(compPages, p + 1))} disabled={compPageClamped >= compPages} className="px-2.5 py-1 text-[12px] font-medium border border-[#e5e7eb] rounded-md disabled:opacity-40 hover:bg-[#f8fafc]">{t('nextPage')}</button>
                   </div>
                 </div>
               )}
@@ -412,11 +412,11 @@ const [navTip, setNavTip] = useState<{ label: string; top: number } | null>(null
                         </td>
                         <td className="px-4 py-3">
                           <div className="flex items-center gap-1.5">
-                            <button onClick={() => setInspectComplaint(c)} className="px-2.5 py-1 text-[11.5px] font-semibold text-white bg-[#0e4c5e] rounded-md hover:bg-[#0b3c4a]">Inspect</button>
+                            <button onClick={() => setInspectComplaint(c)} className="px-2.5 py-1 text-[11.5px] font-semibold text-white bg-[#0e4c5e] rounded-md hover:bg-[#0b3c4a]">{t('inspect')}</button>
                             <button onClick={() => updateComplaintStatus(c.id, c.status === 'COMPLETED' ? 'PENDING' : 'COMPLETED')} className={`px-2.5 py-1 text-[11.5px] font-semibold rounded-md ${c.status === 'COMPLETED' ? 'border border-[#fed7aa] text-[#c2410c] bg-[#fff7ed] hover:bg-[#ffedd5]' : 'bg-[#16a34a] text-white hover:bg-[#15803d]'}`}>
                               {c.status === 'COMPLETED' ? 'Reopen' : 'Complete'}
                             </button>
-                            <button onClick={() => deleteComplaint(c.id)} className="p-1.5 text-[#dc2626] hover:bg-[#fef2f2] rounded-md" title="Delete">
+                            <button onClick={() => deleteComplaint(c.id)} className="p-1.5 text-[#dc2626] hover:bg-[#fef2f2] rounded-md" title={t('delete')}>
                               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
                             </button>
                           </div>
@@ -433,11 +433,11 @@ const [navTip, setNavTip] = useState<{ label: string; top: number } | null>(null
                 <div className="px-5 py-3 border-t border-[#eef1f4] flex flex-wrap items-center justify-between gap-2">
                   <p className="text-[12px] text-[#9ca3af]">Showing {(compPageClamped - 1) * COMP_PAGE_SIZE + 1}–{Math.min(compPageClamped * COMP_PAGE_SIZE, myComplaints.length)} of {myComplaints.length}</p>
                   <div className="flex items-center gap-1.5">
-                    <button onClick={() => setCompPage((p) => Math.max(1, p - 1))} disabled={compPageClamped <= 1} className="px-2.5 py-1 text-[12px] font-medium border border-[#e5e7eb] rounded-md disabled:opacity-40 hover:bg-[#f8fafc]">Prev</button>
+                    <button onClick={() => setCompPage((p) => Math.max(1, p - 1))} disabled={compPageClamped <= 1} className="px-2.5 py-1 text-[12px] font-medium border border-[#e5e7eb] rounded-md disabled:opacity-40 hover:bg-[#f8fafc]">{t('prevPage')}</button>
                     {Array.from({ length: compPages }, (_, i) => i + 1).map((p) => (
                       <button key={p} onClick={() => setCompPage(p)} className={`w-7 h-7 text-[12px] font-semibold rounded-md ${p === compPageClamped ? 'bg-[#0e4c5e] text-white' : 'border border-[#e5e7eb] hover:bg-[#f8fafc]'}`}>{p}</button>
                     ))}
-                    <button onClick={() => setCompPage((p) => Math.min(compPages, p + 1))} disabled={compPageClamped >= compPages} className="px-2.5 py-1 text-[12px] font-medium border border-[#e5e7eb] rounded-md disabled:opacity-40 hover:bg-[#f8fafc]">Next</button>
+                    <button onClick={() => setCompPage((p) => Math.min(compPages, p + 1))} disabled={compPageClamped >= compPages} className="px-2.5 py-1 text-[12px] font-medium border border-[#e5e7eb] rounded-md disabled:opacity-40 hover:bg-[#f8fafc]">{t('nextPage')}</button>
                   </div>
                 </div>
               )}

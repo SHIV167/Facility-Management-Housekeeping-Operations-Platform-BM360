@@ -72,7 +72,7 @@ export default function ITPODashboardPage() {
     officials: t('officialsDirectory'),
     performance: t('performanceAnalyticsLabel'),
     assignments: t('zoneAssignmentsLabel'),
-    reports: 'Reports',
+    reports: t('reports'),
   }
 
   const NavIcon = ({ name }: { name: string }) => {

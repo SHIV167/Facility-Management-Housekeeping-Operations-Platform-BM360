@@ -2,10 +2,12 @@
 
 import { Suspense, useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
+import { useLanguage } from '@/lib/LanguageContext'
 
 const COMPLAINT_TYPES = ['Housekeeping', 'Electrical', 'Plumbing', 'HVAC', 'Waste Management', 'Other']
 
 function RaiseComplaintForm() {
+  const { t } = useLanguage()
   const params = useSearchParams()
   const [complaintType, setComplaintType] = useState(params.get('service') || 'Housekeeping')
   const [zone, setZone] = useState(params.get('zone') || '')
@@ -40,9 +42,9 @@ function RaiseComplaintForm() {
       })
       const data = await res.json()
       if (data.ok) setSubmitted({ id: data.id })
-      else setError(data.error || 'Failed to submit. Please try again.')
+      else setError(data.error || t('failedSubmit'))
     } catch {
-      setError('Network error. Please try again.')
+      setError(t('networkError'))
     } finally {
       setSubmitting(false)
     }
@@ -55,11 +57,11 @@ function RaiseComplaintForm() {
           <div className="w-16 h-16 rounded-full bg-[#e8f8ef] flex items-center justify-center mx-auto mb-4">
             <svg className="w-8 h-8 text-[#16a34a]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" /></svg>
           </div>
-          <h1 className="text-[18px] font-semibold text-[#111827]">Complaint Registered</h1>
-          <p className="text-[13px] text-[#6b7280] mt-2">Your complaint <span className="font-semibold text-[#0e4c5e]">{submitted.id}</span> has been submitted successfully.</p>
-          <p className="text-[12px] text-[#9ca3af] mt-1">Our team will review and resolve it at the earliest.</p>
+          <h1 className="text-[18px] font-semibold text-[#111827]">{t('complaintRegistered')}</h1>
+          <p className="text-[13px] text-[#6b7280] mt-2">{t('yourComplaint')} <span className="font-semibold text-[#0e4c5e]">{submitted.id}</span> {t('submittedSuccessfully')}</p>
+          <p className="text-[12px] text-[#9ca3af] mt-1">{t('reviewResolveSoon')}</p>
           <button onClick={() => { setSubmitted(null); setDescription('') }} className="mt-5 w-full py-2.5 text-[13px] font-semibold text-white bg-[#0e4c5e] rounded-lg hover:bg-[#0b3c4a]">
-            Register Another Complaint
+            {t('registerAnotherComplaint')}
           </button>
         </div>
       </div>
@@ -79,7 +81,7 @@ function RaiseComplaintForm() {
           </div>
           <div>
             <h1 className="text-[16px] font-semibold text-white">BM360 Bharat Mandapam</h1>
-            <p className="text-[11.5px] text-[#9ec3d0]">Raise a Service Complaint</p>
+            <p className="text-[11.5px] text-[#9ec3d0]">{t('raiseServiceComplaint')}</p>
           </div>
         </div>
       </header>
@@ -88,13 +90,13 @@ function RaiseComplaintForm() {
         {zone && (
           <div className="mb-4 flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-[#e6f7f4] border border-[#b7e4d4]">
             <svg className="w-4 h-4 text-[#0f766e] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
-            <p className="text-[12.5px] text-[#0f766e] font-medium">Scanned location: <span className="font-semibold">{zone}{subArea ? ` — ${subArea}` : ''}</span></p>
+            <p className="text-[12.5px] text-[#0f766e] font-medium">{t('scannedLocation')} <span className="font-semibold">{zone}{subArea ? ` — ${subArea}` : ''}</span></p>
           </div>
         )}
 
         <div className="bg-white rounded-2xl border border-[#e8edf2] shadow-sm p-5 space-y-4">
           <div>
-            <label className={labelCls}>Complaint Type <span className="text-[#dc2626]">*</span></label>
+            <label className={labelCls}>{t('complaintTypeLabel')} <span className="text-[#dc2626]">*</span></label>
             <div className="flex flex-wrap gap-2">
               {complaintTypes.map((t) => (
                 <button key={t} onClick={() => setComplaintType(t)} className={`px-3 py-1.5 rounded-full text-[12.5px] font-medium border transition-colors ${complaintType === t ? 'bg-[#0e4c5e] text-white border-[#0e4c5e]' : 'bg-white text-[#374151] border-[#e5e7eb] hover:bg-[#f8fafc]'}`}>{t}</button>
@@ -104,25 +106,25 @@ function RaiseComplaintForm() {
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className={labelCls}>Zone</label>
+              <label className={labelCls}>{t('zone')}</label>
               <select value={zone} onChange={(e) => setZone(e.target.value)} className={inputCls}>
-                <option value="">Select zone...</option>
+                <option value="">{t('selectZone')}</option>
                 {zoneNames.map((z) => <option key={z} value={z}>{z}</option>)}
               </select>
             </div>
             <div>
-              <label className={labelCls}>Sub-area / Spot</label>
-              <input value={subArea} onChange={(e) => setSubArea(e.target.value)} placeholder="e.g. Main Entrance" className={inputCls} />
+              <label className={labelCls}>{t('subAreaSpot')}</label>
+              <input value={subArea} onChange={(e) => setSubArea(e.target.value)} placeholder={t('subAreaPlaceholder')} className={inputCls} />
             </div>
           </div>
 
           <div>
-            <label className={labelCls}>Describe the Issue <span className="text-[#dc2626]">*</span></label>
-            <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={4} placeholder="Describe the problem in detail..." className={`${inputCls} h-auto py-2.5 resize-none`} />
+            <label className={labelCls}>{t('describeIssue')} <span className="text-[#dc2626]">*</span></label>
+            <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={4} placeholder={t('describeIssuePlaceholder')} className={`${inputCls} h-auto py-2.5 resize-none`} />
           </div>
 
           <div>
-            <label className={labelCls}>Attach Photos (Optional)</label>
+            <label className={labelCls}>{t('attachPhotosOptional')}</label>
             <input ref={fileRef} type="file" accept="image/*" multiple className="hidden" onChange={(e) => {
               const files = Array.from(e.target.files || []).filter((f) => f.type.startsWith('image/') && f.size <= 5 * 1024 * 1024).slice(0, 6 - photos.length)
               files.forEach((f) => {
@@ -135,11 +137,11 @@ function RaiseComplaintForm() {
             <div className="flex gap-2">
               <button type="button" onClick={() => camRef.current?.click()} className="flex-1 py-2.5 text-[13px] font-semibold text-[#0f766e] bg-[#e6f7f4] border border-[#b7e4d4] rounded-xl hover:bg-[#d7f0ea] flex items-center justify-center gap-1.5">
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
-                Take Photo
+                {t('takePhoto')}
               </button>
               <button type="button" onClick={() => fileRef.current?.click()} className="flex-1 py-2.5 text-[13px] font-semibold text-[#374151] bg-white border border-[#e5e7eb] rounded-xl hover:bg-[#f8fafc] flex items-center justify-center gap-1.5">
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
-                Upload
+                {t('upload')}
               </button>
             </div>
             <input ref={camRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => {
@@ -155,7 +157,7 @@ function RaiseComplaintForm() {
               <div className="flex flex-wrap gap-2 mt-2">
                 {photos.map((p, i) => (
                   <div key={i} className="relative">
-                    <img src={p} alt={`Attachment ${i + 1}`} className="w-16 h-16 rounded-lg object-cover border border-[#e8edf2]" />
+                    <img src={p} alt={`${t('attachment')} ${i + 1}`} className="w-16 h-16 rounded-lg object-cover border border-[#e8edf2]" />
                     <button type="button" onClick={() => setPhotos((prev) => prev.filter((_, j) => j !== i))} className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-[#dc2626] text-white text-[10px] font-bold flex items-center justify-center">×</button>
                   </div>
                 ))}
@@ -165,21 +167,21 @@ function RaiseComplaintForm() {
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className={labelCls}>Your Name <span className="text-[#dc2626]">*</span></label>
-              <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Full name" className={inputCls} />
+              <label className={labelCls}>{t('yourName')} <span className="text-[#dc2626]">*</span></label>
+              <input value={name} onChange={(e) => setName(e.target.value)} placeholder={t('fullNamePlaceholder')} className={inputCls} />
             </div>
             <div>
-              <label className={labelCls}>Mobile Number <span className="text-[#dc2626]">*</span></label>
-              <input value={mobile} onChange={(e) => setMobile(e.target.value.replace(/\D/g, '').slice(0, 10))} placeholder="10-digit mobile" inputMode="numeric" className={inputCls} />
+              <label className={labelCls}>{t('mobileNumberLabel')} <span className="text-[#dc2626]">*</span></label>
+              <input value={mobile} onChange={(e) => setMobile(e.target.value.replace(/\D/g, '').slice(0, 10))} placeholder={t('mobilePlaceholder')} inputMode="numeric" className={inputCls} />
             </div>
           </div>
 
           {error && <p className="text-[12.5px] text-[#dc2626] font-medium">{error}</p>}
 
           <button onClick={handleSubmit} disabled={!canSubmit || submitting} className="w-full py-3 text-[14px] font-semibold text-white bg-[#0e4c5e] rounded-xl hover:bg-[#0b3c4a] disabled:opacity-50 disabled:cursor-not-allowed shadow-sm">
-            {submitting ? 'Submitting...' : 'Submit Complaint'}
+            {submitting ? t('submittingText') : t('submitComplaint')}
           </button>
-          <p className="text-[11px] text-[#9ca3af] text-center">BM360 Bharat Mandapam Operations · Your complaint is logged for the agency team</p>
+          <p className="text-[11px] text-[#9ca3af] text-center">{t('footerNote')}</p>
         </div>
       </main>
     </div>

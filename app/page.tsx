@@ -4,8 +4,10 @@ import { useState } from 'react'
 import DocumentTitle from '@/components/DocumentTitle'
 import { logActivity } from '@/lib/activity'
 import { useToast } from '@/components/Toast'
+import { useLanguage } from '@/lib/LanguageContext'
 
 export default function LoginPage() {
+  const { t } = useLanguage()
   const { toast } = useToast()
   const [step, setStep] = useState(1)
   const [mobileNumber, setMobileNumber] = useState('')
@@ -23,7 +25,7 @@ export default function LoginPage() {
     setError('')
 
     if (mobileNumber.length < 10) {
-      setError('Please enter a valid mobile number')
+      setError(t('validMobileSimple'))
       return
     }
 
@@ -39,7 +41,7 @@ export default function LoginPage() {
     setError('')
 
     if (otp.length !== 6) {
-      setError('Please enter a valid 6-digit OTP')
+      setError(t('otp6Err'))
       return
     }
 
@@ -54,7 +56,7 @@ export default function LoginPage() {
         }).then((r) => r.json()).then((d) => {
           if (!d?.ok) {
             localStorage.removeItem('isLoggedIn')
-            setError(d?.error || 'Login failed. Please try again.')
+            setError(d?.error || t('loginFailed'))
             return
           }
           const role = d.role || 'User'
@@ -76,7 +78,7 @@ export default function LoginPage() {
           }
         } catch {}
       } else {
-        setError('Invalid OTP. Please try again.')
+        setError(t('invalidOtpErr'))
       }
     }, 1000)
   }
@@ -85,7 +87,7 @@ export default function LoginPage() {
     e.preventDefault()
     setError('')
     if (!username.trim() || !password) {
-      setError('Please enter username and password')
+      setError(t('enterCredentials'))
       return
     }
     setLoading(true)
@@ -104,11 +106,11 @@ export default function LoginPage() {
           ? `/official-dashboard?id=${d.officialId}`
           : d.role === 'Admin' ? '/admin' : '/agency-dashboard'
       } else {
-        setError(d.error || 'Invalid username or password')
+        setError(d.error || t('invalidCredentials'))
       }
     }).catch(() => {
       setLoading(false)
-      setError('Login service unavailable')
+      setError(t('serviceUnavailable'))
     })
   }
 
@@ -116,7 +118,7 @@ export default function LoginPage() {
     setLoading(true)
     setTimeout(() => {
       setLoading(false)
-      toast('OTP resent successfully!')
+      toast(t('otpResent'), 'success')
     }, 1000)
   }
 
@@ -129,7 +131,7 @@ export default function LoginPage() {
   return (
     
       <div className="min-h-screen flex flex-col lg:flex-row">
-      <DocumentTitle title="BM360 Login" />
+      <DocumentTitle title={t('bm360LoginTitle')} />
 
       {/* Mobile banner */}
       <div className="lg:hidden relative h-36 w-full shrink-0 overflow-hidden">
@@ -160,19 +162,18 @@ export default function LoginPage() {
           <div className="flex-1 flex flex-col justify-center">
             <div className="mb-4 inline-flex items-center gap-2 self-start px-4 py-1.5 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-sm text-teal-100">
               <span className="w-2 h-2 bg-green-400 rounded-full animate-pulse"></span>
-              SYSTEM STATUS: OPERATIONAL
+              {t('systemStatusOperational')}
             </div>
 
             <h2 className="text-5xl xl:text-6xl font-bold mb-6 leading-[1.1] tracking-tight">
               Bharat Mandapam<br />
               <span className="bg-gradient-to-r from-emerald-300 to-teal-200 bg-clip-text text-transparent">
-                Operations Portal
+                {t('opsPortalHeading')}
               </span>
             </h2>
 
             <p className="text-lg text-teal-100/90 mb-10 leading-relaxed max-w-lg">
-              One shared workspace for Bharat Mandapam operations, teamwork, and
-              continuous improvement.
+              {t('portalTagline')}
             </p>
 
             {/* ITPO Secure Gateway */}
@@ -182,8 +183,8 @@ export default function LoginPage() {
                 <span className="relative inline-flex h-3 w-3 rounded-full bg-emerald-400"></span>
               </div>
               <div>
-                <p className="text-[13px] font-bold tracking-[0.18em] text-emerald-200">ITPO SECURE GATEWAY</p>
-                <p className="text-[11px] text-teal-100/80 mt-0.5">Encrypted access · Authorized personnel only</p>
+                <p className="text-[13px] font-bold tracking-[0.18em] text-emerald-200">{t('itpoSecureGateway')}</p>
+                <p className="text-[11px] text-teal-100/80 mt-0.5">{t('encryptedAccess')}</p>
               </div>
               <svg className="w-5 h-5 text-emerald-300 ml-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
@@ -200,8 +201,8 @@ export default function LoginPage() {
                     </svg>
                   </div>
                   <div>
-                    <p className="font-semibold text-white">Role-Based Jurisdiction</p>
-                    <p className="text-sm text-teal-200/80">Access tailored to your responsibilities</p>
+                    <p className="font-semibold text-white">{t('roleBasedJurisdiction')}</p>
+                    <p className="text-sm text-teal-200/80">{t('accessTailored')}</p>
                   </div>
                 </div>
               </div>
@@ -214,8 +215,8 @@ export default function LoginPage() {
                     </svg>
                   </div>
                   <div>
-                    <p className="font-semibold text-white">Zone & Area Mapping</p>
-                    <p className="text-sm text-teal-200/80">Precise location-based assignments</p>
+                    <p className="font-semibold text-white">{t('zoneAreaMapping')}</p>
+                    <p className="text-sm text-teal-200/80">{t('preciseLocation')}</p>
                   </div>
                 </div>
               </div>
@@ -228,8 +229,8 @@ export default function LoginPage() {
                     </svg>
                   </div>
                   <div>
-                    <p className="font-semibold text-white">Audit-Sealed Verification</p>
-                    <p className="text-sm text-teal-200/80">Complete transparency and accountability</p>
+                    <p className="font-semibold text-white">{t('auditSealed')}</p>
+                    <p className="text-sm text-teal-200/80">{t('transparency')}</p>
                   </div>
                 </div>
               </div>
@@ -244,10 +245,10 @@ export default function LoginPage() {
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
                 <span className="relative inline-flex rounded-full h-2 w-2 bg-green-400"></span>
               </span>
-              <p className="text-sm text-teal-100">© 2026 Bharat Mandapam. All rights reserved.</p>
+              <p className="text-sm text-teal-100">{t('allRightsReserved')}</p>
             </div>
             <div className="inline-flex items-center px-3 py-1.5 rounded-full bg-white/10 backdrop-blur-md border border-white/15">
-              <p className="text-sm font-medium text-teal-100">ITPO Platform v2.0</p>
+              <p className="text-sm font-medium text-teal-100">{t('itpoPlatformV2')}</p>
             </div>
           </div>
         </div>
@@ -300,8 +301,8 @@ export default function LoginPage() {
                     ) : '1'}
                   </div>
                   <div>
-                    <p className={`text-sm font-semibold ${step === 1 ? 'text-gray-900' : 'text-gray-400'}`}>Account</p>
-                    <p className={`text-xs ${step === 1 ? 'text-gray-500' : 'text-gray-400'}`}>Credentials</p>
+                    <p className={`text-sm font-semibold ${step === 1 ? 'text-gray-900' : 'text-gray-400'}`}>{t('account')}</p>
+                    <p className={`text-xs ${step === 1 ? 'text-gray-500' : 'text-gray-400'}`}>{t('credentials')}</p>
                   </div>
                 </div>
 
@@ -318,8 +319,8 @@ export default function LoginPage() {
                     2
                   </div>
                   <div>
-                    <p className={`text-sm font-semibold ${step === 2 ? 'text-gray-900' : 'text-gray-400'}`}>Verification</p>
-                    <p className={`text-xs ${step === 2 ? 'text-gray-500' : 'text-gray-400'}`}>Code</p>
+                    <p className={`text-sm font-semibold ${step === 2 ? 'text-gray-900' : 'text-gray-400'}`}>{t('verificationStep')}</p>
+                    <p className={`text-xs ${step === 2 ? 'text-gray-500' : 'text-gray-400'}`}>{t('codeStep')}</p>
                   </div>
                 </div>
               </div>
@@ -328,18 +329,18 @@ export default function LoginPage() {
             {/* Header */}
             <div className="mb-8">
               <h1 className="text-xl sm:text-2xl font-bold text-gray-900 mb-2 tracking-tight">
-                {step === 1 ? 'Welcome back' : 'Check your phone'}
+                {step === 1 ? t('welcomeBack') : t('checkPhone')}
               </h1>
               <div className="mb-3 inline-flex items-center gap-1.5 bg-white/60 backdrop-blur-md border border-emerald-200/60 text-emerald-800 text-[11px] font-bold tracking-widest uppercase px-2.5 py-1 rounded-full shadow-sm">
                 <svg className="w-3 h-3 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
                 </svg>
-                Bharat Mandapam Access
+                {t('bharatMandapamAccess')}
               </div>
               <p className="text-gray-500 leading-relaxed">
                 {step === 1
-                  ? 'Sign in to access your Bharat Mandapam workspace.'
-                  : `We sent a 6-digit code to +91 ${mobileNumber || 'your number'}.`
+                  ? t('signInWorkspace')
+                  : `${t('codeSentTo')} +91 ${mobileNumber || t('yourNumber')}.`
                 }
               </p>
             </div>
@@ -358,7 +359,7 @@ export default function LoginPage() {
             {step === 1 && adminMode ? (
               <form onSubmit={handleAdminSubmit} className="space-y-6">
                 <div>
-                  <label htmlFor="username" className="block text-sm font-semibold text-gray-700 mb-2.5">Username</label>
+                  <label htmlFor="username" className="block text-sm font-semibold text-gray-700 mb-2.5">{t('username')}</label>
                   <input
                     type="text"
                     id="username"
@@ -370,7 +371,7 @@ export default function LoginPage() {
                   />
                 </div>
                 <div>
-                  <label htmlFor="password" className="block text-sm font-semibold text-gray-700 mb-2.5">Password</label>
+                  <label htmlFor="password" className="block text-sm font-semibold text-gray-700 mb-2.5">{t('password')}</label>
                   <input
                     type="password"
                     id="password"
@@ -386,10 +387,10 @@ export default function LoginPage() {
                   disabled={loading}
                   className="w-full bg-gradient-to-r from-[#0e4c5e] to-[#14586a] text-white py-2.5 px-5 rounded-xl font-semibold text-sm sm:py-3 sm:text-base hover:from-[#14586a] hover:to-[#0b3c4a] focus:outline-none focus:ring-4 focus:ring-teal-500/20 transition-all duration-200 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed shadow-lg shadow-teal-900/25"
                 >
-                  {loading ? 'Signing in...' : 'Sign In'}
+                  {loading ? t('signingIn') : t('signIn')}
                 </button>
                 <button type="button" onClick={() => { setAdminMode(false); setError('') }} className="w-full text-sm text-[#0f766e] font-semibold hover:underline">
-                  ← Back to mobile login
+                  ← {t('backToMobileLogin')}
                 </button>
               </form>
             ) : step === 1 ? (
@@ -397,7 +398,7 @@ export default function LoginPage() {
                 {/* Mobile Number */}
                 <div>
                   <label htmlFor="mobile" className="block text-sm font-semibold text-gray-700 mb-2.5">
-                    Mobile Number
+                    {t('mobileNumberLabel')}
                   </label>
                   <div className="relative group">
                     <span className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500 font-semibold text-lg border-r border-gray-200 pr-4 text-sm sm:text-base">
@@ -414,7 +415,7 @@ export default function LoginPage() {
                       maxLength={10}
                     />
                   </div>
-                  <p className="mt-2 text-xs text-gray-400">Enter your 10-digit mobile number</p>
+                  <p className="mt-2 text-xs text-gray-400">{t('enter10Digit')}</p>
                 </div>
 
                 {/* Submit Button */}
@@ -429,11 +430,11 @@ export default function LoginPage() {
                         <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
                         <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                       </svg>
-                      Sending code...
+                      {t('sendingCode')}
                     </>
                   ) : (
                     <>
-                      Continue
+                      {t('continue')}
                       <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14 5l7 7m0 0l-7 7m7-7H3" />
                       </svg>
@@ -442,7 +443,7 @@ export default function LoginPage() {
                 </button>
 
                 <button type="button" onClick={() => { setAdminMode(true); setError('') }} className="w-full text-sm text-[#0f766e] font-semibold hover:underline">
-                  Admin / ITPO Official login (username &amp; password)
+                  {t('adminItpoLogin')}
                 </button>
               </form>
             ) : (
@@ -450,7 +451,7 @@ export default function LoginPage() {
                 {/* OTP Input */}
                 <div>
                   <label htmlFor="otp" className="block text-sm font-semibold text-gray-700 mb-2.5">
-                    Verification Code
+                    {t('verificationCode')}
                   </label>
                   <div className="flex justify-center gap-3" onPaste={(e) => {
                     e.preventDefault()
@@ -487,7 +488,7 @@ export default function LoginPage() {
                   </div>
                   <div className="mt-4 p-3 bg-teal-50 border border-teal-100 rounded-lg text-center">
                     <p className="text-sm text-teal-700">
-                      Demo OTP: <span className="font-bold text-teal-900 text-base tracking-widest">{STATIC_OTP}</span>
+                      {t('demoOtp')} <span className="font-bold text-teal-900 text-base tracking-widest">{STATIC_OTP}</span>
                     </p>
                   </div>
                 </div>
@@ -500,7 +501,7 @@ export default function LoginPage() {
                     disabled={loading}
                     className="text-sm text-teal-600 hover:text-teal-700 font-medium disabled:opacity-50 disabled:cursor-not-allowed"
                   >
-                    {loading ? 'Resending...' : "Didn't receive the code? Resend"}
+                    {loading ? t('resending') : t('resendCode')}
                   </button>
                 </div>
 
@@ -516,10 +517,10 @@ export default function LoginPage() {
                         <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
                         <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                       </svg>
-                      Verifying...
+                      {t('verifying')}
                     </>
                   ) : (
-                    'Verify & Sign In'
+                    t('verifySignIn')
                   )}
                 </button>
 
@@ -532,14 +533,14 @@ export default function LoginPage() {
                   <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
                   </svg>
-                  Back
+                  {t('back')}
                 </button>
               </form>
             )}
 
             {/* Mobile App & Support */}
             <div className="mt-6 rounded-2xl border border-gray-200 bg-gray-50/80 p-4">
-              <p className="text-[11px] font-bold tracking-[0.16em] text-gray-500 uppercase mb-3 text-center">Mobile App &amp; Support</p>
+              <p className="text-[11px] font-bold tracking-[0.16em] text-gray-500 uppercase mb-3 text-center">{t('mobileAppSupport')}</p>
               <a
                 href="https://vigpl.com/BM360_v1.9.apk"
                 download
@@ -548,16 +549,16 @@ export default function LoginPage() {
                 <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
                 </svg>
-                Download Android App
+                {t('downloadAndroidApp')}
               </a>
-              <p className="mt-3 text-[11px] text-gray-400 text-center">BM360 v1.9 APK · Official Mobile Build</p>
+              <p className="mt-3 text-[11px] text-gray-400 text-center">{t('bm360V19')}</p>
               <div className="mt-3 pt-3 border-t border-gray-200 text-center">
                 <a href="mailto:admin@bm360.in" className="text-sm text-[#0f766e] font-semibold hover:underline inline-flex items-center justify-center gap-1.5">
                   <svg className="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 18v-6a9 9 0 0118 0v6" />
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 19a2 2 0 01-2 2h-1a2 2 0 01-2-2v-3a2 2 0 012-2h3v5zM3 19a2 2 0 002 2h1a2 2 0 002-2v-3a2 2 0 00-2-2H3v5z" />
                   </svg>
-                  Contact ITPO Platform Administrator
+                  {t('contactAdmin')}
                 </a>
               </div>
             </div>
@@ -565,8 +566,8 @@ export default function LoginPage() {
 
           {/* Footer */}
           <div className="mt-6 text-center space-y-1">
-            <p className="text-xs text-gray-500 font-medium">© 2026 BM360 · Bharat Mandapam Operations</p>
-            <p className="text-xs text-gray-400 font-semibold tracking-wide">ITPO Bharat Mandapam</p>
+            <p className="text-xs text-gray-500 font-medium">{t('footerCopy')}</p>
+            <p className="text-xs text-gray-400 font-semibold tracking-wide">{t('itpoBharatMandapam')}</p>
           </div>
         </div>
       </div>

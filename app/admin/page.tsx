@@ -498,7 +498,7 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
           <div>
             <button onClick={() => { setSelectedAgencyId(null); setEmployeeSearch('') }} className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[#0f766e] hover:text-[#0b3c4a] mb-4">
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M15 19l-7-7 7-7" /></svg>
-              Back to Agencies
+              {t.backToAgencies}
             </button>
 
             {/* Agency header card */}
@@ -511,28 +511,28 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
                       <h1 className="text-[20px] font-semibold text-[#1f2937]">{agency.name}</h1>
                       <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold ${agency.status === 'Active' ? 'bg-[#e8f8ef] text-[#16a34a]' : 'bg-[#f3f4f6] text-[#6b7280]'}`}>{agency.status}</span>
                     </div>
-                    <p className="text-[12px] text-[#9ca3af] mt-0.5">ID: AG-{String(agency.id).padStart(3, '0')} • Partner since {agency.joinedDate}</p>
+                    <p className="text-[12px] text-[#9ca3af] mt-0.5">ID: AG-{String(agency.id).padStart(3, '0')} • {t.partnerSince} {agency.joinedDate}</p>
                     <div className="flex flex-wrap gap-1.5 mt-2">
                       {agency.services.map((svc) => <span key={svc} className="inline-flex items-center px-2 py-0.5 rounded-full text-[10.5px] font-semibold bg-[#eef2ff] text-[#4f46e5]">{svc}</span>)}
                     </div>
                   </div>
                 </div>
                 <div className="text-[12.5px] text-[#6b7280] space-y-1">
-                  <p><span className="font-semibold text-[#374151]">Contact:</span> {agency.contactPerson}</p>
-                  <p><span className="font-semibold text-[#374151]">Phone:</span> {agency.phone}</p>
-                  <p><span className="font-semibold text-[#374151]">Email:</span> {agency.email}</p>
-                  <p><span className="font-semibold text-[#374151]">Address:</span> {agency.address}</p>
+                  <p><span className="font-semibold text-[#374151]">{t.contactShort}:</span> {agency.contactPerson}</p>
+                  <p><span className="font-semibold text-[#374151]">{t.phone}:</span> {agency.phone}</p>
+                  <p><span className="font-semibold text-[#374151]">{t.email}:</span> {agency.email}</p>
+                  <p><span className="font-semibold text-[#374151]">{t.address}:</span> {agency.address}</p>
                 </div>
               </div>
               <div className="mt-4 pt-4 border-t border-[#eef1f4]">
-                <p className="text-[11px] font-semibold tracking-[0.05em] text-[#9ca3af] uppercase mb-2">Operational Zones ({agency.zones.length})</p>
+                <p className="text-[11px] font-semibold tracking-[0.05em] text-[#9ca3af] uppercase mb-2">{t.operationalZones} ({agency.zones.length})</p>
                 <div className="flex flex-wrap gap-1.5">
                   {agency.zones.length ? agency.zones.map((z) => (
                     <span key={z} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#f8fafc] border border-[#e8edf2] text-[12px] font-medium text-[#374151]">
                       <svg className="w-3 h-3 text-[#0f766e]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
                       {z}
                     </span>
-                  )) : <span className="text-[12.5px] text-[#9ca3af]">No zones assigned</span>}
+                  )) : <span className="text-[12.5px] text-[#9ca3af]">{t.noZonesAssigned}</span>}
                 </div>
               </div>
             </div>
@@ -540,10 +540,10 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
             {/* Stats */}
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
               {([
-                { label: 'TOTAL EMPLOYEES', value: String(agencyEmployees.length), iconBg: 'bg-[#eef2ff]', iconColor: 'text-[#4f46e5]' },
-                { label: 'ACTIVE STAFF', value: String(activeEmp), iconBg: 'bg-[#e8f8ef]', iconColor: 'text-[#16a34a]' },
-                { label: 'ZONES COVERED', value: String(agency.zones.length), iconBg: 'bg-[#e6f7f4]', iconColor: 'text-[#0f766e]' },
-                { label: 'COMPLAINTS HANDLED', value: String(agencyComplaints.length), iconBg: 'bg-[#fff7ed]', iconColor: 'text-[#ea580c]' },
+                { label: t.totalEmployees.toUpperCase(), value: String(agencyEmployees.length), iconBg: 'bg-[#eef2ff]', iconColor: 'text-[#4f46e5]' },
+                { label: t.activeStaff.toUpperCase(), value: String(activeEmp), iconBg: 'bg-[#e8f8ef]', iconColor: 'text-[#16a34a]' },
+                { label: t.zonesCovered.toUpperCase(), value: String(agency.zones.length), iconBg: 'bg-[#e6f7f4]', iconColor: 'text-[#0f766e]' },
+                { label: t.complaintsHandled.toUpperCase(), value: String(agencyComplaints.length), iconBg: 'bg-[#fff7ed]', iconColor: 'text-[#ea580c]' },
               ]).map((c) => (
                 <div key={c.label} className="bg-white rounded-xl border border-[#e8edf2] px-4 py-3.5 shadow-[0_1px_2px_rgba(16,24,40,0.04)]">
                   <p className="text-[11px] font-semibold tracking-[0.04em] text-[#6b7280]">{c.label}</p>
@@ -556,17 +556,17 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
             <div className="bg-white rounded-xl border border-[#e8edf2] shadow-[0_1px_2px_rgba(16,24,40,0.04)] overflow-hidden">
               <div className="px-5 py-3.5 border-b border-[#eef1f4] flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h3 className="text-[15px] font-semibold text-[#111827]">Employees</h3>
-                  <p className="text-[12px] text-[#9ca3af] mt-0.5">{filteredEmp.length} of {agencyEmployees.length} imported employees</p>
+                  <h3 className="text-[15px] font-semibold text-[#111827]">{t.employees}</h3>
+                  <p className="text-[12px] text-[#9ca3af] mt-0.5">{filteredEmp.length} {t.of} {agencyEmployees.length} {t.importedEmployees}</p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
                   <div className="relative">
                     <svg className="w-4 h-4 text-[#9ca3af] absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
-                    <input type="text" value={employeeSearch} onChange={(e) => setEmployeeSearch(e.target.value)} placeholder="Search employees..." className="w-52 h-9 pl-9 pr-3 rounded-lg bg-white border border-[#e5e7eb] text-[13px]" />
+                    <input type="text" value={employeeSearch} onChange={(e) => setEmployeeSearch(e.target.value)} placeholder={t.searchEmployees} className="w-52 h-9 pl-9 pr-3 rounded-lg bg-white border border-[#e5e7eb] text-[13px]" />
                   </div>
                   <button onClick={() => setImportOpen(true)} className="inline-flex items-center gap-1.5 px-3 py-1.5 sm:px-3.5 sm:py-2 text-[13px] font-semibold text-white bg-[#0e4c5e] rounded-lg hover:bg-[#0b3c4a] shadow-sm">
                     <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" /></svg>
-                    Import Employees
+                    {t.importEmployees}
                   </button>
                 </div>
               </div>
@@ -574,7 +574,7 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
                 <table className="w-full">
                   <thead>
                     <tr className="border-b border-[#eef1f4]">
-                      {['EMPLOYEE', 'ROLE', 'PHONE', 'ZONE', 'SHIFT', 'STATUS', ''].map((h) => (
+                      {[t.employee.toUpperCase(), t.role.toUpperCase(), t.phone.toUpperCase(), t.zone.toUpperCase(), t.shift.toUpperCase(), t.status.toUpperCase(), ''].map((h) => (
                         <th key={h} className="px-4 py-3 text-left text-[11px] font-semibold tracking-[0.04em] text-[#9ca3af]">{h}</th>
                       ))}
                     </tr>
@@ -597,15 +597,15 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
                           <td className="px-4 py-3"><span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold ${emp.status === 'Active' ? 'bg-[#e8f8ef] text-[#16a34a]' : 'bg-[#f3f4f6] text-[#6b7280]'}`}>{emp.status}</span></td>
                           <td className="px-4 py-3 whitespace-nowrap">
                             <div className="flex items-center gap-1.5">
-                              <button onClick={() => setEditingEmployee(emp)} className="px-2.5 py-1 text-[12px] font-medium text-[#0f766e] bg-[#e6f7f4] rounded-md hover:bg-[#d7f0ea]">Edit</button>
-                              <button onClick={() => handleDeleteEmployee(emp.id)} className="px-2.5 py-1 text-[12px] font-medium text-[#dc2626] bg-[#fef2f2] rounded-md hover:bg-[#fee2e2]">Delete</button>
+                              <button onClick={() => setEditingEmployee(emp)} className="px-2.5 py-1 text-[12px] font-medium text-[#0f766e] bg-[#e6f7f4] rounded-md hover:bg-[#d7f0ea]">{t.edit}</button>
+                              <button onClick={() => handleDeleteEmployee(emp.id)} className="px-2.5 py-1 text-[12px] font-medium text-[#dc2626] bg-[#fef2f2] rounded-md hover:bg-[#fee2e2]">{t.delete}</button>
                             </div>
                           </td>
                         </tr>
                       )
                     })}
                     {filteredEmp.length === 0 && (
-                      <tr><td colSpan={7} className="px-4 py-10 text-center text-[13px] text-[#9ca3af]">No employees found — use Import Employees to add staff.</td></tr>
+                      <tr><td colSpan={7} className="px-4 py-10 text-center text-[13px] text-[#9ca3af]">{t.noEmployeesFound}</td></tr>
                     )}
                   </tbody>
                 </table>
@@ -769,30 +769,30 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
           <div>
             <div className="flex items-start justify-between gap-4 mb-4 flex-wrap">
               <div>
-                <h1 className="text-[20px] font-semibold text-[#1f2937]">Complaint Register</h1>
-                <p className="text-[13px] text-[#6b7280] mt-0.5">{total} complaints · Bharat Mandapam operations</p>
+                <h1 className="text-[20px] font-semibold text-[#1f2937]">{t.complaintRegister}</h1>
+                <p className="text-[13px] text-[#6b7280] mt-0.5">{total} {t.complaintsCount} · {t.bharatMandapamOperations}</p>
               </div>
               <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
                 <button onClick={() => setShowComplaintForm(true)} className="inline-flex items-center gap-1.5 px-3 py-1.5 sm:px-3.5 sm:py-2 text-[13px] font-semibold text-white bg-[#0e4c5e] rounded-lg hover:bg-[#0b3c4a]">
                   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" /></svg>
-                  New Complaint
+                  {t.newComplaint}
                 </button>
                 <button onClick={() => setCurrentView('complaint-register')} className="inline-flex items-center gap-1.5 px-3 py-2 text-[13px] font-medium text-[#374151] bg-white border border-[#e5e7eb] rounded-lg hover:bg-[#fafbfc]">
                   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
-                  Refresh
+                  {t.refresh}
                 </button>
                 <button className="inline-flex items-center gap-1.5 px-3 py-2 text-[13px] font-medium text-[#374151] bg-white border border-[#e5e7eb] rounded-lg hover:bg-[#fafbfc]">
                   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
-                  Export CSV
+                  {t.exportCsv}
                 </button>
               </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
               {([
-                { key: 'all' as const, label: 'Total', value: total, cls: 'text-[#111827]' },
-                { key: 'pending' as const, label: 'Pending', value: activeCount, cls: 'text-[#ea580c]' },
-                { key: 'completed' as const, label: 'Completed', value: completedCount, cls: 'text-[#16a34a]' },
+                { key: 'all' as const, label: t.total, value: total, cls: 'text-[#111827]' },
+                { key: 'pending' as const, label: t.pending, value: activeCount, cls: 'text-[#ea580c]' },
+                { key: 'completed' as const, label: t.completed, value: completedCount, cls: 'text-[#16a34a]' },
               ]).map((s) => (
                 <button
                   key={s.key}
@@ -820,31 +820,31 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
                         <div className="flex items-center gap-2 flex-wrap mb-1.5">
                           <span className="text-[13px] font-bold text-[#111827]">#{c.publicId || c.id}</span>
                           <span className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-semibold ${c.priority === 'URGENT' ? 'bg-[#fef2f2] text-[#dc2626]' : c.priority === 'HIGH' ? 'bg-[#fff7ed] text-[#ea580c]' : 'bg-[#f3f4f6] text-[#6b7280]'}`}>{c.priority || 'MEDIUM'}</span>
-                          <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold ${done ? 'bg-[#e8f8ef] text-[#16a34a]' : 'bg-[#fff7ed] text-[#ea580c]'}`}>{done ? 'Completed' : c.status}</span>
+                          <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold ${done ? 'bg-[#e8f8ef] text-[#16a34a]' : 'bg-[#fff7ed] text-[#ea580c]'}`}>{done ? t.completed : c.status}</span>
                         </div>
                         <p className="text-[14px] font-semibold text-[#111827] leading-snug">{c.title}</p>
                         {c.description && <p className="text-[12px] text-[#6b7280] mt-1 line-clamp-2">{c.description}</p>}
-                        <p className="text-[12px] text-[#6b7280] mt-1">{c.location}{c.subArea ? ` · Sub Area: ${c.subArea}` : ''} · {c.service}</p>
+                        <p className="text-[12px] text-[#6b7280] mt-1">{c.location}{c.subArea ? ` · ${t.subArea}: ${c.subArea}` : ''} · {c.service}</p>
                         <div className="flex items-center gap-2 mt-1.5 flex-wrap">
                           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#f3f4f6] text-[11px] font-semibold text-[#374151]">
                             <span className="w-4 h-4 rounded-full bg-[#0e4c5e] text-white text-[8px] font-bold flex items-center justify-center">{(c.agency || 'A').trim().charAt(0)}</span>
                             {c.agency}
                           </span>
-                          {done && <span className="text-[11px] text-[#16a34a] font-medium">{c.completionTime || 'Completed'} {c.dueDate && c.dueDate !== '—' ? `· Due ${c.dueDate}` : ''}</span>}
-                          {!done && <span className="text-[11px] text-[#9ca3af]">Due: {c.dueDate}</span>}
+                          {done && <span className="text-[11px] text-[#16a34a] font-medium">{c.completionTime || t.completed} {c.dueDate && c.dueDate !== '—' ? `· ${t.due} ${c.dueDate}` : ''}</span>}
+                          {!done && <span className="text-[11px] text-[#9ca3af]">{t.due}: {c.dueDate}</span>}
                         </div>
-                        <p className="text-[11px] text-[#9ca3af] mt-1.5">{c.date} · Reported by {c.reportedBy || c.assignedTo} ({c.reporterRole || 'ITPO Official'})</p>
+                        <p className="text-[11px] text-[#9ca3af] mt-1.5">{c.date} · {t.reportedBy} {c.reportedBy || c.assignedTo} ({c.reporterRole || t.itpoOfficial})</p>
                       </div>
                       <div className="flex flex-wrap items-center gap-2 sm:shrink-0 sm:ml-auto">
                         <button onClick={() => setEditComplaint(c)} className="inline-flex items-center gap-1.5 px-3 py-2 text-[12.5px] font-semibold text-[#0e4c5e] bg-[#e6f7f4] border border-[#bfe8e2] rounded-lg hover:bg-[#d9f2ee]">
                           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
-                          Edit
+                          {t.edit}
                         </button>
                         <button onClick={() => setInspectComplaint(c)} className="inline-flex items-center gap-1.5 px-3.5 py-2 text-[12.5px] font-semibold text-white bg-[#0e4c5e] rounded-lg hover:bg-[#0b3c4a]">
                           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg>
-                          Inspect
+                          {t.inspect}
                         </button>
-                        <button onClick={() => deleteComplaint(c.id)} title="Delete complaint" className="p-2 text-[#dc2626] bg-[#fef2f2] border border-[#fecaca] rounded-lg hover:bg-[#fee2e2]">
+                        <button onClick={() => deleteComplaint(c.id)} title={t.deleteComplaintTitle} className="p-2 text-[#dc2626] bg-[#fef2f2] border border-[#fecaca] rounded-lg hover:bg-[#fee2e2]">
                           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
                         </button>
                       </div>
@@ -852,8 +852,8 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
                     {/* Workflow strip */}
                     <div className="flex flex-wrap items-center gap-x-0 gap-y-1.5 border-t border-[#eef1f4] bg-[#fafbfc] px-4 py-2.5">
                       {[
-                        { label: 'ITPO', sub: 'Before', cls: 'bg-[#eef2ff] text-[#4f46e5]' },
-                        { label: 'Agency', sub: 'After', cls: 'bg-[#e6f7f4] text-[#0f766e]' },
+                        { label: 'ITPO', sub: t.before, cls: 'bg-[#eef2ff] text-[#4f46e5]' },
+                        { label: 'Agency', sub: t.after, cls: 'bg-[#e6f7f4] text-[#0f766e]' },
                       ].map((w, i) => (
                         <div key={w.label} className="flex items-center">
                           {i > 0 && <svg className="w-4 h-4 text-[#cbd5e1] mx-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7l5 5m0 0l-5 5m5-5H6" /></svg>}
@@ -868,19 +868,19 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
                 )
               })}
               {listTotal === 0 && (
-                <div className="bg-white rounded-xl border border-[#e8edf2] p-12 text-center text-[13px] text-[#9ca3af]">No complaints found.</div>
+                <div className="bg-white rounded-xl border border-[#e8edf2] p-12 text-center text-[13px] text-[#9ca3af]">{t.noComplaintsFound}</div>
               )}
             </div>
 
             {listTotal > 0 && (
               <div className="mt-4 flex flex-wrap items-center justify-between gap-3 bg-white rounded-xl border border-[#e8edf2] px-4 py-3">
-                <p className="text-[12.5px] text-[#6b7280]">Showing {(safePage - 1) * PAGE_SIZE + 1}–{Math.min(safePage * PAGE_SIZE, listTotal)} of {listTotal} complaints</p>
+                <p className="text-[12.5px] text-[#6b7280]">{t.showingComplaints} {(safePage - 1) * PAGE_SIZE + 1}–{Math.min(safePage * PAGE_SIZE, listTotal)} {t.of} {listTotal} {t.complaintsCount}</p>
                 <div className="flex items-center gap-1.5">
-                  <button onClick={() => setComplaintPage((p) => Math.max(1, p - 1))} disabled={safePage === 1} className="px-3 py-1.5 text-[12.5px] font-medium rounded-lg border border-[#e5e7eb] bg-white text-[#374151] hover:bg-[#f8fafc] disabled:opacity-40">← Prev</button>
+                  <button onClick={() => setComplaintPage((p) => Math.max(1, p - 1))} disabled={safePage === 1} className="px-3 py-1.5 text-[12.5px] font-medium rounded-lg border border-[#e5e7eb] bg-white text-[#374151] hover:bg-[#f8fafc] disabled:opacity-40">← {t.prevPage}</button>
                   {Array.from({ length: totalPages }, (_, i) => i + 1).map((pg) => (
                     <button key={pg} onClick={() => setComplaintPage(pg)} className={`w-8 h-8 text-[12.5px] font-semibold rounded-lg ${pg === safePage ? 'bg-[#0e4c5e] text-white' : 'border border-[#e5e7eb] bg-white text-[#374151] hover:bg-[#f8fafc]'}`}>{pg}</button>
                   ))}
-                  <button onClick={() => setComplaintPage((p) => Math.min(totalPages, p + 1))} disabled={safePage === totalPages} className="px-3 py-1.5 text-[12.5px] font-medium rounded-lg border border-[#e5e7eb] bg-white text-[#374151] hover:bg-[#f8fafc] disabled:opacity-40">Next →</button>
+                  <button onClick={() => setComplaintPage((p) => Math.min(totalPages, p + 1))} disabled={safePage === totalPages} className="px-3 py-1.5 text-[12.5px] font-medium rounded-lg border border-[#e5e7eb] bg-white text-[#374151] hover:bg-[#f8fafc] disabled:opacity-40">{t.nextPage} →</button>
                 </div>
               </div>
             )}
@@ -899,8 +899,8 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
                   </svg>
                 </div>
                 <div className="min-w-0">
-                  <h1 className="text-[20px] font-semibold text-[#1f2937] leading-tight">ITPO Officials Directory</h1>
-                  <p className="text-[13px] text-[#6b7280] mt-0.5">Manage authorized ITPO Officials and their operational zone tagging across Bharat Mandapam.</p>
+                  <h1 className="text-[20px] font-semibold text-[#1f2937] leading-tight">{t.itpoOfficialsDirectory}</h1>
+                  <p className="text-[13px] text-[#6b7280] mt-0.5">{t.itpoOfficialsTaggingDesc}</p>
                 </div>
               </div>
               <div className="flex flex-wrap items-center gap-2 sm:shrink-0">
@@ -908,29 +908,29 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
                   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
                   </svg>
-                  Refresh
+                  {t.refresh}
                 </button>
                 <button className="inline-flex items-center gap-1.5 px-3 py-2 text-[13px] font-medium text-[#374151] bg-white border border-[#e5e7eb] rounded-lg hover:bg-[#fafbfc]">
                   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
                   </svg>
-                  Export to Excel
+                  {t.export}
                 </button>
                 <button onClick={() => { setEditingOfficial(null); setShowItpoForm(true) }} className="inline-flex items-center gap-1.5 px-3.5 py-2 text-[13px] font-semibold text-white bg-[#2563eb] rounded-lg hover:bg-[#1d4ed8] shadow-sm">
                   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
                   </svg>
-                  Add ITPO Official
+                  {t.addOfficial}
                 </button>
               </div>
             </div>
 
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-3">
               {[
-                { label: 'TOTAL ITPO OFFICIALS', value: String(officials.length), iconBg: 'bg-[#eef2ff]', iconColor: 'text-[#4f46e5]', icon: 'shield' },
-                { label: 'CAMPUS-WIDE (ALL ZONES)', value: String(officials.filter((o) => o.zones.includes('All Zones')).length), iconBg: 'bg-[#f3e8ff]', iconColor: 'text-[#7c3aed]', icon: 'globe' },
-                { label: 'ZONE-SPECIFIC TAGGED', value: String(officials.filter((o) => !o.zones.includes('All Zones')).length), iconBg: 'bg-[#e6f7f4]', iconColor: 'text-[#0f766e]', icon: 'pin' },
-                { label: 'ACTIVE ACCOUNTS', value: String(officials.filter((o) => o.status === 'Active').length), iconBg: 'bg-[#e8f8ef]', iconColor: 'text-[#16a34a]', icon: 'check' },
+                { label: t.totalItpoOfficials, value: String(officials.length), iconBg: 'bg-[#eef2ff]', iconColor: 'text-[#4f46e5]', icon: 'shield' },
+                { label: t.campusWide, value: String(officials.filter((o) => o.zones.includes('All Zones')).length), iconBg: 'bg-[#f3e8ff]', iconColor: 'text-[#7c3aed]', icon: 'globe' },
+                { label: t.zoneSpecific, value: String(officials.filter((o) => !o.zones.includes('All Zones')).length), iconBg: 'bg-[#e6f7f4]', iconColor: 'text-[#0f766e]', icon: 'pin' },
+                { label: t.activeAccounts, value: String(officials.filter((o) => o.status === 'Active').length), iconBg: 'bg-[#e8f8ef]', iconColor: 'text-[#16a34a]', icon: 'check' },
               ].map((card) => (
                 <div key={card.label} className="bg-white rounded-xl border border-[#e8edf2] px-4 py-3.5 flex items-center justify-between shadow-[0_1px_2px_rgba(16,24,40,0.04)]">
                   <div>
@@ -964,24 +964,24 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search by name, email, phone, or employee ID"
+                  placeholder={t.searchDirectory}
                   className="w-full h-10 pl-9 pr-9 bg-white border border-[#e5e7eb] rounded-lg text-[13px]"
                 />
                 {searchQuery && (
-                  <button onClick={() => setSearchQuery('')} className="absolute right-3 top-1/2 -translate-y-1/2 text-[#9ca3af] hover:text-[#4b5563]" aria-label="Clear search">
+                  <button onClick={() => setSearchQuery('')} className="absolute right-3 top-1/2 -translate-y-1/2 text-[#9ca3af] hover:text-[#4b5563]" aria-label={t.clearSearch}>
                     <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M6 18L18 6M6 6l12 12" /></svg>
                   </button>
                 )}
               </div>
               <select value={filterZone} onChange={(e) => setFilterZone(e.target.value)} className="h-10 px-3 bg-white border border-[#e5e7eb] rounded-lg text-[13px] text-[#374151] w-full sm:w-auto sm:min-w-[190px]">
-                <option>All Zone Tagging Scopes</option>
-                <option>All Zones (Entire Complex)</option>
-                <option>Zone-Specific</option>
+                <option>{t.allZoneTaggingScopes}</option>
+                <option>{t.allZonesEntireComplex}</option>
+                <option>{t.zoneSpecificOpt}</option>
               </select>
               <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="h-10 px-3 bg-white border border-[#e5e7eb] rounded-lg text-[13px] text-[#374151] w-full sm:w-auto sm:min-w-[130px]">
-                <option>Active Only</option>
-                <option>Inactive Only</option>
-                <option>All Status</option>
+                <option>{t.activeOnly}</option>
+                <option>{t.inactiveOnly}</option>
+                <option>{t.allStatus}</option>
               </select>
             </div>
 
@@ -989,7 +989,7 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
               <table className="w-full">
                 <thead>
                   <tr className="border-b border-[#eef1f4]">
-                    {['OFFICIAL NAME & LOGIN', 'DESIGNATION', 'CONTACT', 'TAGGED OPERATIONAL ZONES', 'STATUS', 'ACTIONS'].map((heading) => (
+                    {[t.officialNameLogin, t.designation, t.contact, t.taggedOperationalZones, t.status, t.actions].map((heading) => (
                       <th key={heading} className="px-4 py-3 text-left text-[11px] font-semibold tracking-[0.04em] text-[#9ca3af]">{heading}</th>
                     ))}
                   </tr>
@@ -1036,11 +1036,11 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
                         <div className="flex items-center gap-1.5">
                           <button onClick={() => { setEditingOfficial(official); setShowItpoForm(true) }} className="inline-flex items-center gap-1 px-2.5 py-1 text-[12px] font-medium text-[#374151] bg-white border border-[#e5e7eb] rounded-md hover:bg-[#fafbfc]">
                             <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
-                            Edit
+                            {t.edit}
                           </button>
-                          <button onClick={() => { setEditingOfficial(official); setShowItpoForm(true) }} className="inline-flex items-center gap-1 px-2.5 py-1 text-[12px] font-medium text-[#374151] bg-white border border-[#e5e7eb] rounded-md hover:bg-[#fafbfc]">Edit Zones</button>
-                          <button onClick={() => handleToggleOfficial(official)} className="px-2 py-1 text-[12px] font-medium text-[#ef4444] hover:bg-red-50 rounded-md">{official.status === 'Active' ? 'Disable' : 'Enable'}</button>
-                          <button onClick={() => handleDeleteOfficial(official)} title="Delete" className="w-7 h-7 inline-flex items-center justify-center rounded-md border border-[#fecaca] bg-white text-[#dc2626] hover:bg-[#fef2f2]">
+                          <button onClick={() => { setEditingOfficial(official); setShowItpoForm(true) }} className="inline-flex items-center gap-1 px-2.5 py-1 text-[12px] font-medium text-[#374151] bg-white border border-[#e5e7eb] rounded-md hover:bg-[#fafbfc]">{t.editZones}</button>
+                          <button onClick={() => handleToggleOfficial(official)} className="px-2 py-1 text-[12px] font-medium text-[#ef4444] hover:bg-red-50 rounded-md">{official.status === 'Active' ? t.disable : t.enable}</button>
+                          <button onClick={() => handleDeleteOfficial(official)} title={t.delete} className="w-7 h-7 inline-flex items-center justify-center rounded-md border border-[#fecaca] bg-white text-[#dc2626] hover:bg-[#fef2f2]">
                             <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
                           </button>
                         </div>
@@ -1049,28 +1049,28 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
                   ))}
                   {visibleOfficials.length === 0 && (
                     <tr>
-                      <td colSpan={6} className="px-4 py-10 text-center text-[13px] text-[#6b7280]">No officials match this search.</td>
+                      <td colSpan={6} className="px-4 py-10 text-center text-[13px] text-[#6b7280]">{t.noOfficialsMatch}</td>
                     </tr>
                   )}
                 </tbody>
               </table>
               <div className="px-4 py-2.5 border-t border-[#eef1f4] flex items-center justify-between">
                 <p className="text-[12.5px] text-[#6b7280]">
-                  Showing {visibleOfficials.length === 0 ? 0 : 1} to {visibleOfficials.length} of {filteredOfficials.length} officials
+                  {t.showingComplaints} {visibleOfficials.length === 0 ? 0 : 1}–{visibleOfficials.length} {t.of} {filteredOfficials.length} {t.officials}
                 </p>
                 <div className="flex items-center gap-3">
-                  <span className="text-[12.5px] text-[#6b7280]">Rows per page</span>
+                  <span className="text-[12.5px] text-[#6b7280]">{t.rowsPerPage}</span>
                   <select value={rowsPerPage} onChange={(e) => setRowsPerPage(Number(e.target.value))} className="h-8 px-2 bg-white border border-[#e5e7eb] rounded-md text-[12.5px]">
                     <option value={10}>10</option>
                     <option value={25}>25</option>
                     <option value={50}>50</option>
                   </select>
                   <div className="flex items-center gap-1">
-                    <button className="w-7 h-7 rounded-md text-[#9ca3af] hover:bg-[#f3f5f8] flex items-center justify-center" aria-label="Previous page">
+                    <button className="w-7 h-7 rounded-md text-[#9ca3af] hover:bg-[#f3f5f8] flex items-center justify-center" aria-label={t.prevPage}>
                       <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M15 19l-7-7 7-7" /></svg>
                     </button>
                     <button className="w-7 h-7 rounded-md bg-[#16a34a] text-white text-[12px] font-semibold">1</button>
-                    <button className="w-7 h-7 rounded-md text-[#9ca3af] hover:bg-[#f3f5f8] flex items-center justify-center" aria-label="Next page">
+                    <button className="w-7 h-7 rounded-md text-[#9ca3af] hover:bg-[#f3f5f8] flex items-center justify-center" aria-label={t.nextPage}>
                       <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M9 5l7 7-7 7" /></svg>
                     </button>
                   </div>
@@ -1083,13 +1083,13 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
       case 'housekeeping-ranking':
         return (
           <div>
-            <h1 className="text-[20px] font-semibold text-[#1f2937] mb-1">Housekeeping Worker Ranking</h1>
-            <p className="text-[13px] text-[#6b7280] mb-4">Ranked field performance across Bharat Mandapam housekeeping teams.</p>
+            <h1 className="text-[20px] font-semibold text-[#1f2937] mb-1">{t.housekeepingWorkerRanking}</h1>
+            <p className="text-[13px] text-[#6b7280] mb-4">{t.workerRankingDesc}</p>
             <div className="bg-white rounded-xl border border-[#e8edf2] overflow-x-auto">
               <table className="w-full">
                 <thead>
                   <tr className="border-b border-[#eef1f4]">
-                    {['RANK', 'WORKER', 'AGENCY', 'TASKS CLOSED', 'SCORE'].map((heading) => (
+                    {[t.rank.toUpperCase(), t.worker.toUpperCase(), t.agency.toUpperCase(), t.tasksClosed.toUpperCase(), t.score.toUpperCase()].map((heading) => (
                       <th key={heading} className="px-4 py-3 text-left text-[11px] font-semibold tracking-[0.04em] text-[#9ca3af]">{heading}</th>
                     ))}
                   </tr>
@@ -1113,13 +1113,13 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
       case 'itpo-performance':
         return (
           <div>
-            <h1 className="text-[20px] font-semibold text-[#1f2937] mb-1">ITPO Official Performance</h1>
-            <p className="text-[13px] text-[#6b7280] mb-4">Resolution rate and response time for authorized ITPO officials.</p>
+            <h1 className="text-[20px] font-semibold text-[#1f2937] mb-1">{t.itpoOfficialPerformance}</h1>
+            <p className="text-[13px] text-[#6b7280] mb-4">{t.officialPerformanceDesc}</p>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
               {[
-                ['AVG. RESPONSE TIME', '8.5 min'],
-                ['RESOLUTION RATE', '94.2%'],
-                ['COMPLAINTS ASSIGNED', '1,247'],
+                [t.avgResponseTime.toUpperCase(), '8.5 min'],
+                [t.resolutionRate.toUpperCase(), '94.2%'],
+                [t.complaintsAssigned.toUpperCase(), '1,247'],
               ].map(([label, value]) => (
                 <div key={label} className="bg-white rounded-xl border border-[#e8edf2] px-4 py-3.5">
                   <p className="text-[11px] font-semibold tracking-[0.04em] text-[#6b7280]">{label}</p>
@@ -1138,7 +1138,7 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
                       <p className="text-[12px] text-[#6b7280]">{official.designation}</p>
                     </div>
                   </div>
-                  <p className="text-[13px] font-medium text-[#16a34a]">{index === 0 ? '98%' : index === 1 ? '95%' : '92%'} resolution</p>
+                  <p className="text-[13px] font-medium text-[#16a34a]">{index === 0 ? '98%' : index === 1 ? '95%' : '92%'} {t.resolution.toLowerCase()}</p>
                 </div>
               ))}
             </div>
@@ -1148,19 +1148,19 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
         return (
           <div>
             <div className="mb-6">
-              <h1 className="text-[20px] font-semibold text-[#1f2937] mb-2">All Complaints</h1>
-              <p className="text-[13px] text-[#6b7280]">View all complaints across the system</p>
+              <h1 className="text-[20px] font-semibold text-[#1f2937] mb-2">{t.allComplaints}</h1>
+              <p className="text-[13px] text-[#6b7280]">{t.allComplaintsDescription}</p>
             </div>
             <div className="bg-white rounded-xl border border-[#e8edf2] shadow-[0_1px_2px_rgba(16,24,40,0.04)] overflow-x-auto">
               <table className="w-full">
                 <thead className="bg-[#f8fafc] border-b border-[#eef1f4]">
                   <tr>
-                    <th className="px-6 py-3 text-left text-[11px] font-semibold tracking-[0.04em] text-[#9ca3af] uppercase">ID</th>
-                    <th className="px-6 py-3 text-left text-[11px] font-semibold tracking-[0.04em] text-[#9ca3af] uppercase">Title</th>
-                    <th className="px-6 py-3 text-left text-[11px] font-semibold tracking-[0.04em] text-[#9ca3af] uppercase">Status</th>
-                    <th className="px-6 py-3 text-left text-[11px] font-semibold tracking-[0.04em] text-[#9ca3af] uppercase">Priority</th>
-                    <th className="px-6 py-3 text-left text-[11px] font-semibold tracking-[0.04em] text-[#9ca3af] uppercase">Location</th>
-                    <th className="px-6 py-3 text-left text-[11px] font-semibold tracking-[0.04em] text-[#9ca3af] uppercase">Assigned To</th>
+                    <th className="px-6 py-3 text-left text-[11px] font-semibold tracking-[0.04em] text-[#9ca3af] uppercase">{t.id}</th>
+                    <th className="px-6 py-3 text-left text-[11px] font-semibold tracking-[0.04em] text-[#9ca3af] uppercase">{t.title}</th>
+                    <th className="px-6 py-3 text-left text-[11px] font-semibold tracking-[0.04em] text-[#9ca3af] uppercase">{t.status}</th>
+                    <th className="px-6 py-3 text-left text-[11px] font-semibold tracking-[0.04em] text-[#9ca3af] uppercase">{t.priority}</th>
+                    <th className="px-6 py-3 text-left text-[11px] font-semibold tracking-[0.04em] text-[#9ca3af] uppercase">{t.location}</th>
+                    <th className="px-6 py-3 text-left text-[11px] font-semibold tracking-[0.04em] text-[#9ca3af] uppercase">{t.assignedTo}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#f3f4f6]">
@@ -1200,18 +1200,18 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
         return (
           <div>
             <div className="mb-6">
-              <h1 className="text-[20px] font-semibold text-[#1f2937] mb-2">Resolved Complaints</h1>
-              <p className="text-[13px] text-[#6b7280]">View all resolved complaints</p>
+              <h1 className="text-[20px] font-semibold text-[#1f2937] mb-2">{t.resolvedComplaintsTitle}</h1>
+              <p className="text-[13px] text-[#6b7280]">{t.resolvedComplaintsDescription}</p>
             </div>
             <div className="bg-white rounded-xl border border-[#e8edf2] shadow-[0_1px_2px_rgba(16,24,40,0.04)] overflow-x-auto">
               <table className="w-full">
                 <thead className="bg-[#f8fafc] border-b border-[#eef1f4]">
                   <tr>
-                    <th className="px-6 py-3 text-left text-[11px] font-semibold tracking-[0.04em] text-[#9ca3af] uppercase">ID</th>
-                    <th className="px-6 py-3 text-left text-[11px] font-semibold tracking-[0.04em] text-[#9ca3af] uppercase">Title</th>
-                    <th className="px-6 py-3 text-left text-[11px] font-semibold tracking-[0.04em] text-[#9ca3af] uppercase">Resolved Date</th>
-                    <th className="px-6 py-3 text-left text-[11px] font-semibold tracking-[0.04em] text-[#9ca3af] uppercase">Location</th>
-                    <th className="px-6 py-3 text-left text-[11px] font-semibold tracking-[0.04em] text-[#9ca3af] uppercase">Agency</th>
+                    <th className="px-6 py-3 text-left text-[11px] font-semibold tracking-[0.04em] text-[#9ca3af] uppercase">{t.id}</th>
+                    <th className="px-6 py-3 text-left text-[11px] font-semibold tracking-[0.04em] text-[#9ca3af] uppercase">{t.title}</th>
+                    <th className="px-6 py-3 text-left text-[11px] font-semibold tracking-[0.04em] text-[#9ca3af] uppercase">{t.resolvedDate}</th>
+                    <th className="px-6 py-3 text-left text-[11px] font-semibold tracking-[0.04em] text-[#9ca3af] uppercase">{t.location}</th>
+                    <th className="px-6 py-3 text-left text-[11px] font-semibold tracking-[0.04em] text-[#9ca3af] uppercase">{t.agency}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#f3f4f6]">
@@ -1234,19 +1234,19 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
         return (
           <div>
             <div className="mb-6">
-              <h1 className="text-[20px] font-semibold text-[#1f2937] mb-2">Pending Complaints</h1>
-              <p className="text-[13px] text-[#6b7280]">View all pending complaints</p>
+              <h1 className="text-[20px] font-semibold text-[#1f2937] mb-2">{t.pendingComplaints}</h1>
+              <p className="text-[13px] text-[#6b7280]">{t.pendingComplaintsDescription}</p>
             </div>
             <div className="bg-white rounded-xl border border-[#e8edf2] shadow-[0_1px_2px_rgba(16,24,40,0.04)] overflow-x-auto">
               <table className="w-full">
                 <thead className="bg-[#f8fafc] border-b border-[#eef1f4]">
                   <tr>
-                    <th className="px-6 py-3 text-left text-[11px] font-semibold tracking-[0.04em] text-[#9ca3af] uppercase">ID</th>
-                    <th className="px-6 py-3 text-left text-[11px] font-semibold tracking-[0.04em] text-[#9ca3af] uppercase">Title</th>
-                    <th className="px-6 py-3 text-left text-[11px] font-semibold tracking-[0.04em] text-[#9ca3af] uppercase">Due Date</th>
-                    <th className="px-6 py-3 text-left text-[11px] font-semibold tracking-[0.04em] text-[#9ca3af] uppercase">Priority</th>
-                    <th className="px-6 py-3 text-left text-[11px] font-semibold tracking-[0.04em] text-[#9ca3af] uppercase">Location</th>
-                    <th className="px-6 py-3 text-left text-[11px] font-semibold tracking-[0.04em] text-[#9ca3af] uppercase">Assigned To</th>
+                    <th className="px-6 py-3 text-left text-[11px] font-semibold tracking-[0.04em] text-[#9ca3af] uppercase">{t.id}</th>
+                    <th className="px-6 py-3 text-left text-[11px] font-semibold tracking-[0.04em] text-[#9ca3af] uppercase">{t.title}</th>
+                    <th className="px-6 py-3 text-left text-[11px] font-semibold tracking-[0.04em] text-[#9ca3af] uppercase">{t.dueDate}</th>
+                    <th className="px-6 py-3 text-left text-[11px] font-semibold tracking-[0.04em] text-[#9ca3af] uppercase">{t.priority}</th>
+                    <th className="px-6 py-3 text-left text-[11px] font-semibold tracking-[0.04em] text-[#9ca3af] uppercase">{t.location}</th>
+                    <th className="px-6 py-3 text-left text-[11px] font-semibold tracking-[0.04em] text-[#9ca3af] uppercase">{t.assignedTo}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#f3f4f6]">
@@ -1293,11 +1293,11 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
               <table className="w-full">
                 <thead className="bg-[#f8fafc] border-b border-[#eef1f4]">
                   <tr>
-                    <th className="px-6 py-3 text-left text-[11px] font-semibold tracking-[0.04em] text-[#9ca3af] uppercase">Zone Name</th>
-                    <th className="px-6 py-3 text-left text-[11px] font-semibold tracking-[0.04em] text-[#9ca3af] uppercase">Area</th>
-                    <th className="px-6 py-3 text-left text-[11px] font-semibold tracking-[0.04em] text-[#9ca3af] uppercase">Manager</th>
-                    <th className="px-6 py-3 text-left text-[11px] font-semibold tracking-[0.04em] text-[#9ca3af] uppercase">Status</th>
-                    <th className="px-6 py-3 text-left text-[11px] font-semibold tracking-[0.04em] text-[#9ca3af] uppercase">ACTIONS</th>
+                    <th className="px-6 py-3 text-left text-[11px] font-semibold tracking-[0.04em] text-[#9ca3af] uppercase">{t.zoneName}</th>
+                    <th className="px-6 py-3 text-left text-[11px] font-semibold tracking-[0.04em] text-[#9ca3af] uppercase">{t.area}</th>
+                    <th className="px-6 py-3 text-left text-[11px] font-semibold tracking-[0.04em] text-[#9ca3af] uppercase">{t.manager}</th>
+                    <th className="px-6 py-3 text-left text-[11px] font-semibold tracking-[0.04em] text-[#9ca3af] uppercase">{t.status}</th>
+                    <th className="px-6 py-3 text-left text-[11px] font-semibold tracking-[0.04em] text-[#9ca3af] uppercase">{t.actions}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#f3f4f6]">
@@ -1315,8 +1315,8 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
                       </td>
                       <td className="px-6 py-4">
                         <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-                          <button className="text-[#0f766e] hover:text-[#0b3c4a] text-[12px] font-semibold">Edit</button>
-                          <button className="text-red-600 hover:text-red-700 text-sm font-medium">Delete</button>
+                          <button className="text-[#0f766e] hover:text-[#0b3c4a] text-[12px] font-semibold">{t.edit}</button>
+                          <button className="text-red-600 hover:text-red-700 text-sm font-medium">{t.delete}</button>
                         </div>
                       </td>
                     </tr>
@@ -1346,11 +1346,11 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
               <table className="w-full">
                 <thead className="bg-[#f8fafc] border-b border-[#eef1f4]">
                   <tr>
-                    <th className="px-6 py-3 text-left text-[11px] font-semibold tracking-[0.04em] text-[#9ca3af] uppercase">Area Name</th>
-                    <th className="px-6 py-3 text-left text-[11px] font-semibold tracking-[0.04em] text-[#9ca3af] uppercase">Zone</th>
-                    <th className="px-6 py-3 text-left text-[11px] font-semibold tracking-[0.04em] text-[#9ca3af] uppercase">Type</th>
-                    <th className="px-6 py-3 text-left text-[11px] font-semibold tracking-[0.04em] text-[#9ca3af] uppercase">Status</th>
-                    <th className="px-6 py-3 text-left text-[11px] font-semibold tracking-[0.04em] text-[#9ca3af] uppercase">ACTIONS</th>
+                    <th className="px-6 py-3 text-left text-[11px] font-semibold tracking-[0.04em] text-[#9ca3af] uppercase">{t.areaName}</th>
+                    <th className="px-6 py-3 text-left text-[11px] font-semibold tracking-[0.04em] text-[#9ca3af] uppercase">{t.zone}</th>
+                    <th className="px-6 py-3 text-left text-[11px] font-semibold tracking-[0.04em] text-[#9ca3af] uppercase">{t.type}</th>
+                    <th className="px-6 py-3 text-left text-[11px] font-semibold tracking-[0.04em] text-[#9ca3af] uppercase">{t.status}</th>
+                    <th className="px-6 py-3 text-left text-[11px] font-semibold tracking-[0.04em] text-[#9ca3af] uppercase">{t.actions}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#f3f4f6]">
@@ -1366,8 +1366,8 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
                       </td>
                       <td className="px-6 py-4">
                         <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-                          <button className="text-[#0f766e] hover:text-[#0b3c4a] text-[12px] font-semibold">Edit</button>
-                          <button className="text-red-600 hover:text-red-700 text-sm font-medium">Delete</button>
+                          <button className="text-[#0f766e] hover:text-[#0b3c4a] text-[12px] font-semibold">{t.edit}</button>
+                          <button className="text-red-600 hover:text-red-700 text-sm font-medium">{t.delete}</button>
                         </div>
                       </td>
                     </tr>
@@ -1397,11 +1397,11 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
               <table className="w-full">
                 <thead className="bg-[#f8fafc] border-b border-[#eef1f4]">
                   <tr>
-                    <th className="px-6 py-3 text-left text-[11px] font-semibold tracking-[0.04em] text-[#9ca3af] uppercase">Category Name</th>
-                    <th className="px-6 py-3 text-left text-[11px] font-semibold tracking-[0.04em] text-[#9ca3af] uppercase">Description</th>
-                    <th className="px-6 py-3 text-left text-[11px] font-semibold tracking-[0.04em] text-[#9ca3af] uppercase">Complaints</th>
-                    <th className="px-6 py-3 text-left text-[11px] font-semibold tracking-[0.04em] text-[#9ca3af] uppercase">Status</th>
-                    <th className="px-6 py-3 text-left text-[11px] font-semibold tracking-[0.04em] text-[#9ca3af] uppercase">ACTIONS</th>
+                    <th className="px-6 py-3 text-left text-[11px] font-semibold tracking-[0.04em] text-[#9ca3af] uppercase">{t.categoryName}</th>
+                    <th className="px-6 py-3 text-left text-[11px] font-semibold tracking-[0.04em] text-[#9ca3af] uppercase">{t.description}</th>
+                    <th className="px-6 py-3 text-left text-[11px] font-semibold tracking-[0.04em] text-[#9ca3af] uppercase">{t.complaints}</th>
+                    <th className="px-6 py-3 text-left text-[11px] font-semibold tracking-[0.04em] text-[#9ca3af] uppercase">{t.status}</th>
+                    <th className="px-6 py-3 text-left text-[11px] font-semibold tracking-[0.04em] text-[#9ca3af] uppercase">{t.actions}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#f3f4f6]">
@@ -1417,8 +1417,8 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
                       </td>
                       <td className="px-6 py-4">
                         <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-                          <button className="text-[#0f766e] hover:text-[#0b3c4a] text-[12px] font-semibold">Edit</button>
-                          <button className="text-red-600 hover:text-red-700 text-sm font-medium">Delete</button>
+                          <button className="text-[#0f766e] hover:text-[#0b3c4a] text-[12px] font-semibold">{t.edit}</button>
+                          <button className="text-red-600 hover:text-red-700 text-sm font-medium">{t.delete}</button>
                         </div>
                       </td>
                     </tr>
@@ -1433,8 +1433,8 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
         return (
           <div>
             <div className="mb-6">
-              <h1 className="text-[20px] font-semibold text-[#1f2937] mb-2">Master Data Hub</h1>
-              <p className="text-[13px] text-[#6b7280]">Centralized management of all master data for Bharat Mandapam operations.</p>
+              <h1 className="text-[20px] font-semibold text-[#1f2937] mb-2">{t.masterDataHub}</h1>
+              <p className="text-[13px] text-[#6b7280]">{t.masterDataDesc}</p>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               <div className="bg-white rounded-xl border border-[#e8edf2] shadow-[0_1px_2px_rgba(16,24,40,0.04)] p-6 hover:shadow-lg transition-shadow cursor-pointer" onClick={() => setCurrentView('zones-areas')}>
@@ -1445,12 +1445,12 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
                     </svg>
                   </div>
-                  <h3 className="text-lg font-semibold text-gray-900">Zones and Areas</h3>
+                  <h3 className="text-lg font-semibold text-gray-900">{t.zonesAndAreas}</h3>
                 </div>
-                <p className="text-gray-600 text-sm mb-4">Manage operational zones and specific areas within Bharat Mandapam.</p>
+                <p className="text-gray-600 text-sm mb-4">{t.zonesAreasMandapamDesc}</p>
                 <div className={"flex items-center justify-between"}>
                   <span className="text-2xl font-bold text-[#0f766e]">{zones.length}</span>
-                  <span className="text-sm text-[#6b7280]">Zones</span>
+                  <span className="text-sm text-[#6b7280]">{t.zones}</span>
                 </div>
               </div>
               <div className="bg-white rounded-xl border border-[#e8edf2] shadow-[0_1px_2px_rgba(16,24,40,0.04)] p-6 hover:shadow-lg transition-shadow cursor-pointer" onClick={() => setCurrentView('agencies')}>
@@ -1460,12 +1460,12 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
                     </svg>
                   </div>
-                  <h3 className="text-lg font-semibold text-gray-900">Agencies</h3>
+                  <h3 className="text-lg font-semibold text-gray-900">{t.agencies}</h3>
                 </div>
-                <p className="text-gray-600 text-sm mb-4">Manage housekeeping and facility management agencies.</p>
+                <p className="text-gray-600 text-sm mb-4">{t.agenciesDescShort}</p>
                 <div className={"flex items-center justify-between"}>
                   <span className="text-2xl font-bold text-green-600">{agencies.length}</span>
-                  <span className="text-sm text-[#6b7280]">Agencies</span>
+                  <span className="text-sm text-[#6b7280]">{t.agencies}</span>
                 </div>
               </div>
               <div className="bg-white rounded-xl border border-[#e8edf2] shadow-[0_1px_2px_rgba(16,24,40,0.04)] p-6 hover:shadow-lg transition-shadow cursor-pointer" onClick={() => setCurrentView('itpo-officials')}>
@@ -1475,12 +1475,12 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
                     </svg>
                   </div>
-                  <h3 className="text-lg font-semibold text-gray-900">ITPO Officials</h3>
+                  <h3 className="text-lg font-semibold text-gray-900">{t.itpoOfficials}</h3>
                 </div>
-                <p className="text-gray-600 text-sm mb-4">Manage ITPO officials and their operational jurisdictions.</p>
+                <p className="text-gray-600 text-sm mb-4">{t.itpoOfficialsJurisdictionDesc}</p>
                 <div className={"flex items-center justify-between"}>
                   <span className="text-2xl font-bold text-purple-600">{officials.length}</span>
-                  <span className="text-sm text-[#6b7280]">Officials</span>
+                  <span className="text-sm text-[#6b7280]">{t.officials}</span>
                 </div>
               </div>
               <div className="bg-white rounded-xl border border-[#e8edf2] shadow-[0_1px_2px_rgba(16,24,40,0.04)] p-6 hover:shadow-lg transition-shadow cursor-pointer" onClick={() => setCurrentView('field-staff')}>
@@ -1490,12 +1490,12 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
                     </svg>
                   </div>
-                  <h3 className="text-lg font-semibold text-gray-900">Field Staff</h3>
+                  <h3 className="text-lg font-semibold text-gray-900">{t.fieldStaff}</h3>
                 </div>
-                <p className="text-gray-600 text-sm mb-4">Manage field staff and their assignments.</p>
+                <p className="text-gray-600 text-sm mb-4">{t.fieldStaffDescShort}</p>
                 <div className={"flex items-center justify-between"}>
                   <span className="text-2xl font-bold text-orange-600">{employees.length}</span>
-                  <span className="text-sm text-[#6b7280]">Staff</span>
+                  <span className="text-sm text-[#6b7280]">{t.staff}</span>
                 </div>
               </div>
               <div className="bg-white rounded-xl border border-[#e8edf2] shadow-[0_1px_2px_rgba(16,24,40,0.04)] p-6 hover:shadow-lg transition-shadow cursor-pointer" onClick={() => setCurrentView('escalation-settings')}>
@@ -1506,12 +1506,12 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
                     </svg>
                   </div>
-                  <h3 className="text-lg font-semibold text-gray-900">Escalation Settings</h3>
+                  <h3 className="text-lg font-semibold text-gray-900">{t.escalationSettings}</h3>
                 </div>
-                <p className="text-gray-600 text-sm mb-4">Configure complaint escalation rules and timelines.</p>
+                <p className="text-gray-600 text-sm mb-4">{t.escalationRulesDescShort}</p>
                 <div className={"flex items-center justify-between"}>
                   <span className="text-2xl font-bold text-red-600">5</span>
-                  <span className="text-sm text-[#6b7280]">Rules</span>
+                  <span className="text-sm text-[#6b7280]">{t.rules}</span>
                 </div>
               </div>
             </div>
@@ -1522,24 +1522,24 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
         return (
           <div>
             <div className="mb-6">
-              <h1 className="text-[20px] font-semibold text-[#1f2937] mb-2">Zones and Areas</h1>
-              <p className="text-[13px] text-[#6b7280]">Manage operational zones and specific areas within Bharat Mandapam.</p>
+              <h1 className="text-[20px] font-semibold text-[#1f2937] mb-2">{t.zonesAndAreas}</h1>
+              <p className="text-[13px] text-[#6b7280]">{t.zonesAreasMandapamDesc}</p>
             </div>
             <div className="grid grid-cols-1 gap-6 mb-6">
               <div className="bg-white rounded-xl border border-[#e8edf2] shadow-[0_1px_2px_rgba(16,24,40,0.04)] overflow-hidden">
                 <div className="px-5 py-3.5 border-b border-[#eef1f4] flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <h3 className="text-[15px] font-semibold text-[#111827]">Zones</h3>
-                    <p className="text-[12px] text-[#9ca3af] mt-0.5">{filteredZones.length} of {zones.length} zones</p>
+                    <h3 className="text-[15px] font-semibold text-[#111827]">{t.zones}</h3>
+                    <p className="text-[12px] text-[#9ca3af] mt-0.5">{filteredZones.length} {t.of} {zones.length} {t.zones}</p>
                   </div>
                   <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
                     <div className="relative">
                       <svg className="w-4 h-4 text-[#9ca3af] absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
-                      <input type="text" value={zoneSearch} onChange={(e) => setZoneSearch(e.target.value)} placeholder="Search zones..." className="w-full sm:w-56 h-9 pl-9 pr-3 rounded-lg bg-white border border-[#e5e7eb] text-[13px]" />
+                      <input type="text" value={zoneSearch} onChange={(e) => setZoneSearch(e.target.value)} placeholder={t.searchZones} className="w-full sm:w-56 h-9 pl-9 pr-3 rounded-lg bg-white border border-[#e5e7eb] text-[13px]" />
                     </div>
                     <button onClick={() => { setEditingZone(null); setZoneFormOpen(true) }} className="inline-flex items-center gap-1.5 px-3 py-1.5 sm:px-3.5 sm:py-2 text-[13px] font-semibold text-white bg-[#0e4c5e] rounded-lg hover:bg-[#0b3c4a] shadow-sm">
                       <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" /></svg>
-                      Add Zone
+                      {t.addZone}
                     </button>
                   </div>
                 </div>
@@ -1547,7 +1547,7 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
                   <table className="w-full">
                     <thead className="sticky top-0 bg-white">
                       <tr className="border-b border-[#eef1f4]">
-                        {['ZONE NAME', 'AREA', 'MANAGER', 'ZONE ACCESS', 'STATUS', 'ACTIONS'].map((h) => (
+                        {[t.zoneName.toUpperCase(), t.area.toUpperCase(), t.manager.toUpperCase(), t.zoneAccess.toUpperCase(), t.status.toUpperCase(), t.actions.toUpperCase()].map((h) => (
                           <th key={h} className="px-4 py-3 text-left text-[11px] font-semibold tracking-[0.04em] text-[#9ca3af]">{h}</th>
                         ))}
                       </tr>
@@ -1571,14 +1571,14 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
                           </td>
                           <td className="px-4 py-3">
                             <div className="flex items-center gap-1">
-                              <button onClick={() => { setEditingZone(zone); setZoneFormOpen(true) }} className="px-2.5 py-1 text-[12px] font-medium text-[#0f766e] bg-[#e6f7f4] rounded-md hover:bg-[#d7f0ea]">Edit</button>
-                              <button onClick={() => handleDeleteZone(zone.id)} className="px-2.5 py-1 text-[12px] font-medium text-[#dc2626] bg-[#fef2f2] rounded-md hover:bg-[#fee2e2]">Delete</button>
+                              <button onClick={() => { setEditingZone(zone); setZoneFormOpen(true) }} className="px-2.5 py-1 text-[12px] font-medium text-[#0f766e] bg-[#e6f7f4] rounded-md hover:bg-[#d7f0ea]">{t.edit}</button>
+                              <button onClick={() => handleDeleteZone(zone.id)} className="px-2.5 py-1 text-[12px] font-medium text-[#dc2626] bg-[#fef2f2] rounded-md hover:bg-[#fee2e2]">{t.delete}</button>
                             </div>
                           </td>
                         </tr>
                       ))}
                       {filteredZones.length === 0 && (
-                        <tr><td colSpan={5} className="px-4 py-10 text-center text-[13px] text-[#9ca3af]">No zones match your search</td></tr>
+                        <tr><td colSpan={5} className="px-4 py-10 text-center text-[13px] text-[#9ca3af]">{t.noZonesMatch}</td></tr>
                       )}
                     </tbody>
                   </table>
@@ -1586,8 +1586,8 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
               </div>
               <div className="bg-white rounded-xl border border-[#e8edf2] shadow-[0_1px_2px_rgba(16,24,40,0.04)] p-6">
                 <div className="flex items-center justify-between mb-4">
-                  <h3 className="text-lg font-semibold text-gray-900">Areas</h3>
-                  <button onClick={() => window.location.href = '/admin/areas/form'} className="text-[#0f766e] hover:text-[#0b3c4a] text-[12px] font-semibold">+ Add Area</button>
+                  <h3 className="text-lg font-semibold text-gray-900">{t.areas}</h3>
+                  <button onClick={() => window.location.href = '/admin/areas/form'} className="text-[#0f766e] hover:text-[#0b3c4a] text-[12px] font-semibold">+ {t.addArea}</button>
                 </div>
                 <div className="space-y-3">
                   {areas.map((area) => (
@@ -1611,23 +1611,23 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
         return (
           <div>
             <div className="mb-4">
-              <h1 className="text-[20px] font-semibold text-[#1f2937] leading-tight">Agencies</h1>
-              <p className="text-[13px] text-[#6b7280] mt-1">Manage housekeeping and facility management agencies across Bharat Mandapam.</p>
+              <h1 className="text-[20px] font-semibold text-[#1f2937] leading-tight">{t.agencies}</h1>
+              <p className="text-[13px] text-[#6b7280] mt-1">{t.agenciesMandapamDesc}</p>
             </div>
             <div className="bg-white rounded-xl border border-[#e8edf2] shadow-[0_1px_2px_rgba(16,24,40,0.04)] overflow-hidden">
               <div className="px-5 py-3.5 border-b border-[#eef1f4] flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h3 className="text-[15px] font-semibold text-[#111827]">Agency Directory</h3>
-                  <p className="text-[12px] text-[#9ca3af] mt-0.5">{filteredAgencies.length} of {agencies.length} agencies</p>
+                  <h3 className="text-[15px] font-semibold text-[#111827]">{t.agencyDirectory}</h3>
+                  <p className="text-[12px] text-[#9ca3af] mt-0.5">{filteredAgencies.length} {t.of} {agencies.length} {t.agencies}</p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
                   <div className="relative">
                     <svg className="w-4 h-4 text-[#9ca3af] absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
-                    <input type="text" value={agencySearch} onChange={(e) => setAgencySearch(e.target.value)} placeholder="Search agencies..." className="w-full sm:w-56 h-9 pl-9 pr-3 rounded-lg bg-white border border-[#e5e7eb] text-[13px]" />
+                    <input type="text" value={agencySearch} onChange={(e) => setAgencySearch(e.target.value)} placeholder={t.searchAgencies} className="w-full sm:w-56 h-9 pl-9 pr-3 rounded-lg bg-white border border-[#e5e7eb] text-[13px]" />
                   </div>
                   <button onClick={() => { setEditingAgency(null); setAgencyFormOpen(true) }} className="inline-flex items-center gap-1.5 px-3 py-1.5 sm:px-3.5 sm:py-2 text-[13px] font-semibold text-white bg-[#0e4c5e] rounded-lg hover:bg-[#0b3c4a] shadow-sm">
                     <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" /></svg>
-                    Add Agency
+                    {t.addAgency}
                   </button>
                 </div>
               </div>
@@ -1635,7 +1635,7 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
                 <table className="w-full">
                   <thead>
                     <tr className="border-b border-[#eef1f4]">
-                      {['AGENCY', 'CONTACT PERSON', 'PHONE', 'EMAIL', 'SERVICES', 'STATUS', 'ACTIONS'].map((h) => (
+                      {[t.agency.toUpperCase(), t.contactPerson.toUpperCase(), t.phone.toUpperCase(), t.email.toUpperCase(), t.services.toUpperCase(), t.status.toUpperCase(), t.actions.toUpperCase()].map((h) => (
                         <th key={h} className="px-4 py-3 text-left text-[11px] font-semibold tracking-[0.04em] text-[#9ca3af] whitespace-nowrap">{h}</th>
                       ))}
                     </tr>
@@ -1672,7 +1672,7 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
                           </td>
                           <td className="px-4 py-3">
                             <div className="flex items-center gap-1">
-                              <button onClick={() => setSelectedAgencyId(agency.id)} className="px-2.5 py-1 text-[12px] font-medium text-[#1d4ed8] bg-[#e8eefc] rounded-md hover:bg-[#dbe4fb]">Details</button>
+                              <button onClick={() => setSelectedAgencyId(agency.id)} className="px-2.5 py-1 text-[12px] font-medium text-[#1d4ed8] bg-[#e8eefc] rounded-md hover:bg-[#dbe4fb]">{t.details}</button>
                               <button onClick={() => { setEditingAgency(agency); setAgencyFormOpen(true) }} className="px-2.5 py-1 text-[12px] font-medium text-[#0f766e] bg-[#e6f7f4] rounded-md hover:bg-[#d7f0ea]">{t.edit}</button>
                               <button onClick={() => handleDeleteAgency(agency.id)} className="px-2.5 py-1 text-[12px] font-medium text-[#dc2626] bg-[#fef2f2] rounded-md hover:bg-[#fee2e2]">{t.delete}</button>
                             </div>
@@ -1681,7 +1681,7 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
                       )
                     })}
                     {filteredAgencies.length === 0 && (
-                      <tr><td colSpan={7} className="px-4 py-10 text-center text-[13px] text-[#9ca3af]">No agencies match your search</td></tr>
+                      <tr><td colSpan={7} className="px-4 py-10 text-center text-[13px] text-[#9ca3af]">{t.noAgenciesMatch}</td></tr>
                     )}
                   </tbody>
                 </table>
@@ -1693,28 +1693,28 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
         return (
           <div>
             <div className="mb-6">
-              <h1 className="text-[20px] font-semibold text-[#1f2937] mb-2">Field Staff</h1>
-              <p className="text-[13px] text-[#6b7280]">Manage field staff and their assignments across zones.</p>
+              <h1 className="text-[20px] font-semibold text-[#1f2937] mb-2">{t.fieldStaff}</h1>
+              <p className="text-[13px] text-[#6b7280]">{t.fieldStaffZonesDesc}</p>
             </div>
             <div className="flex items-center gap-3 mb-6">
               <button className="flex items-center gap-2 px-4 py-2 bg-[#0e4c5e] text-white rounded-lg text-[13px] font-semibold hover:bg-[#0b3c4a]">
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
                 </svg>
-                Add Staff
+                {t.addStaff}
               </button>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-6">
               <div className="bg-white rounded-xl border border-[#e8edf2] shadow-[0_1px_2px_rgba(16,24,40,0.04)] p-6">
-                <p className="text-[11px] font-semibold tracking-[0.04em] text-[#6b7280] mb-1">TOTAL STAFF</p>
+                <p className="text-[11px] font-semibold tracking-[0.04em] text-[#6b7280] mb-1">{t.totalStaff.toUpperCase()}</p>
                 <p className="text-[28px] font-semibold text-[#111827]">{employees.length}</p>
               </div>
               <div className="bg-white rounded-xl border border-[#e8edf2] shadow-[0_1px_2px_rgba(16,24,40,0.04)] p-6">
-                <p className="text-[11px] font-semibold tracking-[0.04em] text-[#6b7280] mb-1">ACTIVE ON DUTY</p>
+                <p className="text-[11px] font-semibold tracking-[0.04em] text-[#6b7280] mb-1">{t.activeOnDuty.toUpperCase()}</p>
                 <p className="text-3xl font-bold text-green-600">{employees.filter((e) => e.status === 'Active').length}</p>
               </div>
               <div className="bg-white rounded-xl border border-[#e8edf2] shadow-[0_1px_2px_rgba(16,24,40,0.04)] p-6">
-                <p className="text-[11px] font-semibold tracking-[0.04em] text-[#6b7280] mb-1">ON LEAVE</p>
+                <p className="text-[11px] font-semibold tracking-[0.04em] text-[#6b7280] mb-1">{t.onLeave.toUpperCase()}</p>
                 <p className="text-3xl font-bold text-orange-600">{employees.filter((e) => e.status !== 'Active').length}</p>
               </div>
             </div>
@@ -1727,19 +1727,19 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
                   </div>
                   <div>
                     <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-                      <h3 className="text-[15px] font-semibold text-[#111827]">Daily Attendance</h3>
+                      <h3 className="text-[15px] font-semibold text-[#111827]">{t.dailyAttendance}</h3>
                       <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold ${attendanceRecords.length ? 'bg-[#e8f8ef] text-[#16a34a]' : 'bg-[#fff7ed] text-[#ea580c]'}`}>
-                        {attendanceRecords.length ? 'Marked Today' : 'Pending'}
+                        {attendanceRecords.length ? t.markedToday : t.pending}
                       </span>
                     </div>
                     <p className="text-[12.5px] text-[#6b7280] mt-0.5">
-                      {attendanceRecords.length ? `${attendanceRecords.length} marked today · ${attendanceRecords[0]?.timestamp || ''}` : 'Capture front-camera photo with automatic date & time (GPS auto-enabled).'}
+                      {attendanceRecords.length ? `${attendanceRecords.length} ${t.markedToday.toLowerCase()} · ${attendanceRecords[0]?.timestamp || ''}` : t.attendanceCaptureDesc}
                     </p>
                   </div>
                 </div>
                 <button onClick={() => setAttendanceOpen(true)} className="inline-flex items-center gap-1.5 px-3 py-1.5 sm:px-3.5 sm:py-2 text-[13px] font-semibold text-white bg-[#0e4c5e] rounded-lg hover:bg-[#0b3c4a] shadow-sm shrink-0">
                   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
-                  Mark Daily Attendance
+                  {t.markDailyAttendance}
                 </button>
               </div>
               {attendanceRecords.length > 0 && (
@@ -1752,7 +1752,7 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
                         <div className={"min-w-0 flex-1"}>
                           <div className="flex items-center gap-2 flex-wrap">
                             <p className="text-[13px] font-semibold text-[#111827]">{r.staffName}</p>
-                            <span className="inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-[#e8f8ef] text-[#16a34a]">Marked Today</span>
+                            <span className="inline-flex items-center px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-[#e8f8ef] text-[#16a34a]">{t.markedToday}</span>
                           </div>
                           <p className="text-[11.5px] text-[#6b7280] mt-0.5">{r.timestamp}{r.gps ? ` · ${r.gps}` : ''}</p>
                         </div>
@@ -1767,21 +1767,21 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
             <div className="bg-white rounded-xl border border-[#e8edf2] shadow-[0_1px_2px_rgba(16,24,40,0.04)] overflow-hidden mb-6">
               <div className="px-5 py-3.5 border-b border-[#eef1f4] flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h3 className="text-[15px] font-semibold text-[#111827]">Attendance Records</h3>
-                  <p className="text-[12px] text-[#9ca3af] mt-0.5">{attRecords.length} saved record{attRecords.length === 1 ? '' : 's'} · persisted to attendance.csv</p>
+                  <h3 className="text-[15px] font-semibold text-[#111827]">{t.attendanceRecords}</h3>
+                  <p className="text-[12px] text-[#9ca3af] mt-0.5">{attRecords.length} {attRecords.length === 1 ? t.savedRecord : t.savedRecords} · persisted to attendance.csv</p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
                   <div className="relative">
                     <svg className="w-4 h-4 text-[#9ca3af] absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
-                    <input type="text" value={attSearch} onChange={(e) => setAttSearch(e.target.value)} placeholder="Search records..." className="h-9 pl-9 pr-3 w-56 rounded-lg bg-white border border-[#e5e7eb] text-[13px]" />
+                    <input type="text" value={attSearch} onChange={(e) => setAttSearch(e.target.value)} placeholder={t.searchRecords} className="h-9 pl-9 pr-3 w-56 rounded-lg bg-white border border-[#e5e7eb] text-[13px]" />
                   </div>
                   <button onClick={refreshAttRecords} className="inline-flex items-center gap-1.5 px-3 py-2 text-[12.5px] font-medium text-[#374151] bg-white border border-[#e5e7eb] rounded-lg hover:bg-[#f8fafc]">
                     <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
-                    Refresh
+                    {t.refresh}
                   </button>
                   <a href="/api/attendance" className="inline-flex items-center gap-1.5 px-3 py-2 text-[12.5px] font-semibold text-[#0f766e] bg-[#e6f7f4] border border-[#b7e4d4] rounded-lg hover:bg-[#d7f0ea]">
                     <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
-                    Export CSV
+                    {t.exportCsv}
                   </a>
                 </div>
               </div>
@@ -1789,7 +1789,7 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
                 <table className="w-full">
                   <thead className="bg-[#f8fafc] border-b border-[#eef1f4]">
                     <tr>
-                      {['STAFF', 'ZONE', 'DATE & TIME', 'GPS', 'PHOTO', 'ACTIONS'].map((h) => <th key={h} className="px-4 py-3 text-left text-[11px] font-semibold tracking-[0.04em] text-[#9ca3af] uppercase whitespace-nowrap">{h}</th>)}
+                      {[t.staff.toUpperCase(), t.zone.toUpperCase(), t.dateTime.toUpperCase(), t.gps, t.photo.toUpperCase(), t.actions.toUpperCase()].map((h) => <th key={h} className="px-4 py-3 text-left text-[11px] font-semibold tracking-[0.04em] text-[#9ca3af] uppercase whitespace-nowrap">{h}</th>)}
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#f3f4f6]">
@@ -1804,15 +1804,15 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
                           <td className="px-4 py-3">{r.photoFile ? <img src={`/api/photo?f=${encodeURIComponent(r.photoFile)}`} alt="" className="w-9 h-9 rounded-lg object-cover border border-[#e8edf2]" /> : <span className="text-[11px] text-[#9ca3af]">—</span>}</td>
                           <td className="px-4 py-3 whitespace-nowrap">
                             <div className="flex items-center gap-1">
-                              <button onClick={() => setEditingAtt(r)} title="Edit record" className="w-7 h-7 inline-flex items-center justify-center rounded-md border border-[#e5e7eb] bg-white text-[#0f766e] hover:bg-[#e6f7f4]"><svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg></button>
-                              <button onClick={() => handleDeleteAtt(r.id)} title="Delete record" className="w-7 h-7 inline-flex items-center justify-center rounded-md border border-[#fecaca] bg-white text-[#dc2626] hover:bg-[#fef2f2]"><svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg></button>
+                              <button onClick={() => setEditingAtt(r)} title={t.editRecord} className="w-7 h-7 inline-flex items-center justify-center rounded-md border border-[#e5e7eb] bg-white text-[#0f766e] hover:bg-[#e6f7f4]"><svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg></button>
+                              <button onClick={() => handleDeleteAtt(r.id)} title={t.deleteRecord} className="w-7 h-7 inline-flex items-center justify-center rounded-md border border-[#fecaca] bg-white text-[#dc2626] hover:bg-[#fef2f2]"><svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg></button>
                             </div>
                           </td>
                         </tr>
                       )
                     })}
-                    {attRecords.length === 0 && <tr><td colSpan={6} className="px-4 py-10 text-center text-[13px] text-[#9ca3af]">No attendance records yet. Mark attendance to save records here.</td></tr>}
-                    {attRecords.length > 0 && attRecords.filter((r) => !attSearch || [r.staffName, r.zone, r.dateTime, r.gps].some((v) => v.toLowerCase().includes(attSearch.toLowerCase()))).length === 0 && <tr><td colSpan={6} className="px-4 py-10 text-center text-[13px] text-[#9ca3af]">No records match your search.</td></tr>}
+                    {attRecords.length === 0 && <tr><td colSpan={6} className="px-4 py-10 text-center text-[13px] text-[#9ca3af]">{t.noAttendanceRecordsEmpty}</td></tr>}
+                    {attRecords.length > 0 && attRecords.filter((r) => !attSearch || [r.staffName, r.zone, r.dateTime, r.gps].some((v) => v.toLowerCase().includes(attSearch.toLowerCase()))).length === 0 && <tr><td colSpan={6} className="px-4 py-10 text-center text-[13px] text-[#9ca3af]">{t.noRecordsMatch}</td></tr>}
                   </tbody>
                 </table>
               </div>
@@ -1821,12 +1821,12 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
               <table className="w-full">
                 <thead className="bg-[#f8fafc] border-b border-[#eef1f4]">
                   <tr>
-                    <th className="px-6 py-3 text-left text-[11px] font-semibold tracking-[0.04em] text-[#9ca3af] uppercase">STAFF NAME</th>
-                    <th className="px-6 py-3 text-left text-[11px] font-semibold tracking-[0.04em] text-[#9ca3af] uppercase">AGENCY</th>
-                    <th className="px-6 py-3 text-left text-[11px] font-semibold tracking-[0.04em] text-[#9ca3af] uppercase">ASSIGNED ZONE</th>
-                    <th className="px-6 py-3 text-left text-[11px] font-semibold tracking-[0.04em] text-[#9ca3af] uppercase">SHIFT</th>
-                    <th className="px-6 py-3 text-left text-[11px] font-semibold tracking-[0.04em] text-[#9ca3af] uppercase">STATUS</th>
-                    <th className="px-6 py-3 text-left text-[11px] font-semibold tracking-[0.04em] text-[#9ca3af] uppercase">ACTIONS</th>
+                    <th className="px-6 py-3 text-left text-[11px] font-semibold tracking-[0.04em] text-[#9ca3af] uppercase">{t.staffName}</th>
+                    <th className="px-6 py-3 text-left text-[11px] font-semibold tracking-[0.04em] text-[#9ca3af] uppercase">{t.agency}</th>
+                    <th className="px-6 py-3 text-left text-[11px] font-semibold tracking-[0.04em] text-[#9ca3af] uppercase">{t.assignedZone}</th>
+                    <th className="px-6 py-3 text-left text-[11px] font-semibold tracking-[0.04em] text-[#9ca3af] uppercase">{t.shift}</th>
+                    <th className="px-6 py-3 text-left text-[11px] font-semibold tracking-[0.04em] text-[#9ca3af] uppercase">{t.status}</th>
+                    <th className="px-6 py-3 text-left text-[11px] font-semibold tracking-[0.04em] text-[#9ca3af] uppercase">{t.actions}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#f3f4f6]">
@@ -1852,7 +1852,7 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
                         <td className="px-6 py-4 text-sm text-gray-900">{emp.shift}</td>
                         <td className="px-6 py-4">
                           <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${onDuty ? 'bg-[#e8f8ef] text-[#16a34a]' : 'bg-[#fff7ed] text-[#ea580c]'}`}>
-                            {onDuty ? 'On Duty' : 'On Leave'}
+                            {onDuty ? t.onDuty : t.onLeave}
                           </span>
                         </td>
                         <td className="px-6 py-4">
@@ -1863,7 +1863,7 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
                       </tr>
                     )
                   })}
-                  {employees.length === 0 && <tr><td colSpan={6} className="px-6 py-10 text-center text-[13px] text-[#9ca3af]">No staff records in database yet.</td></tr>}
+                  {employees.length === 0 && <tr><td colSpan={6} className="px-6 py-10 text-center text-[13px] text-[#9ca3af]">{t.noStaffRecords}</td></tr>}
                 </tbody>
               </table>
             </div>
@@ -1874,64 +1874,64 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
         return (
           <div>
             <div className="mb-6">
-              <h1 className="text-[20px] font-semibold text-[#1f2937] mb-2">Escalation Settings</h1>
-              <p className="text-[13px] text-[#6b7280]">Configure complaint escalation rules and timelines for efficient resolution.</p>
+              <h1 className="text-[20px] font-semibold text-[#1f2937] mb-2">{t.escalationSettings}</h1>
+              <p className="text-[13px] text-[#6b7280]">{t.escalationRulesDesc}</p>
             </div>
             <div className="flex items-center gap-3 mb-6">
               <button className="flex items-center gap-2 px-4 py-2 bg-[#0e4c5e] text-white rounded-lg text-[13px] font-semibold hover:bg-[#0b3c4a]">
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
                 </svg>
-                Add Rule
+                {t.addRule}
               </button>
             </div>
             <div className="space-y-4">
               <div className="bg-white rounded-xl border border-[#e8edf2] shadow-[0_1px_2px_rgba(16,24,40,0.04)] p-6">
                 <div className="flex items-center justify-between mb-4">
                   <div>
-                    <h3 className="text-lg font-semibold text-gray-900">Level 1 Escalation</h3>
-                    <p className="text-sm text-[#6b7280]">Auto-escalate after 30 minutes</p>
+                    <h3 className="text-lg font-semibold text-gray-900">{t.level1Escalation}</h3>
+                    <p className="text-sm text-[#6b7280]">{t.autoEscalate30Min}</p>
                   </div>
                   <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-                    <span className="px-3 py-1 rounded-full text-xs font-medium bg-[#e8f8ef] text-[#16a34a]">Active</span>
+                    <span className="px-3 py-1 rounded-full text-xs font-medium bg-[#e8f8ef] text-[#16a34a]">{t.active}</span>
                     <button className="text-[#0f766e] hover:text-[#0b3c4a] text-[12px] font-semibold">{t.edit}</button>
                   </div>
                 </div>
                 <div className="bg-[#f8fafc] rounded-lg p-4">
-                  <p className="text-sm text-gray-600"><strong>Escalate to:</strong> Zone Supervisor</p>
-                  <p className="text-sm text-gray-600"><strong>Priority:</strong> Medium</p>
+                  <p className="text-sm text-gray-600"><strong>{t.escalateTo}</strong> {t.zoneSupervisor}</p>
+                  <p className="text-sm text-gray-600"><strong>{t.priority}:</strong> {t.medium}</p>
                 </div>
               </div>
               <div className="bg-white rounded-xl border border-[#e8edf2] shadow-[0_1px_2px_rgba(16,24,40,0.04)] p-6">
                 <div className="flex items-center justify-between mb-4">
                   <div>
-                    <h3 className="text-lg font-semibold text-gray-900">Level 2 Escalation</h3>
-                    <p className="text-sm text-[#6b7280]">Auto-escalate after 1 hour</p>
+                    <h3 className="text-lg font-semibold text-gray-900">{t.level2Escalation}</h3>
+                    <p className="text-sm text-[#6b7280]">{t.autoEscalate1Hour}</p>
                   </div>
                   <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-                    <span className="px-3 py-1 rounded-full text-xs font-medium bg-[#e8f8ef] text-[#16a34a]">Active</span>
+                    <span className="px-3 py-1 rounded-full text-xs font-medium bg-[#e8f8ef] text-[#16a34a]">{t.active}</span>
                     <button className="text-[#0f766e] hover:text-[#0b3c4a] text-[12px] font-semibold">{t.edit}</button>
                   </div>
                 </div>
                 <div className="bg-[#f8fafc] rounded-lg p-4">
-                  <p className="text-sm text-gray-600"><strong>Escalate to:</strong> ITPO Manager</p>
-                  <p className="text-sm text-gray-600"><strong>Priority:</strong> High</p>
+                  <p className="text-sm text-gray-600"><strong>{t.escalateTo}</strong> {t.itpoManager}</p>
+                  <p className="text-sm text-gray-600"><strong>{t.priority}:</strong> {t.high}</p>
                 </div>
               </div>
               <div className="bg-white rounded-xl border border-[#e8edf2] shadow-[0_1px_2px_rgba(16,24,40,0.04)] p-6">
                 <div className="flex items-center justify-between mb-4">
                   <div>
-                    <h3 className="text-lg font-semibold text-gray-900">Level 3 Escalation</h3>
-                    <p className="text-sm text-[#6b7280]">Auto-escalate after 2 hours</p>
+                    <h3 className="text-lg font-semibold text-gray-900">{t.level3Escalation}</h3>
+                    <p className="text-sm text-[#6b7280]">{t.autoEscalate2Hours}</p>
                   </div>
                   <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-                    <span className="px-3 py-1 rounded-full text-xs font-medium bg-[#e8f8ef] text-[#16a34a]">Active</span>
+                    <span className="px-3 py-1 rounded-full text-xs font-medium bg-[#e8f8ef] text-[#16a34a]">{t.active}</span>
                     <button className="text-[#0f766e] hover:text-[#0b3c4a] text-[12px] font-semibold">{t.edit}</button>
                   </div>
                 </div>
                 <div className="bg-[#f8fafc] rounded-lg p-4">
-                  <p className="text-sm text-gray-600"><strong>Escalate to:</strong> ITPO Director</p>
-                  <p className="text-sm text-gray-600"><strong>Priority:</strong> Urgent</p>
+                  <p className="text-sm text-gray-600"><strong>{t.escalateTo}</strong> {t.itpoDirector}</p>
+                  <p className="text-sm text-gray-600"><strong>{t.priority}:</strong> {t.urgent}</p>
                 </div>
               </div>
             </div>
@@ -1953,20 +1953,20 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
           <div>
             <div className="mb-5 flex items-start justify-between gap-4 flex-wrap">
               <div>
-                <h1 className="text-[20px] font-semibold text-[#1f2937]">QR Manager</h1>
-                <p className="text-[13px] text-[#6b7280] mt-1">Generate, customize and print QR codes for zones, gates and links. Citizens scan to open the complaint form — no login needed.</p>
+                <h1 className="text-[20px] font-semibold text-[#1f2937]">{t.qrManager}</h1>
+                <p className="text-[13px] text-[#6b7280] mt-1">{t.qrManagerDesc}</p>
               </div>
               <button onClick={() => { setEditingQr(null); setQrFormOpen(true) }} className="inline-flex items-center gap-1.5 px-4 py-2 text-[13px] font-semibold text-white bg-[#0e4c5e] rounded-lg hover:bg-[#0b3c4a] shadow-sm">
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" /></svg>
-                Generate QR Code
+                {t.generateQrCode}
               </button>
             </div>
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
               {([
-                { l: 'TOTAL QRS', v: qrItems.length, c: 'text-[#111827]' },
-                { l: 'ZONE-LINKED', v: qrItems.filter((i) => i.type === 'complaint').length, c: 'text-[#0f766e]' },
-                { l: 'CUSTOM URLS', v: qrRecords.length, c: 'text-[#4f46e5]' },
-                { l: 'ACTIVE', v: qrItems.filter((i) => i.status === 'Active').length, c: 'text-[#16a34a]' },
+                { l: t.totalQrs.toUpperCase(), v: qrItems.length, c: 'text-[#111827]' },
+                { l: t.zoneLinked.toUpperCase(), v: qrItems.filter((i) => i.type === 'complaint').length, c: 'text-[#0f766e]' },
+                { l: t.customUrls.toUpperCase(), v: qrRecords.length, c: 'text-[#4f46e5]' },
+                { l: t.active.toUpperCase(), v: qrItems.filter((i) => i.status === 'Active').length, c: 'text-[#16a34a]' },
               ]).map((c) => (
                 <div key={c.l} className="bg-white rounded-xl border border-[#e8edf2] px-4 py-3.5 shadow-[0_1px_2px_rgba(16,24,40,0.04)]">
                   <p className="text-[11px] font-semibold tracking-[0.04em] text-[#6b7280]">{c.l}</p>
@@ -1977,14 +1977,14 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
             <div className="flex items-center gap-2 mb-3 flex-wrap">
               <div className="relative flex-1 min-w-[200px]">
                 <svg className="w-4 h-4 text-[#9ca3af] absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
-                <input type="text" value={qrSearch} onChange={(e) => setQrSearch(e.target.value)} placeholder="Search QR codes by title, zone or URL..." className="w-full h-9 pl-9 pr-3 rounded-lg bg-white border border-[#e5e7eb] text-[13px]" />
+                <input type="text" value={qrSearch} onChange={(e) => setQrSearch(e.target.value)} placeholder={t.searchQrCodes} className="w-full h-9 pl-9 pr-3 rounded-lg bg-white border border-[#e5e7eb] text-[13px]" />
               </div>
               <select value={qrStatusFilter} onChange={(e) => setQrStatusFilter(e.target.value)} className="h-9 px-3 bg-white border border-[#e5e7eb] rounded-lg text-[13px] text-[#374151]">
-                {['All Status', 'Active', 'Inactive'].map((o) => <option key={o}>{o}</option>)}
+                {[{ v: 'All Status', l: t.allStatus }, { v: 'Active', l: t.active }, { v: 'Inactive', l: t.inactive }].map((o) => <option key={o.v} value={o.v}>{o.l}</option>)}
               </select>
               <button onClick={() => window.print()} className="inline-flex items-center gap-1.5 px-3.5 py-2 text-[13px] font-medium text-[#374151] bg-white border border-[#e5e7eb] rounded-lg hover:bg-[#f8fafc]">
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4H7v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" /></svg>
-                Print Sheet
+                {t.printSheet}
               </button>
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3">
@@ -1993,25 +1993,25 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
                   {qrThumbs[item.id] ? <img src={qrThumbs[item.id]} alt={item.title} className="w-[110px] h-[110px]" /> : <div className="w-[110px] h-[110px] rounded bg-[#f3f4f6] animate-pulse" />}
                   <p className="text-[12px] font-semibold text-[#111827] mt-2.5 leading-tight">{item.title}</p>
                   <div className="flex items-center gap-1 mt-1">
-                    <span className={`px-1.5 py-0.5 rounded text-[9.5px] font-bold uppercase tracking-wide ${item.type === 'complaint' ? 'bg-[#e6f7f4] text-[#0f766e]' : 'bg-[#eef2ff] text-[#4f46e5]'}`}>{item.type === 'complaint' ? 'Complaint' : 'Custom'}</span>
-                    {item.system && <span className="px-1.5 py-0.5 rounded text-[9.5px] font-bold uppercase tracking-wide bg-[#f3f4f6] text-[#6b7280]">Auto</span>}
-                    <span className={`px-1.5 py-0.5 rounded text-[9.5px] font-bold uppercase tracking-wide ${item.status === 'Active' ? 'bg-[#e8f8ef] text-[#16a34a]' : 'bg-[#f3f4f6] text-[#9ca3af]'}`}>{item.status}</span>
+                    <span className={`px-1.5 py-0.5 rounded text-[9.5px] font-bold uppercase tracking-wide ${item.type === 'complaint' ? 'bg-[#e6f7f4] text-[#0f766e]' : 'bg-[#eef2ff] text-[#4f46e5]'}`}>{item.type === 'complaint' ? t.complaint : t.custom}</span>
+                    {item.system && <span className="px-1.5 py-0.5 rounded text-[9.5px] font-bold uppercase tracking-wide bg-[#f3f4f6] text-[#6b7280]">{t.auto}</span>}
+                    <span className={`px-1.5 py-0.5 rounded text-[9.5px] font-bold uppercase tracking-wide ${item.status === 'Active' ? 'bg-[#e8f8ef] text-[#16a34a]' : 'bg-[#f3f4f6] text-[#9ca3af]'}`}>{item.status === 'Active' ? t.active : t.inactive}</span>
                   </div>
                   <p className="text-[9.5px] text-[#9ca3af] font-mono mt-1.5 break-all px-1 leading-tight">{buildQrPayload(item, qrOrigin || 'http://localhost:3000')}</p>
                   <div className="flex items-center gap-1 mt-2.5 w-full">
-                    <button onClick={() => downloadQr(item.id, item.title)} title="Download PNG" className="flex-1 inline-flex items-center justify-center gap-1 px-2 py-1.5 text-[11px] font-semibold text-[#0f766e] bg-[#e6f7f4] rounded-md hover:bg-[#d7f0ea]">
+                    <button onClick={() => downloadQr(item.id, item.title)} title={t.downloadPng} className="flex-1 inline-flex items-center justify-center gap-1 px-2 py-1.5 text-[11px] font-semibold text-[#0f766e] bg-[#e6f7f4] rounded-md hover:bg-[#d7f0ea]">
                       <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
                       PNG
                     </button>
                     {!item.system && (
                       <>
-                        <button onClick={() => { setEditingQr(item); setQrFormOpen(true) }} title="Edit" className="w-7 h-7 inline-flex items-center justify-center rounded-md border border-[#e5e7eb] bg-white text-[#0f766e] hover:bg-[#e6f7f4]">
+                        <button onClick={() => { setEditingQr(item); setQrFormOpen(true) }} title={t.edit} className="w-7 h-7 inline-flex items-center justify-center rounded-md border border-[#e5e7eb] bg-white text-[#0f766e] hover:bg-[#e6f7f4]">
                           <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
                         </button>
-                        <button onClick={() => handleToggleQr(item.id)} title={item.status === 'Active' ? 'Deactivate' : 'Activate'} className="w-7 h-7 inline-flex items-center justify-center rounded-md border border-[#e5e7eb] bg-white text-[#d97706] hover:bg-[#fff7ed]">
+                        <button onClick={() => handleToggleQr(item.id)} title={item.status === 'Active' ? t.deactivate : t.activate} className="w-7 h-7 inline-flex items-center justify-center rounded-md border border-[#e5e7eb] bg-white text-[#d97706] hover:bg-[#fff7ed]">
                           <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg>
                         </button>
-                        <button onClick={() => handleDeleteQr(item.id)} title="Delete" className="w-7 h-7 inline-flex items-center justify-center rounded-md border border-[#fecaca] bg-white text-[#dc2626] hover:bg-[#fef2f2]">
+                        <button onClick={() => handleDeleteQr(item.id)} title={t.delete} className="w-7 h-7 inline-flex items-center justify-center rounded-md border border-[#fecaca] bg-white text-[#dc2626] hover:bg-[#fef2f2]">
                           <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
                         </button>
                       </>
@@ -2029,7 +2029,7 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
                                 .then(() => { setZones((p) => p.map((z) => z.id === zone.id ? { ...z, status: next } : z)); logActivity('System Admin', 'Admin', 'Zone Status', `${zone.name} → ${next}`) })
                                 .catch(() => {})
                             }}
-                            title={zoneInactive ? 'Activate zone QR' : 'Deactivate zone QR'}
+                            title={zoneInactive ? t.activateZoneQr : t.deactivateZoneQr}
                             className="w-7 h-7 inline-flex items-center justify-center rounded-md border border-[#e5e7eb] bg-white text-[#d97706] hover:bg-[#fff7ed]"
                           >
                             <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg>
@@ -2042,7 +2042,7 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
                                 .then(() => { setZones((p) => p.filter((z) => z.id !== zone.id)); logActivity('System Admin', 'Admin', 'Zone Deleted', zone.name) })
                                 .catch(() => {})
                             }}
-                            title="Delete zone & QR"
+                            title={t.deleteZoneQr}
                             className="w-7 h-7 inline-flex items-center justify-center rounded-md border border-[#fecaca] bg-white text-[#dc2626] hover:bg-[#fef2f2]"
                           >
                             <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
@@ -2053,9 +2053,9 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
                   </div>
                 </div>
               ))}
-              {filtered.length === 0 && <p className="col-span-full text-center text-[13px] text-[#9ca3af] py-10">No QR codes match your filters.</p>}
+              {filtered.length === 0 && <p className="col-span-full text-center text-[13px] text-[#9ca3af] py-10">{t.noQrMatch}</p>}
             </div>
-            <p className="text-[11px] text-[#9ca3af] mt-4">Zone QR codes auto-generate from the live Zones master list (database). Custom QR codes persist in PostgreSQL via /api/qrcodes.</p>
+            <p className="text-[11px] text-[#9ca3af] mt-4">{t.qrFooterNote}</p>
           </div>
         )
       }
@@ -2075,16 +2075,16 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
           <div>
             <div className="mb-5 flex items-start justify-between gap-4 flex-wrap">
               <div>
-                <h1 className="text-[20px] font-semibold text-[#1f2937]">Activity Logs</h1>
-                <p className="text-[13px] text-[#6b7280] mt-1">Audit trail of all actions across the portal — who did what and when.</p>
+                <h1 className="text-[20px] font-semibold text-[#1f2937]">{t.activityLogs}</h1>
+                <p className="text-[13px] text-[#6b7280] mt-1">{t.activityLogsDesc}</p>
               </div>
               <a href="/api/activity?download=csv" className="inline-flex items-center gap-1.5 px-4 py-2 text-[13px] font-semibold text-[#0f766e] bg-[#e6f7f4] border border-[#b7e4d4] rounded-lg hover:bg-[#d7f0ea]">
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
-                Export CSV
+                {t.exportCsv}
               </a>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
-              {[{ l: 'TOTAL EVENTS', v: activityLogs.length, c: 'text-[#111827]' }, { l: 'USERS', v: actors.length, c: 'text-[#0f766e]' }, { l: 'UNIQUE ACTIONS', v: new Set(activityLogs.map((l) => l.action)).size, c: 'text-[#4f46e5]' }].map((c) => (
+              {[{ l: t.totalEvents.toUpperCase(), v: activityLogs.length, c: 'text-[#111827]' }, { l: t.users.toUpperCase(), v: actors.length, c: 'text-[#0f766e]' }, { l: t.uniqueActions.toUpperCase(), v: new Set(activityLogs.map((l) => l.action)).size, c: 'text-[#4f46e5]' }].map((c) => (
                 <div key={c.l} className="bg-white rounded-xl border border-[#e8edf2] px-4 py-3.5 shadow-[0_1px_2px_rgba(16,24,40,0.04)]">
                   <p className="text-[11px] font-semibold tracking-[0.04em] text-[#6b7280]">{c.l}</p>
                   <p className={`text-[26px] font-semibold leading-none mt-1.5 ${c.c}`}>{c.v}</p>
@@ -2094,22 +2094,22 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
             <div className="flex items-center gap-2 mb-3 flex-wrap">
               <div className="relative flex-1 min-w-[200px]">
                 <svg className="w-4 h-4 text-[#9ca3af] absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
-                <input type="text" value={logSearch} onChange={(e) => setLogSearch(e.target.value)} placeholder="Search logs by user, action or details..." className="w-full h-9 pl-9 pr-3 rounded-lg bg-white border border-[#e5e7eb] text-[13px]" />
+                <input type="text" value={logSearch} onChange={(e) => setLogSearch(e.target.value)} placeholder={t.searchLogs} className="w-full h-9 pl-9 pr-3 rounded-lg bg-white border border-[#e5e7eb] text-[13px]" />
               </div>
               <select value={logActorFilter} onChange={(e) => setLogActorFilter(e.target.value)} className="h-9 px-3 bg-white border border-[#e5e7eb] rounded-lg text-[13px] text-[#374151]">
-                <option>All Users</option>
-                {actors.map((a) => <option key={a}>{a}</option>)}
+                <option value="All Users">{t.allUsers}</option>
+                {actors.map((a) => <option key={a} value={a}>{a}</option>)}
               </select>
               <button onClick={refreshLogs} className="inline-flex items-center gap-1.5 px-3.5 py-2 text-[13px] font-medium text-[#374151] bg-white border border-[#e5e7eb] rounded-lg hover:bg-[#f8fafc]">
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
-                Refresh
+                {t.refresh}
               </button>
             </div>
             <div className="bg-white rounded-xl border border-[#e8edf2] shadow-[0_1px_2px_rgba(16,24,40,0.04)] overflow-hidden">
               <div className="overflow-x-auto">
                 <table className="w-full">
                   <thead><tr className="border-b border-[#eef1f4]">
-                    {['TIME', 'USER', 'ROLE', 'ACTION', 'DETAILS'].map((h) => <th key={h} className="px-4 py-3 text-left text-[11px] font-semibold tracking-[0.04em] text-[#9ca3af] whitespace-nowrap">{h}</th>)}
+                    {[t.time.toUpperCase(), t.user.toUpperCase(), t.role.toUpperCase(), t.action.toUpperCase(), t.details.toUpperCase()].map((h) => <th key={h} className="px-4 py-3 text-left text-[11px] font-semibold tracking-[0.04em] text-[#9ca3af] whitespace-nowrap">{h}</th>)}
                   </tr></thead>
                   <tbody>
                     {pagedLogs.map((l) => (
@@ -2121,15 +2121,15 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
                         <td className="px-4 py-3 text-[12px] text-[#374151] max-w-[280px] truncate" title={l.details}>{l.details}</td>
                       </tr>
                     ))}
-                    {filteredLogs.length === 0 && <tr><td colSpan={5} className="px-4 py-10 text-center text-[13px] text-[#9ca3af]">No activity recorded yet. Actions like zone edits, attendance marks and QR changes will appear here.</td></tr>}
+                    {filteredLogs.length === 0 && <tr><td colSpan={5} className="px-4 py-10 text-center text-[13px] text-[#9ca3af]">{t.noActivityYet}</td></tr>}
                   </tbody>
                 </table>
               </div>
               <div className="px-5 py-3 border-t border-[#eef1f4] flex items-center justify-between flex-wrap gap-2">
-                <p className="text-[12.5px] text-[#9ca3af]">Showing {filteredLogs.length ? (safePage - 1) * logPageSize + 1 : 0}–{Math.min(safePage * logPageSize, filteredLogs.length)} of {filteredLogs.length} events</p>
+                <p className="text-[12.5px] text-[#9ca3af]">{filteredLogs.length ? (safePage - 1) * logPageSize + 1 : 0}–{Math.min(safePage * logPageSize, filteredLogs.length)} {t.of} {filteredLogs.length} {t.events}</p>
                 <div className="flex items-center gap-3">
                   <select value={logPageSize} onChange={(e) => { setLogPageSize(Number(e.target.value)); setLogPage(1) }} className="h-8 px-2 bg-white border border-[#e5e7eb] rounded-lg text-[12.5px] text-[#374151]">
-                    {[10, 25, 50, 100].map((n) => <option key={n} value={n}>{n} / page</option>)}
+                    {[10, 25, 50, 100].map((n) => <option key={n} value={n}>{n} {t.perPage}</option>)}
                   </select>
                   <div className="flex items-center gap-1">
                     <button onClick={() => setLogPage((p) => Math.max(1, p - 1))} disabled={safePage <= 1} className="p-1.5 rounded hover:bg-[#f3f5f8] text-[#9ca3af] disabled:opacity-40">‹</button>
@@ -2172,43 +2172,43 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
         return (
           <div>
             <div className="mb-4">
-              <h1 className="text-[20px] font-semibold text-[#1f2937]">Reports &amp; Analytics</h1>
-              <p className="text-[13px] text-[#6b7280] mt-0.5">Live operational summary · Bharat Mandapam 360</p>
+              <h1 className="text-[20px] font-semibold text-[#1f2937]">{t.reportsAnalytics}</h1>
+              <p className="text-[13px] text-[#6b7280] mt-0.5">{t.reportsSubtitle}</p>
             </div>
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5">
-              {statCard('Total Complaints', repComplaints.length, 'All registered complaints')}
-              {statCard('Pending', repPending, 'Awaiting resolution', 'text-[#ea580c]')}
-              {statCard('Completed', repDone, `${repComplaints.length ? Math.round((repDone / repComplaints.length) * 100) : 0}% resolution rate`, 'text-[#16a34a]')}
-              {statCard('Attendance Today', attToday, `${attRecords.length} total records`)}
-              {statCard('Field Staff', employees.length, `${employees.filter((e) => e.status === 'Active').length} active`)}
-              {statCard('Agencies', agencies.length, 'Registered partners')}
-              {statCard('ITPO Officials', officials.length, 'Active officials')}
-              {statCard('Zones', zones.length, 'Operational zones')}
+              {statCard(t.totalComplaints, repComplaints.length, t.allRegisteredComplaints)}
+              {statCard(t.pending, repPending, t.awaitingResolution, 'text-[#ea580c]')}
+              {statCard(t.completed, repDone, `${repComplaints.length ? Math.round((repDone / repComplaints.length) * 100) : 0}% ${t.resolutionRate.toLowerCase()}`, 'text-[#16a34a]')}
+              {statCard(t.attendanceToday, attToday, `${attRecords.length} ${t.totalRecords}`)}
+              {statCard(t.fieldStaff, employees.length, `${employees.filter((e) => e.status === 'Active').length} ${t.activeSuffix}`)}
+              {statCard(t.agencies, agencies.length, t.registeredPartners)}
+              {statCard(t.itpoOfficials, officials.length, t.activeOfficials)}
+              {statCard(t.zones, zones.length, t.operationalZones)}
             </div>
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
               <div className="bg-white rounded-xl border border-[#e8edf2] p-5">
-                <h3 className="text-[14px] font-semibold text-[#111827] mb-3">Complaints by Service</h3>
+                <h3 className="text-[14px] font-semibold text-[#111827] mb-3">{t.complaintsByService}</h3>
                 {Object.entries(byService).sort((a, b) => b[1] - a[1]).map(([k, v]) => bar(k, v, repComplaints.length, 'bg-[#0e4c5e]'))}
-                {!repComplaints.length && <p className="text-[12.5px] text-[#9ca3af]">No complaints yet.</p>}
+                {!repComplaints.length && <p className="text-[12.5px] text-[#9ca3af]">{t.noComplaintsYet}</p>}
               </div>
               <div className="bg-white rounded-xl border border-[#e8edf2] p-5">
-                <h3 className="text-[14px] font-semibold text-[#111827] mb-3">Complaints by Zone</h3>
+                <h3 className="text-[14px] font-semibold text-[#111827] mb-3">{t.complaintsByZone}</h3>
                 {Object.entries(byZone).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([k, v]) => bar(k, v, repComplaints.length, 'bg-[#1b8f84]'))}
-                {!repComplaints.length && <p className="text-[12.5px] text-[#9ca3af]">No complaints yet.</p>}
+                {!repComplaints.length && <p className="text-[12.5px] text-[#9ca3af]">{t.noComplaintsYet}</p>}
               </div>
               <div className="bg-white rounded-xl border border-[#e8edf2] p-5">
-                <h3 className="text-[14px] font-semibold text-[#111827] mb-3">Complaints by Agency</h3>
+                <h3 className="text-[14px] font-semibold text-[#111827] mb-3">{t.complaintsByAgency}</h3>
                 {Object.entries(byAgency).sort((a, b) => b[1] - a[1]).map(([k, v]) => bar(k, v, repComplaints.length, 'bg-[#d97706]'))}
-                {!repComplaints.length && <p className="text-[12.5px] text-[#9ca3af]">No complaints yet.</p>}
+                {!repComplaints.length && <p className="text-[12.5px] text-[#9ca3af]">{t.noComplaintsYet}</p>}
               </div>
               <div className="bg-white rounded-xl border border-[#e8edf2] p-5">
-                <h3 className="text-[14px] font-semibold text-[#111827] mb-3">Attendance Summary (by Agency)</h3>
+                <h3 className="text-[14px] font-semibold text-[#111827] mb-3">{t.attendanceSummaryByAgency}</h3>
                 <div className="space-y-1.5 text-[12.5px]">
                   <div className="flex justify-between py-1.5 px-2 bg-[#f8fafc] rounded font-semibold text-[#6b7280] text-[11px] uppercase tracking-wide">
-                    <span>Agency</span>
-                    <span className="w-10 text-center">Total</span>
-                    <span className="w-10 text-center">Today</span>
-                    <span className="w-10 text-center">Photo</span>
+                    <span>{t.agency}</span>
+                    <span className="w-10 text-center">{t.total}</span>
+                    <span className="w-10 text-center">{t.today}</span>
+                    <span className="w-10 text-center">{t.photo}</span>
                   </div>
                   {byAgencyArr.sort((a, b) => b[1].total - a[1].total).map(([agency, stats]) => (
                     <div key={agency} className="flex justify-between py-1.5 px-2 border-b border-[#f3f4f6] last:border-0">
@@ -2218,16 +2218,16 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
                       <span className="w-10 text-center text-[#1d4ed8]">{stats.photo}</span>
                     </div>
                   ))}
-                  {!byAgencyArr.length && <p className="py-3 text-center text-[#9ca3af]">No attendance records yet.</p>}
+                  {!byAgencyArr.length && <p className="py-3 text-center text-[#9ca3af]">{t.noAttendanceRecordsYet}</p>}
                 </div>
                 <div className="mt-4 flex items-center gap-2">
                   <button onClick={downloadAttendancePdf} className="inline-flex items-center gap-1.5 px-3 py-2 text-[12.5px] font-semibold text-[#1d4ed8] bg-[#eef2ff] border border-[#bfdbfe] rounded-lg hover:bg-[#e0e7ff]">
                     <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
-                    Download PDF
+                    {t.downloadPdf}
                   </button>
                   <a href="/api/attendance" className="inline-flex items-center gap-1.5 px-3 py-2 text-[12.5px] font-semibold text-[#0f766e] bg-[#e6f7f4] border border-[#b7e4d4] rounded-lg hover:bg-[#d7f0ea]">
                     <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
-                    Download CSV
+                    {t.downloadCsv}
                   </a>
                 </div>
               </div>
@@ -2241,31 +2241,31 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
           <div>
             <div className="mb-4 flex items-start justify-between gap-4 flex-wrap">
               <div>
-                <h1 className="text-[20px] font-semibold text-[#1f2937]">Attendance Management</h1>
-                <p className="text-[13px] text-[#6b7280] mt-0.5">{attRecords.length} records · marked via portal with photo &amp; GPS</p>
+                <h1 className="text-[20px] font-semibold text-[#1f2937]">{t.attendanceManagement}</h1>
+                <p className="text-[13px] text-[#6b7280] mt-0.5">{attRecords.length} {t.records} · {t.attendanceNote}</p>
               </div>
               <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
                 <button onClick={refreshAttRecords} className="inline-flex items-center gap-1.5 px-3 py-2 text-[13px] font-medium text-[#374151] bg-white border border-[#e5e7eb] rounded-lg hover:bg-[#fafbfc]">
                   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
-                  Refresh
+                  {t.refresh}
                 </button>
                 <a href="/api/attendance" className="inline-flex items-center gap-1.5 px-3 py-2 text-[13px] font-semibold text-[#0f766e] bg-[#e6f7f4] border border-[#b7e4d4] rounded-lg hover:bg-[#d7f0ea]">
                   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
-                  Download CSV
+                  {t.downloadCsv}
                 </a>
                 <button onClick={() => setAttendanceOpen(true)} className="inline-flex items-center gap-1.5 px-3 py-1.5 sm:px-3.5 sm:py-2 text-[13px] font-semibold text-white bg-[#0e4c5e] rounded-lg hover:bg-[#0b3c4a]">
                   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" /></svg>
-                  Mark Attendance
+                  {t.markAttendance}
                 </button>
               </div>
             </div>
 
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5">
               {[
-                { label: 'Total Records', value: attRecords.length, cls: 'text-[#111827]', sub: 'All saved attendance' },
-                { label: 'Today', value: attToday, cls: 'text-[#16a34a]', sub: 'Marked today' },
-                { label: 'With Photo', value: attWithPhoto, cls: 'text-[#1d4ed8]', sub: 'Evidence attached' },
-                { label: 'Staff Covered', value: new Set(attRecords.map((r) => r.staffName)).size, cls: 'text-[#7c3aed]', sub: 'Unique staff' },
+                { label: t.totalRecords, value: attRecords.length, cls: 'text-[#111827]', sub: t.allSavedAttendance },
+                { label: t.today, value: attToday, cls: 'text-[#16a34a]', sub: t.markedTodaySub },
+                { label: t.withPhoto, value: attWithPhoto, cls: 'text-[#1d4ed8]', sub: t.evidenceAttached },
+                { label: t.staffCovered, value: new Set(attRecords.map((r) => r.staffName)).size, cls: 'text-[#7c3aed]', sub: t.uniqueStaff },
               ].map((s) => (
                 <div key={s.label} className="bg-white rounded-xl border border-[#e8edf2] p-5">
                   <p className="text-[11px] font-semibold tracking-[0.06em] text-[#9ca3af] uppercase">{s.label}</p>
@@ -2278,19 +2278,19 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
             <div className="bg-white rounded-xl border border-[#e8edf2] shadow-[0_1px_2px_rgba(16,24,40,0.04)] overflow-hidden">
               <div className="px-5 py-3.5 border-b border-[#eef1f4] flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h3 className="text-[15px] font-semibold text-[#111827]">Attendance Records</h3>
-                  <p className="text-[12px] text-[#9ca3af] mt-0.5">{filteredAtt.length} record{filteredAtt.length === 1 ? '' : 's'} · PostgreSQL attendance table</p>
+                  <h3 className="text-[15px] font-semibold text-[#111827]">{t.attendanceRecords}</h3>
+                  <p className="text-[12px] text-[#9ca3af] mt-0.5">{filteredAtt.length} {t.records} · {t.attendanceRecordsCount}</p>
                 </div>
                 <div className="relative">
                   <svg className="w-4 h-4 text-[#9ca3af] absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
-                  <input type="text" value={attSearch} onChange={(e) => setAttSearch(e.target.value)} placeholder="Search staff, zone, date..." className="h-9 pl-9 pr-3 w-64 rounded-lg bg-white border border-[#e5e7eb] text-[13px]" />
+                  <input type="text" value={attSearch} onChange={(e) => setAttSearch(e.target.value)} placeholder={t.searchStaffZoneDate} className="h-9 pl-9 pr-3 w-64 rounded-lg bg-white border border-[#e5e7eb] text-[13px]" />
                 </div>
               </div>
               <div className="overflow-x-auto">
                 <table className="w-full">
                   <thead className="bg-[#f8fafc] border-b border-[#eef1f4]">
                     <tr>
-                      {['S.NO', 'DATE', 'TIMESTAMP (IST)', 'STAFF', 'MOBILE', 'AGENCY', 'LATITUDE', 'LONGITUDE', 'ACCURACY', 'MAPS', 'REMARKS', 'PHOTO', 'ACTIONS'].map((h) => <th key={h} className="px-4 py-3 text-left text-[11px] font-semibold tracking-[0.04em] text-[#9ca3af] uppercase whitespace-nowrap">{h}</th>)}
+                      {[t.sNo, t.date, t.timestampIst, t.staff, t.mobile, t.agency, t.latitude, t.longitude, t.accuracy, t.maps, t.remarks, t.photo, t.actions].map((h) => <th key={h} className="px-4 py-3 text-left text-[11px] font-semibold tracking-[0.04em] text-[#9ca3af] uppercase whitespace-nowrap">{h}</th>)}
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#f3f4f6]">
@@ -2314,14 +2314,14 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
                             {mapUrl ? (
                               <a href={mapUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-[11.5px] font-semibold text-[#1d4ed8] hover:underline">
                                 <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
-                                Maps
+                                {t.mapsLink}
                               </a>
                             ) : <span className="text-[11px] text-[#9ca3af]">—</span>}
                           </td>
                           <td className="px-4 py-3 text-[11.5px] text-[#6b7280] whitespace-nowrap">{(r as any).remarks || '—'}</td>
                           <td className="px-4 py-3">
                             {r.photoFile ? (
-                              <a href={`/api/photo?f=${encodeURIComponent(r.photoFile)}`} target="_blank" rel="noreferrer" title="View / download photo">
+                              <a href={`/api/photo?f=${encodeURIComponent(r.photoFile)}`} target="_blank" rel="noreferrer" title={t.viewPhoto}>
                                 <img src={`/api/photo?f=${encodeURIComponent(r.photoFile)}`} alt="" className="w-9 h-9 rounded-lg object-cover border border-[#e8edf2] hover:opacity-80" />
                               </a>
                             ) : <span className="text-[11px] text-[#9ca3af]">—</span>}
@@ -2329,18 +2329,18 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
                           <td className="px-4 py-3 whitespace-nowrap">
                             <div className="flex items-center gap-1">
                               {r.photoFile && (
-                                <a href={`/api/photo?f=${encodeURIComponent(r.photoFile)}&download=1`} download title="Download photo" className="w-7 h-7 inline-flex items-center justify-center rounded-md border border-[#b7e4d4] bg-white text-[#0f766e] hover:bg-[#e6f7f4]">
+                                <a href={`/api/photo?f=${encodeURIComponent(r.photoFile)}&download=1`} download title={t.downloadPhoto} className="w-7 h-7 inline-flex items-center justify-center rounded-md border border-[#b7e4d4] bg-white text-[#0f766e] hover:bg-[#e6f7f4]">
                                   <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
                                 </a>
                               )}
-                              <button onClick={() => setEditingAtt(r)} title="Edit record" className="w-7 h-7 inline-flex items-center justify-center rounded-md border border-[#e5e7eb] bg-white text-[#0f766e] hover:bg-[#e6f7f4]"><svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg></button>
-                              <button onClick={() => handleDeleteAtt(r.id)} title="Delete record" className="w-7 h-7 inline-flex items-center justify-center rounded-md border border-[#fecaca] bg-white text-[#dc2626] hover:bg-[#fef2f2]"><svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg></button>
+                              <button onClick={() => setEditingAtt(r)} title={t.editRecord} className="w-7 h-7 inline-flex items-center justify-center rounded-md border border-[#e5e7eb] bg-white text-[#0f766e] hover:bg-[#e6f7f4]"><svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg></button>
+                              <button onClick={() => handleDeleteAtt(r.id)} title={t.deleteRecord} className="w-7 h-7 inline-flex items-center justify-center rounded-md border border-[#fecaca] bg-white text-[#dc2626] hover:bg-[#fef2f2]"><svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg></button>
                             </div>
                           </td>
                         </tr>
                       )
                     })}
-                    {filteredAtt.length === 0 && <tr><td colSpan={13} className="px-4 py-10 text-center text-[13px] text-[#9ca3af]">{attRecords.length ? 'No records match your search.' : 'No attendance records yet. Click "Mark Attendance" to add the first record.'}</td></tr>}
+                    {filteredAtt.length === 0 && <tr><td colSpan={13} className="px-4 py-10 text-center text-[13px] text-[#9ca3af]">{attRecords.length ? t.noRecordsMatch : t.noAttendanceRecordsFirst}</td></tr>}
                   </tbody>
                 </table>
               </div>
@@ -2353,17 +2353,17 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
           <div>
             <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
               <div>
-                <h1 className="text-[20px] font-semibold text-[#1f2937] mb-2">Notifications</h1>
-                <p className="text-[13px] text-[#6b7280]">Complaint assignments and operational alerts across Bharat Mandapam.</p>
+                <h1 className="text-[20px] font-semibold text-[#1f2937] mb-2">{t.notifications}</h1>
+                <p className="text-[13px] text-[#6b7280]">{t.notificationsDesc}</p>
               </div>
               <div className="flex items-center gap-2">
                 <button onClick={loadNotifications} className="inline-flex items-center gap-1.5 px-3 py-1.5 text-[12.5px] font-semibold text-[#374151] bg-white border border-[#e5e7eb] rounded-lg hover:bg-[#f8fafc]">
                   <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
-                  Refresh
+                  {t.refresh}
                 </button>
                 {unreadNotifs > 0 && (
                   <button onClick={() => { fetch('/api/notifications', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ all: true }) }).then(loadNotifications) }} className="inline-flex items-center gap-1.5 px-3 py-1.5 text-[12.5px] font-semibold text-white bg-[#0e4c5e] rounded-lg hover:bg-[#0b3c4a]">
-                    Mark all read
+                    {t.markAllRead}
                   </button>
                 )}
               </div>
@@ -2383,32 +2383,32 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2 flex-wrap">
                       <p className={`text-[13.5px] font-semibold ${n.read ? 'text-[#374151]' : 'text-[#111827]'}`}>{n.title}</p>
-                      {!n.read && <span className="px-1.5 py-0.5 rounded bg-[#e6f7f4] text-[#0f766e] text-[10px] font-bold">NEW</span>}
+                      {!n.read && <span className="px-1.5 py-0.5 rounded bg-[#e6f7f4] text-[#0f766e] text-[10px] font-bold">{t.newBadge}</span>}
                     </div>
                     <p className="text-[12.5px] text-[#6b7280] mt-0.5">{n.message}</p>
                     <p className="text-[11px] text-[#9ca3af] mt-1">{n.created_at ? new Date(n.created_at).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''}{n.agency_id ? ' · Agency #' + n.agency_id : ''}</p>
                   </div>
                   {!n.read && (
-                    <button onClick={() => { fetch('/api/notifications', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: n.id }) }).then(loadNotifications) }} className="shrink-0 px-2.5 py-1 text-[11.5px] font-semibold text-[#0f766e] bg-[#e6f7f4] rounded-md hover:bg-[#d7f0ea]">Mark read</button>
+                    <button onClick={() => { fetch('/api/notifications', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: n.id }) }).then(loadNotifications) }} className="shrink-0 px-2.5 py-1 text-[11.5px] font-semibold text-[#0f766e] bg-[#e6f7f4] rounded-md hover:bg-[#d7f0ea]">{t.markRead}</button>
                   )}
                 </div>
               ))}
               {!notifications.length && (
                 <div className="bg-white rounded-xl border border-[#e8edf2] p-10 text-center">
                   <svg className="w-10 h-10 text-[#d1d5db] mx-auto mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" /></svg>
-                  <p className="text-[13px] text-[#9ca3af]">No notifications yet. New complaint assignments will appear here.</p>
+                  <p className="text-[13px] text-[#9ca3af]">{t.noNotificationsYet}</p>
                 </div>
               )}
             </div>
             {notifications.length > NOTIF_PAGE_SIZE && (
               <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
-                <p className="text-[12px] text-[#9ca3af]">Showing {(page - 1) * NOTIF_PAGE_SIZE + 1}–{Math.min(page * NOTIF_PAGE_SIZE, notifications.length)} of {notifications.length}</p>
+                <p className="text-[12px] text-[#9ca3af]">{(page - 1) * NOTIF_PAGE_SIZE + 1}–{Math.min(page * NOTIF_PAGE_SIZE, notifications.length)} {t.of} {notifications.length}</p>
                 <div className="flex items-center gap-1.5">
-                  <button onClick={() => setNotifPage((p) => Math.max(1, p - 1))} disabled={page <= 1} className="px-2.5 py-1 text-[12px] font-medium border border-[#e5e7eb] rounded-md disabled:opacity-40 hover:bg-[#f8fafc]">Prev</button>
+                  <button onClick={() => setNotifPage((p) => Math.max(1, p - 1))} disabled={page <= 1} className="px-2.5 py-1 text-[12px] font-medium border border-[#e5e7eb] rounded-md disabled:opacity-40 hover:bg-[#f8fafc]">{t.prevPage}</button>
                   {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => (
                     <button key={p} onClick={() => setNotifPage(p)} className={`w-7 h-7 text-[12px] font-semibold rounded-md ${p === page ? 'bg-[#0e4c5e] text-white' : 'border border-[#e5e7eb] hover:bg-[#f8fafc]'}`}>{p}</button>
                   ))}
-                  <button onClick={() => setNotifPage((p) => Math.min(totalPages, p + 1))} disabled={page >= totalPages} className="px-2.5 py-1 text-[12px] font-medium border border-[#e5e7eb] rounded-md disabled:opacity-40 hover:bg-[#f8fafc]">Next</button>
+                  <button onClick={() => setNotifPage((p) => Math.min(totalPages, p + 1))} disabled={page >= totalPages} className="px-2.5 py-1 text-[12px] font-medium border border-[#e5e7eb] rounded-md disabled:opacity-40 hover:bg-[#f8fafc]">{t.nextPage}</button>
                 </div>
               </div>
             )}
@@ -2418,7 +2418,7 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
           </div>
         )
       default:
-        return <div>Page not found</div>
+        return <div>{t.pageNotFound}</div>
     }
   }
 
@@ -2527,48 +2527,48 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
     a.click()
   }
   const breadcrumbs: Record<ViewType, string> = {
-    overview: 'Overview',
-    'complaint-register': 'Complaint Register',
-    'housekeeping-ranking': 'Housekeeping Worker Ranking',
-    'itpo-performance': 'ITPO Official Performance',
-    'master-data-hub': 'Master Data Hub',
-    'zones-areas': 'Zones & Areas',
-    agencies: 'Agencies',
-    'itpo-officials': 'ITPO Officials',
-    'field-staff': 'Field Staff',
-    reports: 'Reports',
-    attendance: 'Attendance',
-    zones: 'Zones',
-    areas: 'Areas',
-    categories: 'Categories',
-    'qr-manager': 'QR Manager',
-    'activity-logs': 'Activity Logs',
-    'escalation-settings': 'Escalation Settings',
-    'all-complaints': 'All Complaints',
-    resolved: 'Resolved',
-    pending: 'Pending',
-    notifications: 'Notifications',
+    overview: t.overview,
+    'complaint-register': t.complaintRegister,
+    'housekeeping-ranking': t.housekeepingRanking,
+    'itpo-performance': t.itpoPerformance,
+    'master-data-hub': t.masterDataHub,
+    'zones-areas': t.zonesAreas,
+    agencies: t.agencies,
+    'itpo-officials': t.itpoOfficials,
+    'field-staff': t.fieldStaff,
+    reports: t.reports,
+    attendance: t.attendance,
+    zones: t.zones,
+    areas: t.areas,
+    categories: t.categories,
+    'qr-manager': t.qrManager,
+    'activity-logs': t.activityLogs,
+    'escalation-settings': t.escalationSettings,
+    'all-complaints': t.allComplaints,
+    resolved: t.resolved,
+    pending: t.pending,
+    notifications: t.notifications,
   }
 
   const complaintItems: { id: ViewType; label: string; icon: string; badge?: string }[] = [
-    { id: 'overview', label: 'Overview', icon: 'grid' },
-    { id: 'notifications', label: 'Notifications', icon: 'bell', badge: unreadNotifs > 0 ? String(unreadNotifs) : undefined },
-    { id: 'complaint-register', label: 'Complaint Register', icon: 'clipboard', badge: String(complaints.filter((c) => c.status === 'PENDING').length) },
-    { id: 'housekeeping-ranking', label: 'Housekeeping Worker Ranking', icon: 'users' },
-    { id: 'itpo-performance', label: 'ITPO Official Performance', icon: 'chart' },
+    { id: 'overview', label: t.overview, icon: 'grid' },
+    { id: 'notifications', label: t.notifications, icon: 'bell', badge: unreadNotifs > 0 ? String(unreadNotifs) : undefined },
+    { id: 'complaint-register', label: t.complaintRegister, icon: 'clipboard', badge: String(complaints.filter((c) => c.status === 'PENDING').length) },
+    { id: 'housekeeping-ranking', label: t.housekeepingRanking, icon: 'users' },
+    { id: 'itpo-performance', label: t.itpoPerformance, icon: 'chart' },
   ]
 
   const masterItems: { id: ViewType; label: string; icon: string }[] = [
-    { id: 'master-data-hub', label: 'Master Data Hub', icon: 'database' },
-    { id: 'zones-areas', label: 'Zones & Areas', icon: 'pin' },
-    { id: 'agencies', label: 'Agencies', icon: 'building' },
-    { id: 'itpo-officials', label: 'ITPO Officials', icon: 'badge' },
-    { id: 'field-staff', label: 'Field Staff', icon: 'users' },
-    { id: 'attendance', label: 'Attendance', icon: 'clock' },
-    { id: 'reports', label: 'Reports', icon: 'chart' },
-    { id: 'qr-manager', label: 'QR Manager', icon: 'qr' },
-    { id: 'activity-logs', label: 'Activity Logs', icon: 'log' },
-    { id: 'escalation-settings', label: 'Escalation Settings', icon: 'gear' },
+    { id: 'master-data-hub', label: t.masterDataHub, icon: 'database' },
+    { id: 'zones-areas', label: t.zonesAreas, icon: 'pin' },
+    { id: 'agencies', label: t.agencies, icon: 'building' },
+    { id: 'itpo-officials', label: t.itpoOfficials, icon: 'badge' },
+    { id: 'field-staff', label: t.fieldStaff, icon: 'users' },
+    { id: 'attendance', label: t.attendance, icon: 'clock' },
+    { id: 'reports', label: t.reports, icon: 'chart' },
+    { id: 'qr-manager', label: t.qrManager, icon: 'qr' },
+    { id: 'activity-logs', label: t.activityLogs, icon: 'log' },
+    { id: 'escalation-settings', label: t.escalationSettings, icon: 'gear' },
   ]
 
   const NavIcon = ({ name }: { name: string }) => {
@@ -2612,17 +2612,17 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
 
   return (
     <div className="admin-shell min-h-screen flex bg-[#f3f5f8]">
-      <DocumentTitle title="BM360 Admin Dashboard" />
+      <DocumentTitle title={t.adminDashboard} />
       {navOpen && <div className="fixed inset-0 bg-black/40 z-30 md:hidden" onClick={() => setNavOpen(false)} />}
       <aside className={`fixed inset-y-0 left-0 z-40 w-[270px] bg-[#0b3c4a] text-white flex flex-col transform transition-transform duration-200 ${navOpen ? 'translate-x-0' : '-translate-x-full'} md:sticky md:top-0 md:bottom-auto md:left-auto md:h-screen md:self-start md:translate-x-0 ${navCollapsed ? 'md:w-[96px]' : 'md:w-[248px]'} md:shrink-0`}>
         <div className={`flex items-center gap-1.5 px-3 pt-3.5 pb-2 ${navCollapsed ? 'md:px-1.5 md:justify-center' : ''}`}>
           <div className={`bg-white rounded-lg px-2 py-1.5 shadow-sm ${navCollapsed ? 'md:px-1' : ''}`}>
             <img src="https://vigpl.com/bm360_dark_logo.png" alt="BM360 Bharat Mandapam" className="h-8 w-auto" />
           </div>
-          <button onClick={() => setNavCollapsed(!navCollapsed)} className="hidden md:flex p-1 text-[#9ec3d0] hover:text-white shrink-0" title="Toggle sidebar">
+          <button onClick={() => setNavCollapsed(!navCollapsed)} className="hidden md:flex p-1 text-[#9ec3d0] hover:text-white shrink-0" title={t.toggleSidebar}>
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d={navCollapsed ? 'M9 5l7 7-7 7' : 'M15 19l-7-7 7-7'} /></svg>
           </button>
-          <button onClick={() => setNavOpen(false)} className="md:hidden ml-auto p-1.5 text-[#9ec3d0] hover:text-white hover:bg-white/10 rounded-lg" title="Close menu">
+          <button onClick={() => setNavOpen(false)} className="md:hidden ml-auto p-1.5 text-[#9ec3d0] hover:text-white hover:bg-white/10 rounded-lg" title={t.closeMenu}>
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
           </button>
         </div>
@@ -2636,8 +2636,8 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.7} d="M4 6h6v6H4V6zm10 0h6v6h-6V6zM4 16h6v4H4v-4zm10 0h6v4h-6v-4z" /></svg>
             </span>
             <span className={`flex-1 min-w-0 ${navCollapsed ? 'md:hidden' : ''}`}>
-              <span className="block text-[13px] font-semibold leading-tight">ITPO Operations</span>
-              <span className="block text-[10px] text-[#9ec3d0] leading-tight mt-0.5">BM360 · Operations</span>
+              <span className="block text-[13px] font-semibold leading-tight">{t.itpoOperations}</span>
+              <span className="block text-[10px] text-[#9ec3d0] leading-tight mt-0.5">{t.bm360Operations}</span>
             </span>
             <svg className={`w-4 h-4 text-[#9ec3d0] transition-transform ${opsOpen ? '' : '-rotate-90'}`} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M19 9l-7 7-7-7" /></svg>
           </button>
@@ -2646,17 +2646,17 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
         <div className="flex-1 min-h-0 overflow-y-auto sidebar-scroll px-3 pt-3 pb-2">
           {opsOpen && (
             <>
-              <p className={`px-2 pb-1.5 text-[10px] font-semibold tracking-[0.14em] text-[#7f9eab] ${navCollapsed ? 'md:hidden' : ''}`}>COMPLAINTS</p>
+              <p className={`px-2 pb-1.5 text-[10px] font-semibold tracking-[0.14em] text-[#7f9eab] ${navCollapsed ? 'md:hidden' : ''}`}>{t.complaints}</p>
               <nav className="space-y-0.5">{complaintItems.map(navButton)}</nav>
             </>
           )}
-          <p className={`px-2 pt-4 pb-1.5 text-[10px] font-semibold tracking-[0.14em] text-[#7f9eab] ${navCollapsed ? 'md:hidden' : ''}`}>MASTER DATA ENTRY</p>
+          <p className={`px-2 pt-4 pb-1.5 text-[10px] font-semibold tracking-[0.14em] text-[#7f9eab] ${navCollapsed ? 'md:hidden' : ''}`}>{t.masterDataEntry}</p>
           <nav className="space-y-0.5">{masterItems.map(navButton)}</nav>
         </div>
 
         <div className="px-3.5 py-2.5 border-t border-white/10">
           <div className={`flex items-center justify-between ${navCollapsed ? 'md:justify-center' : ''}`}>
-            <span className={`text-[11px] text-[#b7d0d8] ${navCollapsed ? 'md:hidden' : ''}`}>Language / हिंदी</span>
+            <span className={`text-[11px] text-[#b7d0d8] ${navCollapsed ? 'md:hidden' : ''}`}>{t.languageHindi}</span>
             <div className="flex items-center rounded-full bg-[#082f3b] p-0.5">
               <button onClick={() => setLanguage('en')} className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${language === 'en' ? 'bg-[#22a35a] text-white' : 'text-[#b7d0d8]'}`}>EN</button>
               <button onClick={() => setLanguage('hi')} className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${language === 'hi' ? 'bg-[#22a35a] text-white' : 'text-[#b7d0d8]'}`}>हिंदी</button>
@@ -2669,12 +2669,12 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
             <svg className="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.7} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" /></svg>
           </div>
           <div className={`min-w-0 flex-1 ${navCollapsed ? 'md:hidden' : ''}`}>
-            <p className="text-[13px] font-semibold leading-tight truncate">ITPO Administrator</p>
-            <p className="text-[11px] text-[#9ec3d0] leading-tight">ITPO Official</p>
+            <p className="text-[13px] font-semibold leading-tight truncate">{t.itpoAdministrator}</p>
+            <p className="text-[11px] text-[#9ec3d0] leading-tight">{t.itpoOfficial}</p>
           </div>
           <button
             onClick={() => { fetch('/api/auth/logout', { method: 'POST' }).catch(() => {}); localStorage.removeItem('isLoggedIn'); localStorage.removeItem('userRole'); window.location.href = '/' }}
-            title="Logout"
+            title={t.logout}
             className="shrink-0 p-1.5 text-[#fca5a5] hover:text-white hover:bg-white/10 rounded-lg transition-colors"
           >
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.7} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" /></svg>
@@ -2696,7 +2696,7 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
       <div className="flex-1 flex flex-col min-w-0">
         <header className="sticky top-0 z-30 h-14 bg-white border-b border-[#e8edf2] px-4 flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2 text-[13px] text-[#6b7280] min-w-0">
-            <button onClick={() => setNavOpen(true)} className="md:hidden p-1.5 -ml-1.5 text-[#374151] hover:bg-[#f3f5f8] rounded-lg" title="Menu">
+            <button onClick={() => setNavOpen(true)} className="md:hidden p-1.5 -ml-1.5 text-[#374151] hover:bg-[#f3f5f8] rounded-lg" title={t.menu}>
               <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M4 6h16M4 12h16M4 18h16" /></svg>
             </button>
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.7} d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" /></svg>
@@ -2706,7 +2706,7 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
           </div>
 
           <div className="flex items-center gap-3">
-            <button onClick={() => setCurrentView('notifications')} title="Notifications" className="relative p-2 text-[#6b7280] hover:bg-[#f3f5f8] rounded-lg transition-colors">
+            <button onClick={() => setCurrentView('notifications')} title={t.notifications} className="relative p-2 text-[#6b7280] hover:bg-[#f3f5f8] rounded-lg transition-colors">
               <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.7} d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" /></svg>
               {unreadNotifs > 0 && <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-[#e11d48] text-white text-[9px] font-bold flex items-center justify-center">{unreadNotifs > 99 ? '99+' : unreadNotifs}</span>}
             </button>
@@ -2720,7 +2720,7 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
                 type="text"
                 value={headerSearch}
                 onChange={(e) => setHeaderSearch(e.target.value)}
-                placeholder="Search complaints..."
+                placeholder={t.searchComplaints}
                 className="w-[230px] h-9 pl-9 pr-3 rounded-full bg-[#f8fafc] text-[13px]"
               />
             </div>
@@ -2728,10 +2728,10 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
 
               <div className="w-8 h-8 rounded-full bg-[#e8eefc] text-[#1d4ed8] text-[11px] font-bold flex items-center justify-center">IA</div>
               <div className="leading-tight">
-                <p className="text-[12.5px] font-semibold text-[#111827]">ITPO Administrator</p>
-                <p className="text-[11px] text-[#6b7280]">ITPO Official</p>
+                <p className="text-[12.5px] font-semibold text-[#111827]">{t.itpoAdministrator}</p>
+                <p className="text-[11px] text-[#6b7280]">{t.itpoOfficial}</p>
               </div>
-              <button onClick={() => { fetch('/api/auth/logout', { method: 'POST' }).catch(() => {}); localStorage.removeItem('isLoggedIn'); localStorage.removeItem('userRole'); window.location.href = '/' }} title="Logout" className="ml-1 p-1.5 text-[#dc2626] hover:bg-[#fef2f2] rounded-lg transition-colors">
+              <button onClick={() => { fetch('/api/auth/logout', { method: 'POST' }).catch(() => {}); localStorage.removeItem('isLoggedIn'); localStorage.removeItem('userRole'); window.location.href = '/' }} title={t.logout} className="ml-1 p-1.5 text-[#dc2626] hover:bg-[#fef2f2] rounded-lg transition-colors">
                 <svg className="w-4.5 h-4.5 w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" /></svg>
               </button>
             </div>
