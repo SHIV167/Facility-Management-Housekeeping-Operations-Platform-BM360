@@ -34,7 +34,6 @@ function OfficialDashboard() {
   const [allComplaints, setAllComplaints] = useState<any[]>(fallbackComplaints)
   const official = officials.find((o) => o.id === officialId) ?? officials[0] ?? { id: officialId, name: 'Official', zones: '', zonesList: [], status: 'Active' }
 
-  const [language, setLanguage] = useState<'en' | 'hi'>('en')
   const [activeView, setActiveView] = useState<'overview' | 'complaints' | 'zones' | 'reports'>('overview')
   const [compPage, setCompPage] = useState(1)
   const [navOpen, setNavOpen] = useState(false)
@@ -115,7 +114,6 @@ const [navTip, setNavTip] = useState<{ label: string; top: number } | null>(null
       ? 'bg-[#fff7ed] text-[#ea580c]'
       : 'bg-[#eef2ff] text-[#4f46e5]'
 
-  const t = translations[language]
   const navItems = [
     { id: 'overview', label: t.myOverview, icon: 'grid' },
     { id: 'complaints', label: t.myComplaints, icon: 'clipboard', badge: String(myComplaints.length) },
