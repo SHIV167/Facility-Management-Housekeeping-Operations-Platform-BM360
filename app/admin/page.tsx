@@ -23,7 +23,7 @@ import { QrRecord, buildQrPayload, loadQrRecords, saveQrRecords } from '@/lib/qr
 import { logActivity, ActivityRecord } from '@/lib/activity'
 import { useEffect, useState } from 'react'
 import { useToast } from '@/components/Toast'
-import { useComplaints, useZones, useAgencies, useStaff, useOfficials, useAttendance, useCreateComplaint, useUpdateComplaint, useDeleteComplaint } from '@/lib/hooks'
+import { useComplaints, useZones, useAgencies, useStaff, useOfficials, useAttendance, useAreas, useCategories, useCreateComplaint, useUpdateComplaint, useDeleteComplaint } from '@/lib/hooks'
 import { SkeletonPage } from '@/components/Skeleton'
 
 type ViewType = 'overview' | 'complaint-register' | 'housekeeping-ranking' | 'itpo-performance' | 'master-data-hub' | 'zones-areas' | 'agencies' | 'itpo-officials' | 'field-staff' | 'escalation-settings' | 'all-complaints' | 'resolved' | 'pending' | 'qr-manager' | 'activity-logs' | 'zones' | 'areas' | 'categories' | 'reports' | 'attendance' | 'notifications'
@@ -37,7 +37,9 @@ export default function DashboardPage() {
   const { data: dbStaff = [], isLoading: staffLoading, refetch: refetchStaff } = useStaff()
   const { data: dbOfficials = [], isLoading: officialsLoading, refetch: refetchOfficials } = useOfficials()
   const { data: dbAttendance = [], isLoading: attendanceLoading, refetch: refetchAttendance } = useAttendance()
-  const dataLoading = complaintsLoading || zonesLoading || agenciesLoading || staffLoading || officialsLoading || attendanceLoading
+  const { data: dbAreas = [], isLoading: areasLoading } = useAreas()
+  const { data: dbCategories = [], isLoading: categoriesLoading } = useCategories()
+  const dataLoading = complaintsLoading || zonesLoading || agenciesLoading || staffLoading || officialsLoading || attendanceLoading || areasLoading || categoriesLoading
   // Mutations
   const createComplaint = useCreateComplaint()
   const updateComplaint = useUpdateComplaint()
@@ -191,19 +193,17 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
   const [complaints, setComplaints] = useState<any[]>([])
 
 
-  const areas = [
-    { id: 1, name: 'Main Entrance', zone: 'Hall 1-5', type: 'Common Area', status: 'Active' },
-    { id: 2, name: 'Conference Room A', zone: 'Hall 6-10', type: 'Meeting Space', status: 'Active' },
-    { id: 3, name: 'Exhibition Hall', zone: 'Hall 11-14', type: 'Event Space', status: 'Active' },
-    { id: 4, name: 'Food Court', zone: 'Hall 1-5', type: 'Dining Area', status: 'Active' }
-  ]
-
-  const categories = [
-    { id: 1, name: 'Housekeeping', description: 'Cleaning and maintenance services', complaints: 45, status: 'Active' },
-    { id: 2, name: 'Electrical', description: 'Electrical repairs and maintenance', complaints: 12, status: 'Active' },
-    { id: 3, name: 'Plumbing', description: 'Plumbing and water-related issues', complaints: 8, status: 'Active' },
-    { id: 4, name: 'HVAC', description: 'Air conditioning and ventilation', complaints: 5, status: 'Active' }
-  ]
+  const [areas, setAreas] = useState<any[]>([])
+  const [categories, setCategories] = useState<any[]>([])
+  useEffect(() => {
+    setAreas(dbAreas.map((a: any) => ({ id: a.id, name: a.name, zone: a.zone || '', type: a.type || '', status: a.status || 'Active' })))
+  }, [dbAreas])
+  useEffect(() => {
+    setCategories(dbCategories.map((c: any) => ({
+      id: c.id, name: c.name, description: c.description || '', status: c.status || 'Active',
+      complaints: dbComplaints.filter((x: any) => (x.service || x.complaint_type || '').toLowerCase() === String(c.name).toLowerCase()).length,
+    })))
+  }, [dbCategories, dbComplaints])
 
   const filteredOfficials = officials.filter((official) => {
     const query = searchQuery.trim().toLowerCase()

@@ -18,11 +18,13 @@ export default function CategoryFormPage() {
     status: 'Active'
   })
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    console.log('Form submitted:', formData)
-    logActivity('System Admin', 'Admin', 'Category Saved', 'Master data form submitted')
-    toast(language === 'en' ? t.successfullySaved : t.successfullySaved)
+    const res = await fetch('/api/categories', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(formData) }).catch(() => null)
+    const d = res ? await res.json().catch(() => ({})) : {}
+    if (!res?.ok || d.ok === false) { toast('Failed to save category', 'error'); return }
+    logActivity('System Admin', 'Admin', 'Category Saved', formData.name)
+    toast(t.successfullySaved)
     router.push('/admin')
   }
 

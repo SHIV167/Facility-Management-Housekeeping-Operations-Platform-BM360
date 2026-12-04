@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { translations, Language } from '@/lib/translations'
 import { logActivity } from '@/lib/activity'
@@ -24,12 +24,33 @@ export default function ComplaintFormPage() {
     dueDate: '',
     status: 'PENDING'
   })
+  const [zones, setZones] = useState<any[]>([])
+  const [categories, setCategories] = useState<any[]>([])
+  const [agencies, setAgencies] = useState<any[]>([])
+  useEffect(() => {
+    fetch('/api/zones').then((r) => r.json()).then((d) => setZones(d.zones || [])).catch(() => {})
+    fetch('/api/categories').then((r) => r.json()).then((d) => setCategories(d.categories || [])).catch(() => {})
+    fetch('/api/agencies').then((r) => r.json()).then((d) => setAgencies(d.agencies || [])).catch(() => {})
+  }, [])
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    console.log('Form submitted:', formData)
-    logActivity('System Admin', 'Admin', 'Complaint Saved', 'Master data form submitted')
-    toast(language === 'en' ? t.successfullySaved : t.successfullySaved)
+    const agency = agencies.find((a: any) => a.name === formData.agency)
+    const res = await fetch('/api/complaints', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        title: formData.title, description: formData.description, complaintType: formData.category,
+        service: formData.category, zone: formData.zone, subArea: formData.location,
+        priority: formData.priority, status: formData.status, dueDate: formData.dueDate,
+        agencyId: agency?.id ?? null, agencyName: formData.agency,
+        reportedBy: 'ITPO Official', reporterName: formData.assignedTo,
+      }),
+    }).catch(() => null)
+    const d = res ? await res.json().catch(() => ({})) : {}
+    if (!res?.ok || d.ok === false) { toast('Failed to save complaint', 'error'); return }
+    logActivity('System Admin', 'Admin', 'Complaint Saved', formData.title || 'Complaint')
+    toast(t.successfullySaved)
     router.push('/admin')
   }
 
@@ -158,10 +179,7 @@ export default function ComplaintFormPage() {
                   className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                 >
                   <option value="">{t.selectZone}</option>
-                  <option value="Hall 1-5">Hall 1-5</option>
-                  <option value="Hall 6-10">Hall 6-10</option>
-                  <option value="Hall 11-14">Hall 11-14</option>
-                  <option value="Parking Area">Parking Area</option>
+                  {zones.map((z: any) => <option key={z.id} value={z.name}>{z.name}</option>)}
                 </select>
               </div>
 
@@ -177,10 +195,7 @@ export default function ComplaintFormPage() {
                   className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                 >
                   <option value="">{t.selectCategory}</option>
-                  <option value="Housekeeping">Housekeeping</option>
-                  <option value="Electrical">Electrical</option>
-                  <option value="Plumbing">Plumbing</option>
-                  <option value="HVAC">HVAC</option>
+                  {categories.map((c: any) => <option key={c.id} value={c.name}>{c.name}</option>)}
                 </select>
               </div>
 
@@ -196,8 +211,7 @@ export default function ComplaintFormPage() {
                   className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                 >
                   <option value="">{t.selectAgency}</option>
-                  <option value="Soni Facility Management">Soni Facility Management</option>
-                  <option value="BLUSPRING ENTERPRISES LTD.">BLUSPRING ENTERPRISES LTD.</option>
+                  {agencies.map((a: any) => <option key={a.id} value={a.name}>{a.name}</option>)}
                 </select>
               </div>
 

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { translations, Language } from '@/lib/translations'
 import { logActivity } from '@/lib/activity'
@@ -18,12 +18,18 @@ export default function AreaFormPage() {
     type: '',
     status: 'Active'
   })
+  const [zones, setZones] = useState<any[]>([])
+  useEffect(() => {
+    fetch('/api/zones').then((r) => r.json()).then((d) => setZones(d.zones || [])).catch(() => {})
+  }, [])
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    console.log('Form submitted:', formData)
-    logActivity('System Admin', 'Admin', 'Area Saved', 'Master data form submitted')
-    toast(language === 'en' ? t.successfullySaved : t.successfullySaved)
+    const res = await fetch('/api/areas', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(formData) }).catch(() => null)
+    const d = res ? await res.json().catch(() => ({})) : {}
+    if (!res?.ok || d.ok === false) { toast('Failed to save area', 'error'); return }
+    logActivity('System Admin', 'Admin', 'Area Saved', formData.name)
+    toast(t.successfullySaved)
     router.push('/admin')
   }
 
@@ -62,10 +68,7 @@ export default function AreaFormPage() {
                 <label className="block text-sm font-medium text-gray-700 mb-2">{t.zone} *</label>
                 <select required value={formData.zone} onChange={(e) => setFormData({ ...formData, zone: e.target.value })} className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
                   <option value="">{t.selectZone}</option>
-                  <option value="Hall 1-5">Hall 1-5</option>
-                  <option value="Hall 6-10">Hall 6-10</option>
-                  <option value="Hall 11-14">Hall 11-14</option>
-                  <option value="Parking Area">Parking Area</option>
+                  {zones.map((z: any) => <option key={z.id} value={z.name}>{z.name}</option>)}
                 </select>
               </div>
               <div>

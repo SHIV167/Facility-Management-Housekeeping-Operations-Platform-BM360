@@ -2,18 +2,19 @@
 
 import { useEffect, useState } from 'react'
 import QRCode from 'qrcode'
-import { ZONE_NAMES } from '@/lib/zones'
 
 export default function QrCodesPage() {
   const [origin, setOrigin] = useState('')
   const [search, setSearch] = useState('')
   const [qrMap, setQrMap] = useState<Record<string, string>>({})
+  const [zoneNames, setZoneNames] = useState<string[]>([])
 
   useEffect(() => {
     setOrigin(window.location.origin)
+    fetch('/api/zones').then((r) => r.json()).then((d) => setZoneNames((d.zones || []).map((z: any) => z.name))).catch(() => {})
   }, [])
 
-  const zones = ZONE_NAMES.filter((z) => z.toLowerCase().includes(search.toLowerCase()))
+  const zones = zoneNames.filter((z) => z.toLowerCase().includes(search.toLowerCase()))
 
   useEffect(() => {
     if (!origin) return

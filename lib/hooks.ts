@@ -92,6 +92,21 @@ export interface AttendanceRecord {
   remarks?: string
 }
 
+export interface Area {
+  id: number
+  name: string
+  zone?: string
+  type?: string
+  status?: string
+}
+
+export interface Category {
+  id: number
+  name: string
+  description?: string
+  status?: string
+}
+
 // Fetchers
 const fetchComplaints = async (): Promise<Complaint[]> => {
   const res = await fetch('/api/complaints')
@@ -126,7 +141,19 @@ const fetchOfficials = async (): Promise<Official[]> => {
 const fetchAttendance = async (): Promise<AttendanceRecord[]> => {
   const res = await fetch('/api/attendance')
   const d = await res.json()
-  return d.attendance || []
+  return d.attendance || d.records || []
+}
+
+const fetchAreas = async (): Promise<Area[]> => {
+  const res = await fetch('/api/areas')
+  const d = await res.json()
+  return d.areas || []
+}
+
+const fetchCategories = async (): Promise<Category[]> => {
+  const res = await fetch('/api/categories')
+  const d = await res.json()
+  return d.categories || []
 }
 
 // Query keys
@@ -137,6 +164,8 @@ export const queryKeys = {
   zones: ['zones'] as const,
   officials: ['officials'] as const,
   attendance: ['attendance'] as const,
+  areas: ['areas'] as const,
+  categories: ['categories'] as const,
 }
 
 // Hooks
@@ -179,6 +208,20 @@ export function useAttendance() {
   return useQuery({
     queryKey: queryKeys.attendance,
     queryFn: fetchAttendance,
+  })
+}
+
+export function useAreas() {
+  return useQuery({
+    queryKey: queryKeys.areas,
+    queryFn: fetchAreas,
+  })
+}
+
+export function useCategories() {
+  return useQuery({
+    queryKey: queryKeys.categories,
+    queryFn: fetchCategories,
   })
 }
 

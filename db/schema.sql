@@ -127,6 +127,25 @@ CREATE TABLE IF NOT EXISTS qr_codes (
   updated_at TIMESTAMPTZ DEFAULT now()
 );
 
+CREATE TABLE IF NOT EXISTS areas (
+  id SERIAL PRIMARY KEY,
+  name TEXT NOT NULL,
+  zone TEXT DEFAULT '',
+  type TEXT DEFAULT '',
+  status TEXT DEFAULT 'Active' CHECK (status IN ('Active','Inactive')),
+  created_at TIMESTAMPTZ DEFAULT now(),
+  updated_at TIMESTAMPTZ DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS categories (
+  id SERIAL PRIMARY KEY,
+  name TEXT NOT NULL UNIQUE,
+  description TEXT DEFAULT '',
+  status TEXT DEFAULT 'Active' CHECK (status IN ('Active','Inactive')),
+  created_at TIMESTAMPTZ DEFAULT now(),
+  updated_at TIMESTAMPTZ DEFAULT now()
+);
+
 CREATE TABLE IF NOT EXISTS activity_log (
   id BIGSERIAL PRIMARY KEY,
   actor TEXT NOT NULL,

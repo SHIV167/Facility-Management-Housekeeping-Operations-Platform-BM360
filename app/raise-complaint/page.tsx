@@ -1,8 +1,7 @@
 'use client'
 
-import { Suspense, useRef, useState } from 'react'
+import { Suspense, useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
-import { ZONE_NAMES } from '@/lib/zones'
 
 const COMPLAINT_TYPES = ['Housekeeping', 'Electrical', 'Plumbing', 'HVAC', 'Waste Management', 'Other']
 
@@ -20,6 +19,10 @@ function RaiseComplaintForm() {
   const camRef = useRef<HTMLInputElement>(null)
   const [submitted, setSubmitted] = useState<{ id: string } | null>(null)
   const [error, setError] = useState('')
+  const [zoneNames, setZoneNames] = useState<string[]>([])
+  useEffect(() => {
+    fetch('/api/zones').then((r) => r.json()).then((d) => setZoneNames((d.zones || []).map((z: any) => z.name))).catch(() => {})
+  }, [])
 
   const canSubmit = name.trim() && mobile.trim().length >= 10 && description.trim()
 
@@ -102,7 +105,7 @@ function RaiseComplaintForm() {
               <label className={labelCls}>Zone</label>
               <select value={zone} onChange={(e) => setZone(e.target.value)} className={inputCls}>
                 <option value="">Select zone...</option>
-                {ZONE_NAMES.map((z) => <option key={z} value={z}>{z}</option>)}
+                {zoneNames.map((z) => <option key={z} value={z}>{z}</option>)}
               </select>
             </div>
             <div>

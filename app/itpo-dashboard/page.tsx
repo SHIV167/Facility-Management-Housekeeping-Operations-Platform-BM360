@@ -67,12 +67,12 @@ export default function ITPODashboardPage() {
   }))
   if (!zoneCards.length) zoneCards.push({ zone: 'Unassigned', members: ['No officials assigned'], count: '0 officials', color: 'bg-[#f3f4f6] text-[#6b7280]' })
 
-  const recentActivities = [
-    { id: 1, action: 'Complaint Resolved', official: 'Mr. Premjit Lal', complaintId: '#156', timestamp: '2 minutes ago', type: 'success' },
-    { id: 2, action: 'New Complaint Assigned', official: 'Mrs. Sunita Sharma', complaintId: '#157', timestamp: '15 minutes ago', type: 'info' },
-    { id: 3, action: 'Zone Updated', official: 'Mr. Rajesh Kumar', complaintId: '-', timestamp: '1 hour ago', type: 'warning' },
-    { id: 4, action: 'Complaint Escalated', official: 'Ms. Priya Verma', complaintId: '#155', timestamp: '2 hours ago', type: 'error' }
-  ]
+  const [recentActivities, setRecentActivities] = useState<any[]>([])
+  useEffect(() => {
+    fetch('/api/activity').then((r) => r.json()).then((d) => {
+      if (d.ok) setRecentActivities((d.logs || []).slice(0, 5).map((l: any) => ({ id: l.id, action: l.action, official: l.actor, complaintId: l.details || '-', timestamp: l.timestamp, type: 'info' })))
+    }).catch(() => {})
+  }, [])
 
   const navItems: { id: ViewType; label: string; icon: string }[] = [
     { id: 'overview', label: 'Overview', icon: 'grid' },
