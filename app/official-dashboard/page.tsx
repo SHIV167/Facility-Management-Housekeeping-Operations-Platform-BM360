@@ -6,7 +6,7 @@ import DocumentTitle from '@/components/DocumentTitle'
 import RegisterComplaintModal from '@/components/RegisterComplaintModal'
 import ComplaintDetailsModal from '@/components/ComplaintDetailsModal'
 import { useToast } from '@/components/Toast'
-import { translations } from '@/lib/translations'
+import { useLanguage } from '@/lib/LanguageContext'
 import { useComplaints, useOfficials, useUpdateComplaint, useDeleteComplaint } from '@/lib/hooks'
 import { SkeletonPage } from '@/components/Skeleton'
 
@@ -14,6 +14,7 @@ const fallbackComplaints: any[] = []
 
 function OfficialDashboard() {
   const router = useRouter()
+  const { language, setLanguage, t } = useLanguage()
   // React Query hooks
   const { data: dbOfficials = [], isLoading: officialsLoading, refetch: refetchOfficials } = useOfficials()
   const { data: dbComplaints = [], isLoading: complaintsLoading, refetch: refetchComplaints } = useComplaints()

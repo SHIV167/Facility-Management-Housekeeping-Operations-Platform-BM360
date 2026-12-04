@@ -3,6 +3,7 @@ import { Inter } from 'next/font/google'
 import './globals.css'
 import { ToastProvider } from '@/components/Toast'
 import { Providers } from '@/components/Providers'
+import { LanguageProvider } from '@/lib/LanguageContext'
 
 const inter = Inter({ subsets: ['latin'] })
 
@@ -24,9 +25,11 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <body className={inter.className} suppressHydrationWarning>
-        <Providers>
-          <ToastProvider>{children}</ToastProvider>
-        </Providers>
+        <LanguageProvider>
+          <Providers>
+            <ToastProvider>{children}</ToastProvider>
+          </Providers>
+        </LanguageProvider>
       </body>
     </html>
   )

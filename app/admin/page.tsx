@@ -1,7 +1,6 @@
 'use client'
 
-
-import { translations, Language } from '@/lib/translations'
+import { useLanguage } from '@/lib/LanguageContext'
 import ItpoOfficialFormModal from '@/components/ItpoOfficialFormModal'
 import ComplaintDetailsModal from '@/components/ComplaintDetailsModal'
 import ComplaintEditModal from '@/components/ComplaintEditModal'
@@ -30,6 +29,7 @@ type ViewType = 'overview' | 'complaint-register' | 'housekeeping-ranking' | 'it
 
 export default function DashboardPage() {
   const { toast } = useToast()
+  const { language, setLanguage, t } = useLanguage()
   // React Query hooks for data fetching
   const { data: dbComplaints = [], isLoading: complaintsLoading, refetch: refetchComplaints } = useComplaints()
   const { data: dbZones = [], isLoading: zonesLoading, refetch: refetchZones } = useZones()
@@ -46,7 +46,6 @@ export default function DashboardPage() {
   const deleteComplaintMutation = useDeleteComplaint()
 
   const [currentView, setCurrentView] = useState<ViewType>('itpo-officials')
-  const [language, setLanguage] = useState<Language>('en')
   const [searchQuery, setSearchQuery] = useState('')
   const [filterZone, setFilterZone] = useState('All Zone Tagging Scopes')
   const [statusFilter, setStatusFilter] = useState('Active Only')
@@ -2501,25 +2500,25 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
     notifications: 'Notifications',
   }
 
-  const complaintItems: { id: ViewType; label: string; icon: string; badge?: string }[] = [
-    { id: 'overview', label: 'Overview', icon: 'grid' },
-    { id: 'notifications', label: 'Notifications', icon: 'bell', badge: unreadNotifs > 0 ? String(unreadNotifs) : undefined },
-    { id: 'complaint-register', label: 'Complaint Register', icon: 'clipboard', badge: String(complaints.filter((c) => c.status === 'PENDING').length) },
-    { id: 'housekeeping-ranking', label: 'Housekeeping Worker Ranking', icon: 'users' },
-    { id: 'itpo-performance', label: 'ITPO Official Performance', icon: 'chart' },
+  const complaintItems: { id: ViewType; labelKey: TranslationKey; icon: string; badge?: string }[] = [
+    { id: 'overview', labelKey: 'overview', icon: 'grid' },
+    { id: 'notifications', labelKey: 'notificationsLabel', icon: 'bell', badge: unreadNotifs > 0 ? String(unreadNotifs) : undefined },
+    { id: 'complaint-register', labelKey: 'complaintRegister', icon: 'clipboard', badge: String(complaints.filter((c) => c.status === 'PENDING').length) },
+    { id: 'housekeeping-ranking', labelKey: 'housekeepingRanking', icon: 'users' },
+    { id: 'itpo-performance', labelKey: 'itpoPerformance', icon: 'chart' },
   ]
 
-  const masterItems: { id: ViewType; label: string; icon: string }[] = [
-    { id: 'master-data-hub', label: 'Master Data Hub', icon: 'database' },
-    { id: 'zones-areas', label: 'Zones & Areas', icon: 'pin' },
-    { id: 'agencies', label: 'Agencies', icon: 'building' },
-    { id: 'itpo-officials', label: 'ITPO Officials', icon: 'badge' },
-    { id: 'field-staff', label: 'Field Staff', icon: 'users' },
-    { id: 'attendance', label: 'Attendance', icon: 'clock' },
-    { id: 'reports', label: 'Reports', icon: 'chart' },
-    { id: 'qr-manager', label: 'QR Manager', icon: 'qr' },
-    { id: 'activity-logs', label: 'Activity Logs', icon: 'log' },
-    { id: 'escalation-settings', label: 'Escalation Settings', icon: 'gear' },
+  const masterItems: { id: ViewType; labelKey: TranslationKey; icon: string }[] = [
+    { id: 'master-data-hub', labelKey: 'masterDataHub', icon: 'database' },
+    { id: 'zones-areas', labelKey: 'zones', icon: 'pin' },
+    { id: 'agencies', labelKey: 'agencies', icon: 'building' },
+    { id: 'itpo-officials', labelKey: 'itpoOfficials', icon: 'badge' },
+    { id: 'field-staff', labelKey: 'fieldStaffLabel', icon: 'users' },
+    { id: 'attendance', labelKey: 'attendance', icon: 'clock' },
+    { id: 'reports', labelKey: 'reportsLabel', icon: 'chart' },
+    { id: 'qr-manager', labelKey: 'qrManager', icon: 'qr' },
+    { id: 'activity-logs', labelKey: 'activityLogs', icon: 'log' },
+    { id: 'escalation-settings', labelKey: 'escalationSettings', icon: 'gear' },
   ]
 
   const NavIcon = ({ name }: { name: string }) => {
@@ -2540,20 +2539,20 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
     return <svg className={common} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.7} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.7} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
   }
 
-  const navButton = (item: { id: ViewType; label: string; icon: string; badge?: string }) => {
+  const navButton = (item: { id: ViewType; labelKey: TranslationKey; icon: string; badge?: string }) => {
     const active = currentView === item.id
     return (
       <button
         key={item.id}
         onClick={() => { setSelectedAgencyId(null); setCurrentView(item.id); setNavOpen(false) }}
-        onMouseEnter={(e) => { if (navCollapsed) { const r = e.currentTarget.getBoundingClientRect(); setNavTip({ label: item.label, top: r.top + r.height / 2 }) } }}
+        onMouseEnter={(e) => { if (navCollapsed) { const r = e.currentTarget.getBoundingClientRect(); setNavTip({ label: t(item.labelKey), top: r.top + r.height / 2 }) } }}
         onMouseLeave={() => setNavTip(null)}
         className={`w-full flex items-center gap-2.5 px-3 py-[9px] rounded-lg text-[13px] text-left ${
           active ? 'bg-[#1b8f84] text-white font-medium shadow-sm' : 'text-[#d5e6ec] hover:bg-white/5'
         }`}
       >
         <NavIcon name={item.icon} />
-        <span className={`flex-1 leading-tight ${navCollapsed ? 'md:hidden' : ''}`}>{item.label}</span>
+        <span className={`flex-1 leading-tight ${navCollapsed ? 'md:hidden' : ''}`}>{t(item.labelKey)}</span>
         {item.badge && (
           <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-[#e11d48] text-white text-[10px] font-bold flex items-center justify-center">{item.badge}</span>
         )}
@@ -2587,7 +2586,7 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.7} d="M4 6h6v6H4V6zm10 0h6v6h-6V6zM4 16h6v4H4v-4zm10 0h6v4h-6v-4z" /></svg>
             </span>
             <span className={`flex-1 min-w-0 ${navCollapsed ? 'md:hidden' : ''}`}>
-              <span className="block text-[13px] font-semibold leading-tight">ITPO Operations</span>
+              <span className="block text-[13px] font-semibold leading-tight">{t('itpoOperations')}</span>
               <span className="block text-[10px] text-[#9ec3d0] leading-tight mt-0.5">BM360 · Operations</span>
             </span>
             <svg className={`w-4 h-4 text-[#9ec3d0] transition-transform ${opsOpen ? '' : '-rotate-90'}`} fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M19 9l-7 7-7-7" /></svg>
@@ -2597,20 +2596,20 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
         <div className="flex-1 min-h-0 overflow-y-auto sidebar-scroll px-3 pt-3 pb-2">
           {opsOpen && (
             <>
-              <p className={`px-2 pb-1.5 text-[10px] font-semibold tracking-[0.14em] text-[#7f9eab] ${navCollapsed ? 'md:hidden' : ''}`}>COMPLAINTS</p>
+              <p className={`px-2 pb-1.5 text-[10px] font-semibold tracking-[0.14em] text-[#7f9eab] ${navCollapsed ? 'md:hidden' : ''}`}>{t('complaints')}</p>
               <nav className="space-y-0.5">{complaintItems.map(navButton)}</nav>
             </>
           )}
-          <p className={`px-2 pt-4 pb-1.5 text-[10px] font-semibold tracking-[0.14em] text-[#7f9eab] ${navCollapsed ? 'md:hidden' : ''}`}>MASTER DATA ENTRY</p>
+          <p className={`px-2 pt-4 pb-1.5 text-[10px] font-semibold tracking-[0.14em] text-[#7f9eab] ${navCollapsed ? 'md:hidden' : ''}`}>{t('masterDataEntry')}</p>
           <nav className="space-y-0.5">{masterItems.map(navButton)}</nav>
         </div>
 
         <div className="px-3.5 py-2.5 border-t border-white/10">
           <div className={`flex items-center justify-between ${navCollapsed ? 'md:justify-center' : ''}`}>
-            <span className={`text-[11px] text-[#b7d0d8] ${navCollapsed ? 'md:hidden' : ''}`}>Language / हिंदी</span>
+            <span className={`text-[11px] text-[#b7d0d8] ${navCollapsed ? 'md:hidden' : ''}`}>{t('language')}</span>
             <div className="flex items-center rounded-full bg-[#082f3b] p-0.5">
               <button onClick={() => setLanguage('en')} className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${language === 'en' ? 'bg-[#22a35a] text-white' : 'text-[#b7d0d8]'}`}>EN</button>
-              <button onClick={() => setLanguage('hi')} className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${language === 'hi' ? 'bg-[#22a35a] text-white' : 'text-[#b7d0d8]'}`}>हिंदी</button>
+              <button onClick={() => setLanguage('hi')} className={`px-2 py-0.5 rounded-full text-[11px] font-semibold ${language === 'hi' ? 'bg-[#22a35a] text-white' : 'text-[#b7d0d8]'}`}>{t('hindi')}</button>
             </div>
           </div>
         </div>

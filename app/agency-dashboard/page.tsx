@@ -10,7 +10,7 @@ import AddSupervisorModal, { SupervisorFormData } from '@/components/AddSupervis
 import AddFieldStaffModal, { FieldStaffFormData } from '@/components/AddFieldStaffModal'
 import StaffEditModal from '@/components/StaffEditModal'
 import { logActivity } from '@/lib/activity'
-import { translations } from '@/lib/translations'
+import { useLanguage } from '@/lib/LanguageContext'
 import DocumentTitle from '@/components/DocumentTitle'
 import { useToast } from '@/components/Toast'
 import { useComplaints, useStaff, useZones } from '@/lib/hooks'
@@ -18,6 +18,7 @@ import { SkeletonPage } from '@/components/Skeleton'
 
 export default function AgencyDashboardPage() {
   const { toast } = useToast()
+  const { language, setLanguage, t } = useLanguage()
   const router = useRouter()
   // React Query hooks
   const { data: dbComplaints = [], isLoading: complaintsLoading, refetch: refetchComplaints } = useComplaints()
@@ -35,7 +36,6 @@ export default function AgencyDashboardPage() {
   const [unreadNotifs, setUnreadNotifs] = useState(0)
   const [notifOpen, setNotifOpen] = useState(false)
   const [myZones, setMyZones] = useState<string[]>([])
-  const [language, setLanguage] = useState<'en' | 'hi'>('en')
   const [headerSearch, setHeaderSearch] = useState('')
   const [operationalZone, setOperationalZone] = useState('All Campus')
   useEffect(() => {
