@@ -523,11 +523,11 @@ const [fieldStaffFormOpen, setFieldStaffFormOpen] = useState(false)
                 <>
                 <button onClick={() => setFieldStaffFormOpen(true)} className="inline-flex items-center gap-1.5 px-3.5 py-2 text-[13px] font-semibold text-white bg-[#0e4c5e] rounded-lg hover:bg-[#0b3c4a] shadow-sm">
                   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" /></svg>
-                  Add Field Staff
+                  {t('addFieldStaff')}
                 </button>
                 <button onClick={() => setSupervisorFormOpen(true)} className="inline-flex items-center gap-1.5 px-3.5 py-2 text-[13px] font-semibold text-[#0f766e] bg-[#e6f7f4] border border-[#b7e4d4] rounded-lg hover:bg-[#d7f0ea]">
                   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" /></svg>
-                  Add Supervisor
+                  {t('addSupervisor')}
                 </button>
                 </>
               )}
@@ -539,7 +539,7 @@ const [fieldStaffFormOpen, setFieldStaffFormOpen] = useState(false)
                 <table className="w-full">
                   <thead>
                     <tr className="border-b border-[#eef1f4]">
-                      {['#', 'STAFF', 'ID', 'ROLE / DESIGNATION', 'USERNAME', 'PHONE', 'AGENCY', 'ZONES', 'SHIFT', 'STATUS', 'ACTIONS'].map((h) => (
+                      {[t('staffNumber'), t('staff'), t('id'), t('roleDesignation'), t('username'), t('phone'), t('agency'), t('zones'), t('shift'), t('status'), t('actions')].map((h) => (
                         <th key={h} className="px-3 py-3 text-left text-[11px] font-semibold tracking-[0.04em] text-[#9ca3af] whitespace-nowrap">{h}</th>
                       ))}
                     </tr>
