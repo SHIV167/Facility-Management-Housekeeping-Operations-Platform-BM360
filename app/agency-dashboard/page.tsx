@@ -269,9 +269,8 @@ const [fieldStaffFormOpen, setFieldStaffFormOpen] = useState(false)
   const activeCount = agencyStaff.filter((m) => m.status === 'Active').length
   const pendingCount = agencyStaff.filter((m) => m.status === 'Pending').length
 
-  return (
-    <div className="agency-shell min-h-screen flex bg-[#f3f5f8]">
-      <DocumentTitle title="BM360 Agency Dashboard" />
+  const t = translations[language]
+  const navItems = [
       {/* Sidebar - same theme as main dashboard */}
       {navOpen && <div className="fixed inset-0 bg-black/40 z-30 md:hidden" onClick={() => setNavOpen(false)} />}
       <aside className={`fixed inset-y-0 left-0 z-40 w-[270px] bg-[#0b3c4a] text-white flex flex-col transform transition-transform duration-200 ${navOpen ? 'translate-x-0' : '-translate-x-full'} md:sticky md:top-0 md:bottom-auto md:left-auto md:h-screen md:self-start md:translate-x-0 ${navCollapsed ? 'md:w-[96px]' : 'md:w-[248px]'} md:shrink-0`}>
@@ -741,6 +740,8 @@ const [fieldStaffFormOpen, setFieldStaffFormOpen] = useState(false)
             </div>
           </div>
 
+          )}
+
           {(activeView === 'overview' || activeView === 'complaints') && (
           <>
           {activeView === 'complaints' && (
@@ -934,7 +935,8 @@ const [fieldStaffFormOpen, setFieldStaffFormOpen] = useState(false)
           </div>
           )}
           </>
-        )}
+          )}
+          </>)}
         </main>
       </div>
       <RegisterComplaintModal open={showComplaintForm} onClose={() => setShowComplaintForm(false)} source="agency" agencyId={me.agencyId} reporterName={me.name || 'Agency Staff'} />
