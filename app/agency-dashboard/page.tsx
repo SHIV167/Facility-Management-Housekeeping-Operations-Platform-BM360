@@ -10,7 +10,7 @@ import AddSupervisorModal, { SupervisorFormData } from '@/components/AddSupervis
 import AddFieldStaffModal, { FieldStaffFormData } from '@/components/AddFieldStaffModal'
 import StaffEditModal from '@/components/StaffEditModal'
 import { logActivity } from '@/lib/activity'
-import { translations } from '@/lib/translations'
+import { useLanguage } from '@/lib/LanguageContext'
 import DocumentTitle from '@/components/DocumentTitle'
 import { useToast } from '@/components/Toast'
 import { useComplaints, useStaff } from '@/lib/hooks'
@@ -18,6 +18,7 @@ import { SkeletonPage } from '@/components/Skeleton'
 
 export default function AgencyDashboardPage() {
   const { toast } = useToast()
+  const { language, setLanguage, t } = useLanguage()
   const router = useRouter()
   // React Query hooks
   const { data: dbComplaints = [], isLoading: complaintsLoading, refetch: refetchComplaints } = useComplaints()
@@ -34,7 +35,6 @@ export default function AgencyDashboardPage() {
   const [unreadNotifs, setUnreadNotifs] = useState(0)
   const [notifOpen, setNotifOpen] = useState(false)
   const [myZones, setMyZones] = useState<string[]>([])
-  const [language, setLanguage] = useState<'en' | 'hi'>('en')
   const [headerSearch, setHeaderSearch] = useState('')
   const [operationalZone, setOperationalZone] = useState('All Campus')
   useEffect(() => {
@@ -155,12 +155,11 @@ const [fieldStaffFormOpen, setFieldStaffFormOpen] = useState(false)
     overviewTab === 'all' ? true : overviewTab === 'pending' ? c.status === 'PENDING' : c.status === 'COMPLETED'
   )
 
-  const t = translations[language]
   const navItems = [
-    { id: 'overview', label: language === 'hi' ? 'अवलोकन' : 'Overview', icon: 'grid' },
-    { id: 'complaints', label: t.allComplaintsTitle, icon: 'clipboard', badge: '3' },
-    { id: 'staff', label: t.fieldStaff, icon: 'users' },
-    { id: 'reports', label: t.reports, icon: 'chart' },
+    { id: 'overview', label: t('overview'), icon: 'grid' },
+    { id: 'complaints', label: t('allComplaintsTitle'), icon: 'clipboard', badge: '3' },
+    { id: 'staff', label: t('fieldStaff'), icon: 'users' },
+    { id: 'reports', label: t('reports'), icon: 'chart' },
   ]
 
   const NavIcon = ({ name }: { name: string }) => {
@@ -443,7 +442,7 @@ const [fieldStaffFormOpen, setFieldStaffFormOpen] = useState(false)
                 type="text"
                 value={headerSearch}
                 onChange={(e) => setHeaderSearch(e.target.value)}
-                placeholder="Search complaints..."
+                placeholder={t('searchComplaints')}
                 className="w-[230px] h-9 pl-9 pr-3 rounded-full bg-[#f8fafc] text-[13px]"
               />
             </div>
@@ -453,7 +452,7 @@ const [fieldStaffFormOpen, setFieldStaffFormOpen] = useState(false)
                 className="inline-flex items-center gap-1.5 h-9 px-3 rounded-full bg-[#e6f7f4] border border-[#b7e4d4] text-[12.5px] font-semibold text-[#0f766e] hover:bg-[#d7f0ea] transition-colors"
               >
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
-                Change Zone
+                {t('changeZone')}
               </button>
               <div className="w-8 h-8 rounded-full bg-[#e8eefc] text-[#1d4ed8] text-[11px] font-bold flex items-center justify-center">LL</div>
               <div className="leading-tight">
@@ -510,11 +509,11 @@ const [fieldStaffFormOpen, setFieldStaffFormOpen] = useState(false)
             <div className="flex items-center gap-2 mb-3 flex-wrap">
               <div className="relative flex-1 min-w-[200px]">
                 <svg className="w-4 h-4 text-[#9ca3af] absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
-                <input type="text" value={staffSearch} onChange={(e) => setStaffSearch(e.target.value)} placeholder="Search staff, ID, username, designation, zone..." className="w-full h-9 pl-9 pr-3 rounded-lg bg-white border border-[#e5e7eb] text-[13px]" />
+                <input type="text" value={staffSearch} onChange={(e) => setStaffSearch(e.target.value)} placeholder={t('searchStaff')} className="w-full h-9 pl-9 pr-3 rounded-lg bg-white border border-[#e5e7eb] text-[13px]" />
               </div>
               {[
-                { val: staffRoleFilter, set: setStaffRoleFilter, opts: ['All Roles', 'Supervisor', 'Field Staff'] },
-                { val: staffStatusFilter, set: setStaffStatusFilter, opts: ['All Status', 'Active', 'Pending'] },
+                { val: staffRoleFilter, set: setStaffRoleFilter, opts: [t('all'), t('supervisor'), t('fieldStaff')] },
+                { val: staffStatusFilter, set: setStaffStatusFilter, opts: [t('all'), t('active'), t('pending')] },
               ].map((f, i) => (
                 <select key={i} value={f.val} onChange={(e) => f.set(e.target.value)} className="h-9 px-3 bg-white border border-[#e5e7eb] rounded-lg text-[13px] text-[#374151]">
                   {f.opts.map((o) => <option key={o}>{o}</option>)}
