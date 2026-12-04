@@ -776,7 +776,7 @@ const [fieldStaffFormOpen, setFieldStaffFormOpen] = useState(false)
                   <svg className="w-4 h-4 text-[#9ca3af] absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
                   <input
                     type="text"
-                    placeholder="Search complaints..."
+                    placeholder={t('searchComplaints')}
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     className="w-64 h-9 pl-9 pr-3 rounded-lg bg-white border border-[#e5e7eb] text-[13px]"
@@ -798,7 +798,7 @@ const [fieldStaffFormOpen, setFieldStaffFormOpen] = useState(false)
               <table className="w-full">
                 <thead>
                   <tr className="border-b border-[#eef1f4]">
-                    {['PHOTO', 'ID & DATE', 'COMPLAINT', 'LOCATION', 'SERVICE', 'STATUS', 'PRIORITY', 'ASSIGNED AGENCY', 'DUE DATE', 'ACTION'].map((h) => (
+                    {[t('photo'), t('idDate'), t('complaint'), t('location'), t('service'), t('status'), t('priority'), t('assignedAgency'), t('dueDate'), t('action')].map((h) => (
                       <th key={h} className="px-4 py-3 text-left text-[11px] font-semibold tracking-[0.04em] text-[#9ca3af] whitespace-nowrap">{h}</th>
                     ))}
                   </tr>

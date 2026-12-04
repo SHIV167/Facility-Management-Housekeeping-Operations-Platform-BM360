@@ -271,6 +271,14 @@ export const translations = {
     shift: 'Shift',
     status: 'Status',
     actions: 'Actions',
+    photo: 'Photo',
+    idDate: 'ID & Date',
+    complaint: 'Complaint',
+    location: 'Location',
+    service: 'Service',
+    assignedAgency: 'Assigned Agency',
+    dueDate: 'Due Date',
+    action: 'Action',
   },
   hi: {
     // Common
@@ -544,6 +552,14 @@ export const translations = {
     shift: 'शिफ्ट',
     status: 'स्थिति',
     actions: 'कार्य',
+    photo: 'फोटो',
+    idDate: 'आईडी और तारीख',
+    complaint: 'शिकायत',
+    location: 'स्थान',
+    service: 'सेवा',
+    assignedAgency: 'सौंपी गई एजेंसी',
+    dueDate: 'नियत तारीख',
+    action: 'कार्य',
   },
 }
 
