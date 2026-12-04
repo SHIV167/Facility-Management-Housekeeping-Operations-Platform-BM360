@@ -8,13 +8,13 @@ import ComplaintEditModal from '@/components/ComplaintEditModal'
 import RegisterComplaintModal from '@/components/RegisterComplaintModal'
 import ZoneSelectModal from '@/components/ZoneSelectModal'
 import ZoneFormModal from '@/components/ZoneFormModal'
-import { defaultZones, ZoneRecord } from '@/lib/zones'
+import type { ZoneRecord } from '@/lib/zones'
 import AgencyFormModal from '@/components/AgencyFormModal'
 import AttendanceModal, { AttendanceRecord, StaffOption } from '@/components/AttendanceModal'
 import AttendanceEditModal, { AttendanceRow } from '@/components/AttendanceEditModal'
 import StaffEditModal from '@/components/StaffEditModal'
 import { jsPDF } from 'jspdf'
-import { defaultAgencies, AgencyRecord, defaultEmployees, EmployeeRecord } from '@/lib/agencies'
+import type { AgencyRecord, EmployeeRecord } from '@/lib/agencies'
 import ImportEmployeesModal, { ImportedEmployee } from '@/components/ImportEmployeesModal'
 import DocumentTitle from '@/components/DocumentTitle'
 import QrCodeModal from '@/components/QrCodeModal'
@@ -76,45 +76,36 @@ const [navTip, setNavTip] = useState<{ label: string; top: number } | null>(null
       },
     })
   }
-const [zones, setZones] = useState<ZoneRecord[]>(defaultZones)
+const [zones, setZones] = useState<ZoneRecord[]>([])
   // Sync React Query data to local state for compatibility
   useEffect(() => {
-    if (dbZones.length) {
-      setZones(dbZones.map((z: any) => ({ id: z.id, name: z.name, area: z.area || '—', manager: z.manager || 'Unassigned', status: z.status || 'Active', accessMobile: z.access_mobiles || undefined })))
-    }
+    setZones(dbZones.map((z: any) => ({ id: z.id, name: z.name, area: z.area || '—', manager: z.manager || 'Unassigned', status: z.status || 'Active', accessMobile: z.access_mobiles || undefined })))
   }, [dbZones])
   useEffect(() => {
-    if (dbAgencies.length) {
-      setAgencies(dbAgencies.map((a: any) => ({ id: a.id, name: a.name, contactPerson: a.contact_person || '', phone: a.phone || '', email: a.email || '', address: a.address || '', services: a.services || [], zones: a.zones || [], status: a.status || 'Active', employeeCount: a.employee_count || 0, joinedDate: a.joined_date || '' })))
-    }
+    setAgencies(dbAgencies.map((a: any) => ({ id: a.id, name: a.name, contactPerson: a.contact_person || '', phone: a.phone || '', email: a.email || '', address: a.address || '', services: a.services || [], zones: a.zones || [], status: a.status || 'Active', employeeCount: a.employee_count || 0, joinedDate: a.joined_date || '' })))
   }, [dbAgencies])
   useEffect(() => {
-    if (dbStaff.length) {
-      setEmployees(dbStaff.map((s: any) => ({
-        id: s.id, agencyId: s.agency_id, agency: s.agency_name || '',
-        name: s.name, role: s.role || 'Field Staff', designation: s.designation || '', phone: s.phone || '', zones: Array.isArray(s.zones) ? s.zones : [],
-        zone: Array.isArray(s.zones) && s.zones.length ? s.zones[0] : '—',
-        shift: s.shift || 'No Shift',
-        status: s.status === 'Active' ? 'Active' : 'Inactive',
-      })))
-    }
+    setEmployees(dbStaff.map((s: any) => ({
+      id: s.id, agencyId: s.agency_id, agency: s.agency_name || '',
+      name: s.name, role: s.role || 'Field Staff', designation: s.designation || '', phone: s.phone || '', zones: Array.isArray(s.zones) ? s.zones : [],
+      zone: Array.isArray(s.zones) && s.zones.length ? s.zones[0] : '—',
+      shift: s.shift || 'No Shift',
+      status: s.status === 'Active' ? 'Active' : 'Inactive',
+    })))
   }, [dbStaff])
   useEffect(() => {
-    if (dbOfficials.length) {
-      setOfficials(dbOfficials.map((o: any) => ({
-        id: o.id, name: o.name,
-        initials: o.name.split(' ').map((w: string) => w[0]).join('').slice(0, 2).toUpperCase(),
-        username: o.username || '', employeeId: o.employee_id || '', designation: o.designation || '',
-        phone: o.phone || '', email: o.email || '',
-        zones: Array.isArray(o.zones) && o.zones.length ? o.zones.join(', ') : 'All Zones (Entire Complex)',
-        zonesList: Array.isArray(o.zones) ? o.zones : [],
-        status: o.status || 'Active',
-      })))
-    }
+    setOfficials(dbOfficials.map((o: any) => ({
+      id: o.id, name: o.name,
+      initials: o.name.split(' ').map((w: string) => w[0]).join('').slice(0, 2).toUpperCase(),
+      username: o.username || '', employeeId: o.employee_id || '', designation: o.designation || '',
+      phone: o.phone || '', email: o.email || '',
+      zones: Array.isArray(o.zones) && o.zones.length ? o.zones.join(', ') : 'All Zones (Entire Complex)',
+      zonesList: Array.isArray(o.zones) ? o.zones : [],
+      status: o.status || 'Active',
+    })))
   }, [dbOfficials])
   useEffect(() => {
-    if (dbComplaints.length) {
-      setComplaints(dbComplaints.map((c: any) => ({
+    setComplaints(dbComplaints.map((c: any) => ({
         id: c.id,
         date: new Date(c.created_at).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }),
         title: c.title || (c.description || '').slice(0, 60) || 'Complaint',
@@ -137,17 +128,14 @@ const [zones, setZones] = useState<ZoneRecord[]>(defaultZones)
         createdAt: c.created_at,
         resolvedAt: c.resolved_at,
       })))
-    }
   }, [dbComplaints])
   useEffect(() => {
-    if (dbAttendance.length) {
-      setAttRecords(dbAttendance.map((a: any) => ({
-        id: a.id, staffId: a.staff_id, staffName: a.staff_name, zone: a.zone || '',
-        dateTime: a.marked_at || a.dateTime || '', gps: a.gps_lat && a.gps_lng ? `${a.gps_lat},${a.gps_lng}` : '',
-        photoFile: a.photo_url || a.photoFile || null, markedBy: a.marked_by || '',
-        mobile: a.mobile || '', agency: a.agency || '', accuracy: a.accuracy || '', remarks: a.remarks || '',
-      })))
-    }
+    setAttRecords(dbAttendance.map((a: any) => ({
+      id: a.id, staffId: a.staff_id, staffName: a.staff_name, zone: a.zone || '',
+      dateTime: a.marked_at || a.dateTime || '', gps: a.gps_lat && a.gps_lng ? `${a.gps_lat},${a.gps_lng}` : '',
+      photoFile: a.photo_url || a.photoFile || null, markedBy: a.marked_by || '',
+      mobile: a.mobile || '', agency: a.agency || '', accuracy: a.accuracy || '', remarks: a.remarks || '',
+    })))
   }, [dbAttendance])
 const [zoneFormOpen, setZoneFormOpen] = useState(false)
 const [editingZone, setEditingZone] = useState<ZoneRecord | null>(null)
@@ -178,7 +166,7 @@ const [editingAtt, setEditingAtt] = useState<AttendanceRow | null>(null)
 const [editingEmployee, setEditingEmployee] = useState<any>(null)
 const [logSearch, setLogSearch] = useState('')
 const [logActorFilter, setLogActorFilter] = useState('All Users')
-const [agencies, setAgencies] = useState<AgencyRecord[]>(defaultAgencies)
+const [agencies, setAgencies] = useState<AgencyRecord[]>([])
 const [agencyFormOpen, setAgencyFormOpen] = useState(false)
 const [editingAgency, setEditingAgency] = useState<AgencyRecord | null>(null)
 const [agencySearch, setAgencySearch] = useState('')
@@ -197,44 +185,7 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
 
   const t = translations[language]
 
-  const [officials, setOfficials] = useState([
-    {
-      id: 1,
-      name: 'Mr. Premjit Lal',
-      initials: 'MP',
-      username: '@mrpremjitlal',
-      employeeId: '9123',
-      designation: 'ED',
-      phone: '9868217057',
-      email: 'editpo@itpo.gov.in',
-      zones: 'All Zones (Entire Complex)',
-      status: 'Active'
-    },
-    {
-      id: 2,
-      name: 'Mrs. Sunita Sharma',
-      initials: 'SS',
-      username: '@sunitasharma',
-      employeeId: '9124',
-      designation: 'Manager',
-      phone: '9868217058',
-      email: 'sunita@itpo.gov.in',
-      zones: 'Hall 1-5',
-      status: 'Active'
-    },
-    {
-      id: 3,
-      name: 'Mr. Rajesh Kumar',
-      initials: 'RK',
-      username: '@rajeshkumar',
-      employeeId: '9125',
-      designation: 'Supervisor',
-      phone: '9868217059',
-      email: 'rajesh@itpo.gov.in',
-      zones: 'Hall 6-10',
-      status: 'Inactive'
-    }
-  ])
+  const [officials, setOfficials] = useState<any[]>([])
   const [editingOfficial, setEditingOfficial] = useState<any>(null)
 
   const [complaints, setComplaints] = useState<any[]>([])

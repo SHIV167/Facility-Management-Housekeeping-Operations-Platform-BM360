@@ -21,7 +21,7 @@ export default function ITPODashboardPage() {
   const [currentView, setCurrentView] = useState<ViewType>('overview')
   const [language, setLanguage] = useState<'en' | 'hi'>('en')
   const [headerSearch, setHeaderSearch] = useState('')
-  const [operationalZone, setOperationalZone] = useState('Hall 1-5')
+  const [operationalZone, setOperationalZone] = useState('All Zones (Entire Complex)')
   useEffect(() => {
     const z = localStorage.getItem('bm360_assigned_zone')
     if (z) setOperationalZone(z === 'All Campus Zones (Entire Complex)' ? 'All Zones (Entire Complex)' : z)
@@ -50,6 +50,22 @@ export default function ITPODashboardPage() {
       })))
     }
   }, [dbOfficials])
+
+  const ZONE_CARD_COLORS = ['bg-[#e6f7f4] text-[#0f766e]', 'bg-[#eef2ff] text-[#4f46e5]', 'bg-[#f3e8ff] text-[#7c3aed]', 'bg-[#fff7ed] text-[#ea580c]', 'bg-[#e8f8ef] text-[#16a34a]', 'bg-[#f3f4f6] text-[#6b7280]']
+  const zoneGroups: Record<string, string[]> = officials.reduce((acc: Record<string, string[]>, o: any) => {
+    const zs = Array.isArray(o.zonesList) && o.zonesList.length ? o.zonesList : (o.zones ? String(o.zones).split(',').map((z: string) => z.trim()).filter(Boolean) : ['Unassigned'])
+    zs.forEach((z: string) => {
+      const key = /all zones/i.test(z) ? 'All Zones (Campus-wide)' : z
+      acc[key] = acc[key] || []
+      if (!acc[key].includes(o.name)) acc[key].push(o.name)
+    })
+    return acc
+  }, {})
+  const zoneCards = Object.entries(zoneGroups).map(([zone, members], i) => ({
+    zone, members: members.slice(0, 4), count: `${members.length} official${members.length === 1 ? '' : 's'}`,
+    color: ZONE_CARD_COLORS[i % ZONE_CARD_COLORS.length],
+  }))
+  if (!zoneCards.length) zoneCards.push({ zone: 'Unassigned', members: ['No officials assigned'], count: '0 officials', color: 'bg-[#f3f4f6] text-[#6b7280]' })
 
   const recentActivities = [
     { id: 1, action: 'Complaint Resolved', official: 'Mr. Premjit Lal', complaintId: '#156', timestamp: '2 minutes ago', type: 'success' },
@@ -362,14 +378,7 @@ export default function ITPODashboardPage() {
             </div>
 
             <div className="grid grid-cols-3 gap-3">
-              {[
-                { zone: 'Hall 1-5', count: '2 officials', members: ['Mrs. Sunita Sharma', 'Ms. Priya Verma'], color: 'bg-[#e6f7f4] text-[#0f766e]' },
-                { zone: 'Hall 6-10', count: '1 official', members: ['Mr. Rajesh Kumar'], color: 'bg-[#eef2ff] text-[#4f46e5]' },
-                { zone: 'Hall 11-14', count: '1 official', members: ['Ms. Priya Verma'], color: 'bg-[#f3e8ff] text-[#7c3aed]' },
-                { zone: 'Parking Area', count: '1 official', members: ['Mr. Amit Singh'], color: 'bg-[#fff7ed] text-[#ea580c]' },
-                { zone: 'All Zones (Campus-wide)', count: '1 official', members: ['Mr. Premjit Lal'], color: 'bg-[#e8f8ef] text-[#16a34a]' },
-                { zone: 'Unassigned', count: '118 officials', members: ['Pending assignment'], color: 'bg-[#f3f4f6] text-[#6b7280]' },
-              ].map((z) => (
+              {zoneCards.map((z) => (
                 <div key={z.zone} className="bg-white rounded-xl border border-[#e8edf2] p-4 shadow-[0_1px_2px_rgba(16,24,40,0.04)]">
                   <div className="flex items-center justify-between mb-3">
                     <h3 className="text-[14px] font-semibold text-[#111827]">{z.zone}</h3>

@@ -10,12 +10,6 @@ import { translations } from '@/lib/translations'
 import { useComplaints, useOfficials, useUpdateComplaint, useDeleteComplaint } from '@/lib/hooks'
 import { SkeletonPage } from '@/components/Skeleton'
 
-const fallbackOfficials = [
-  { id: 1, name: 'Mr. Premjit Lal', initials: 'MP', username: '@mrpremjitlal', employeeId: '9123', designation: 'ED', phone: '9868217057', email: 'editpo@itpo.gov.in', zones: 'All Zones (Entire Complex)', zonesList: ['All Zones (Entire Complex)'], status: 'Active' },
-  { id: 2, name: 'Mrs. Sunita Sharma', initials: 'SS', username: '@sunitasharma', employeeId: '9124', designation: 'Manager', phone: '9868217058', email: 'sunita@itpo.gov.in', zones: 'Hall 1-5', zonesList: ['Hall 1-5'], status: 'Active' },
-  { id: 3, name: 'Mr. Rajesh Kumar', initials: 'RK', username: '@rajeshkumar', employeeId: '9125', designation: 'Supervisor', phone: '9868217059', email: 'rajesh@itpo.gov.in', zones: 'Hall 6-10', zonesList: ['Hall 6-10'], status: 'Inactive' },
-]
-
 const fallbackComplaints: any[] = []
 
 function OfficialDashboard() {
@@ -35,9 +29,9 @@ function OfficialDashboard() {
   }
   const params = useSearchParams()
   const officialId = Number(params.get('id') ?? '1')
-  const [officials, setOfficials] = useState(fallbackOfficials)
+  const [officials, setOfficials] = useState<any[]>([])
   const [allComplaints, setAllComplaints] = useState<any[]>(fallbackComplaints)
-  const official = officials.find((o) => o.id === officialId) ?? officials[0]
+  const official = officials.find((o) => o.id === officialId) ?? officials[0] ?? { id: officialId, name: 'Official', zones: '', zonesList: [], status: 'Active' }
 
   const [language, setLanguage] = useState<'en' | 'hi'>('en')
   const [activeView, setActiveView] = useState<'overview' | 'complaints' | 'zones' | 'reports'>('overview')
@@ -74,8 +68,7 @@ const [navTip, setNavTip] = useState<{ label: string; top: number } | null>(null
 
   // Sync React Query data to local state
   useEffect(() => {
-    if (dbOfficials.length) {
-      setOfficials(dbOfficials.map((o: any) => ({
+    setOfficials(dbOfficials.map((o: any) => ({
         id: o.id, name: o.name,
         initials: o.name.split(' ').map((w: string) => w[0]).join('').slice(0, 2).toUpperCase(),
         username: o.username || '', employeeId: o.employee_id || '', designation: o.designation || '',
@@ -84,12 +77,10 @@ const [navTip, setNavTip] = useState<{ label: string; top: number } | null>(null
         zonesList: Array.isArray(o.zones) ? o.zones : [],
         status: o.status || 'Active',
       })))
-    }
   }, [dbOfficials])
 
   useEffect(() => {
-    if (dbComplaints.length) {
-      setAllComplaints(dbComplaints.map((c: any) => ({
+    setAllComplaints(dbComplaints.map((c: any) => ({
         id: c.id, date: new Date(c.created_at).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }),
         title: c.title || (c.description || '').slice(0, 60) || 'Complaint', description: c.description || '',
         status: c.status === 'COMPLETED' || c.status === 'RESOLVED' ? 'COMPLETED' : 'PENDING',
@@ -102,7 +93,6 @@ const [navTip, setNavTip] = useState<{ label: string; top: number } | null>(null
         priority: c.priority || 'HIGH', reportedBy: c.reporter_name || 'Citizen', reporterRole: c.reported_by || 'ITPO Official',
         publicId: c.public_id, agencyId: c.agency_id ?? null, resolvedAt: c.resolved_at, createdAt: c.created_at, zone: c.zone
       })))
-    }
   }, [dbComplaints])
 
   const isAllZones = official.zonesList?.includes('All Zones (Entire Complex)') || official.zones.includes('All Zones')

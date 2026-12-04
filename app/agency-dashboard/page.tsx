@@ -13,7 +13,7 @@ import { logActivity } from '@/lib/activity'
 import { translations } from '@/lib/translations'
 import DocumentTitle from '@/components/DocumentTitle'
 import { useToast } from '@/components/Toast'
-import { useComplaints, useStaff } from '@/lib/hooks'
+import { useComplaints, useStaff, useZones } from '@/lib/hooks'
 import { SkeletonPage } from '@/components/Skeleton'
 
 export default function AgencyDashboardPage() {
@@ -22,7 +22,8 @@ export default function AgencyDashboardPage() {
   // React Query hooks
   const { data: dbComplaints = [], isLoading: complaintsLoading, refetch: refetchComplaints } = useComplaints()
   const { data: dbStaff = [], isLoading: staffLoading, refetch: refetchStaff } = useStaff()
-  const dataLoading = complaintsLoading || staffLoading
+  const { data: dbZones = [], isLoading: zonesLoading } = useZones()
+  const dataLoading = complaintsLoading || staffLoading || zonesLoading
 
   const [me, setMe] = useState<{ name: string; role: string; agency: string; agencyId: number | null }>({ name: '', role: '', agency: '', agencyId: null })
   const agencyName = me.agency || 'Agency'
@@ -73,8 +74,7 @@ export default function AgencyDashboardPage() {
   }, [])
   // Sync React Query data to local state
   useEffect(() => {
-    if (dbComplaints.length) {
-      setComplaints(dbComplaints.map((c: any) => ({
+    setComplaints(dbComplaints.map((c: any) => ({
         id: c.id, date: new Date(c.created_at).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }),
         title: c.title || (c.description || '').slice(0, 60) || 'Complaint', description: c.description || '',
         status: c.status === 'COMPLETED' || c.status === 'RESOLVED' ? 'COMPLETED' : 'PENDING',
@@ -87,19 +87,16 @@ export default function AgencyDashboardPage() {
         priority: c.priority || 'HIGH', reportedBy: c.reporter_name || 'Citizen', reporterRole: c.reported_by || 'ITPO Official',
         publicId: c.public_id, agencyId: c.agency_id ?? null, resolvedAt: c.resolved_at, createdAt: c.created_at, zone: c.zone
       })))
-    }
   }, [dbComplaints, me.agency])
 
   useEffect(() => {
-    if (dbStaff.length) {
-      const mapped = dbStaff.map((m: any) => ({
+    const mapped = dbStaff.map((m: any) => ({
         id: m.employee_id || 'SFM-'+m.id, dbId: m.id, agencyDbId: m.agency_id ?? null,
         name: m.name, role: m.role, designation: m.designation || m.role, username: m.username || '', phone: m.phone || '',
         agency: m.agency_name || agencyName, zones: m.zones || [], shift: m.shift || 'No Shift',
         status: m.status === 'Active' ? 'Active' : 'Pending'
       }))
-      setStaffMembers(mapped)
-    }
+    setStaffMembers(mapped)
   }, [dbStaff, agencyName])
   const [zoneModalOpen, setZoneModalOpen] = useState(false)
   const [overviewTab, setOverviewTab] = useState<'all' | 'pending' | 'completed'>('all')
@@ -196,12 +193,9 @@ const [fieldStaffFormOpen, setFieldStaffFormOpen] = useState(false)
         phone: m.phone || '',
         agency: m.agency || agencyName,
       }))
-    : [
-        { id: 1, name: 'Ramesh Singh', zone: 'Hall 1-5' },
-        { id: 2, name: 'Suresh Gupta', zone: 'Hall 6-10' },
-        { id: 3, name: 'Mahesh Verma', zone: 'Hall 11-14' },
-        { id: 4, name: 'Anil Sharma', zone: 'Parking Area' },
-      ]
+    : []
+
+  const zoneOptions = Array.from(new Set([...(dbZones || []).map((z: any) => z.name), 'All Zones']))
 
   // Load today's attendance from DB (survives refresh)
   useEffect(() => {
@@ -984,7 +978,7 @@ const [fieldStaffFormOpen, setFieldStaffFormOpen] = useState(false)
       <StaffEditModal
         open={editingStaff != null}
         staff={editingStaff ? { id: editingStaff.dbId, name: editingStaff.name, role: editingStaff.role, designation: editingStaff.designation, phone: editingStaff.phone, zones: editingStaff.zones, shift: editingStaff.shift, status: editingStaff.status, agencyId: me.agencyId } : null}
-        zones={['Admin Building', 'Hall 1', 'Hall 2-4', 'Hall 5', 'Hall 6', 'Hall 2-5 First Floors', 'Hall 11', 'Hall 12', 'Hall 14', 'Grand Canopy', 'All Zones']}
+        zones={zoneOptions}
         onClose={() => setEditingStaff(null)}
         onSaved={() => window.location.reload()}
       />

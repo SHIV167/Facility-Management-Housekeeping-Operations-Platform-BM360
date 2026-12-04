@@ -40,7 +40,7 @@ export default function AgencyDashboard() {
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState('All')
   const [myZones, setMyZones] = useState<string[]>([])
-  const [currentZone, setCurrentZone] = useState('Hall 5')
+  const [currentZone, setCurrentZone] = useState('')
   const [dateFilter, setDateFilter] = useState('Last 7 Days')
   const [zonePicker, setZonePicker] = useState(false)
   const [showQRScanner, setShowQRScanner] = useState(false)
@@ -85,7 +85,7 @@ export default function AgencyDashboard() {
         setMe({
           name: st.name, role: roleLabel, agency: st.agency_name || '', agencyId: st.agency_id ?? null, zones: zList,
         })
-        if (zList.length) setCurrentZone(zList[0])
+        setCurrentZone(zList.length ? zList[0] : 'All Zones')
       }
     } catch {} finally { setLoading(false); setRefreshing(false) }
   }, [session])
