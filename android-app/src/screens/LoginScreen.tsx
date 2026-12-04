@@ -7,6 +7,7 @@ import { useAuth } from '../lib/auth'
 import { useRouter } from 'expo-router'
 import { colors, spacing } from '../lib/theme'
 import { Ionicons } from '@expo/vector-icons'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 const { width: SCREEN_W, height: SCREEN_H } = Dimensions.get('window')
 
@@ -24,6 +25,7 @@ export default function LoginScreen() {
   const [countdown, setCountdown] = useState(20)
   const otpRefs = useRef<any[]>([])
   const marqueeAnim = useRef(new Animated.Value(0))
+  const insets = useSafeAreaInsets()
 
   // Marquee skyline aspect ratio: 1024x352 = 2.909
   const skylineRatio = 1024 / 352
@@ -98,6 +100,8 @@ export default function LoginScreen() {
   const bannerRatio = 1024 / 728
   const bannerWidth = SCREEN_W
   const bannerHeight = bannerWidth / bannerRatio
+  const footerOffset = insets.bottom + 16
+  const scrollBottomPadding = marqueeHeight + footerOffset + 88
 
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: '#F5F5F5' }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
@@ -112,7 +116,7 @@ export default function LoginScreen() {
 
       {/* White bottom section */}
       <View style={styles.content}>
-        <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingTop: 24, paddingBottom: marqueeHeight + 100 }} keyboardShouldPersistTaps="handled">
+        <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingTop: 24, paddingBottom: scrollBottomPadding }} keyboardShouldPersistTaps="handled">
           <Text style={styles.formTitle}>Welcome Back</Text>
           <Text style={styles.formSubtitle}>{adminMode ? 'Sign in with your credentials' : 'Enter your mobile number to continue'}</Text>
           {!adminMode && !otpSent && (
@@ -219,7 +223,7 @@ export default function LoginScreen() {
       </View>
 
       {/* Infinite scrolling skyline footer marquee */}
-      <View style={[styles.footerMarquee, { height: marqueeHeight }]} pointerEvents="none">
+      <View style={[styles.footerMarquee, { height: marqueeHeight, bottom: footerOffset }]} pointerEvents="none">
         <Animated.View style={[styles.marqueeTrack, { transform: [{ translateX: marqueeAnim.current }] }]}>
           {[0, 1].map((copy) => (
             <View key={copy} style={styles.marqueeSet}>

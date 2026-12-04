@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useCallback, useEffect, useState } from 'react'
 import { View, ActivityIndicator } from 'react-native'
 import { useRouter } from 'expo-router'
 import { useAuth } from '../lib/auth'
@@ -10,19 +10,14 @@ export default function Index() {
   const router = useRouter()
   const [showLoading, setShowLoading] = useState(true)
 
-  useEffect(() => {
-    if (loading) return
-    if (session) {
-      router.replace('/dashboard')
-    }
-  }, [session, loading])
-
-  const handleLoadingComplete = () => {
+  const handleLoadingComplete = useCallback(() => {
     setShowLoading(false)
-    if (!session && !loading) {
-      router.replace('/login')
-    }
-  }
+  }, [])
+
+  useEffect(() => {
+    if (showLoading || loading) return
+    router.replace(session ? '/dashboard' : '/login')
+  }, [showLoading, loading, session, router])
 
   if (showLoading) {
     return <LoadingScreen onComplete={handleLoadingComplete} />
