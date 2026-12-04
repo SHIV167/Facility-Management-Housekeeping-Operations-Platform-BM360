@@ -13,7 +13,7 @@ export function LoadingScreen({ onComplete }: { onComplete: () => void }) {
   return (
     <View style={styles.container}>
       <Image
-        source={require('../../assets/nataraja-loader.png')}
+        source={require('../../assets/loader-banner-panorama.jpg')}
         style={StyleSheet.absoluteFill}
         resizeMode="cover"
       />
