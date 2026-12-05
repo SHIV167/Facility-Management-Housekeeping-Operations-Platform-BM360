@@ -27,6 +27,16 @@ ALTER TABLE staff ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ DEFAULT now();
 ALTER TABLE complaints ADD COLUMN IF NOT EXISTS priority TEXT DEFAULT 'MEDIUM';
 ALTER TABLE complaints ADD COLUMN IF NOT EXISTS sla_minutes INT DEFAULT 60;
 -- Convert existing due_date from text to timestamptz if needed
-ALTER TABLE complaints ALTER COLUMN due_date TYPE TIMESTAMPTZ USING NULLIF(due_date, '')::TIMESTAMPTZ;
-ALTER TABLE complaints ALTER COLUMN due_date SET DEFAULT now();
+DO $$
+BEGIN
+  -- Check if due_date is not already TIMESTAMPTZ
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_name = 'complaints' AND column_name = 'due_date' AND data_type = 'character varying'
+  ) THEN
+    ALTER TABLE complaints ALTER COLUMN due_date DROP DEFAULT;
+    ALTER TABLE complaints ALTER COLUMN due_date TYPE TIMESTAMPTZ USING NULLIF(due_date, '')::TIMESTAMPTZ;
+    ALTER TABLE complaints ALTER COLUMN due_date SET DEFAULT now();
+  END IF;
+END $$;
 ALTER TABLE complaints ADD COLUMN IF NOT EXISTS agency_name TEXT DEFAULT '';
