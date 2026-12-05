@@ -1,31 +1,17 @@
 import crypto from 'crypto'
 import { cookies } from 'next/headers'
 import { queryOne } from '@/lib/db'
+import { signJwt, verifyJwt } from './jwt'
 
-const SECRET = process.env.SESSION_SECRET || 'bm360-dev-secret-change-me'
-const COOKIE = 'bm360_session'
-const TTL_MS = 1000 * 60 * 60 * 8 // 8 hours
+const COOKIE = 'bm360_jwt'
+const TTL_SEC = 8 * 60 * 60 // 8 hours
 
-function sign(payload: string) {
-  return crypto.createHmac('sha256', SECRET).update(payload).digest('hex')
+export function createSessionToken(userId: string, role: string, type: 'admin' | 'itpo' | 'agency' | 'citizen' = 'citizen') {
+  return signJwt({ uid: userId, role, type })
 }
 
-export function createSessionToken(userId: string, role: string) {
-  const expires = Date.now() + TTL_MS
-  const payload = Buffer.from(JSON.stringify({ uid: userId, role, exp: expires })).toString('base64url')
-  return `${payload}.${sign(payload)}`
-}
-
-export function verifySessionToken(token: string): { uid: string; role: string } | null {
-  try {
-    const [payload, sig] = token.split('.')
-    if (!payload || !sig || sign(payload) !== sig) return null
-    const data = JSON.parse(Buffer.from(payload, 'base64url').toString())
-    if (!data.exp || data.exp < Date.now()) return null
-    return { uid: data.uid, role: data.role }
-  } catch {
-    return null
-  }
+export function verifySessionToken(token: string): { uid: string; role: string; type: string } | null {
+  return verifyJwt(token)
 }
 
 export async function getSession() {
@@ -35,12 +21,12 @@ export async function getSession() {
   const s = verifySessionToken(token)
   if (!s) return null
   const admin = await queryOne('SELECT username, role FROM admins WHERE username=$1', [s.uid]).catch(() => null)
-  return { uid: s.uid, role: s.role, name: admin?.username || s.uid }
+  return { uid: s.uid, role: s.role, type: s.type, name: admin?.username || s.uid }
 }
 
 export async function setSessionCookie(token: string) {
   const store = await cookies()
-  store.set(COOKIE, token, { httpOnly: true, sameSite: 'lax', path: '/', maxAge: TTL_MS / 1000 })
+  store.set(COOKIE, token, { httpOnly: true, sameSite: 'lax', path: '/', maxAge: TTL_SEC })
 }
 
 export async function clearSessionCookie() {

@@ -14,7 +14,7 @@ export interface Session {
 interface AuthCtx {
   session: Session | null
   loading: boolean
-  loginMobile: (mobile: string, otp: string) => Promise<{ ok: boolean; error?: string }>
+  loginOtp: (identifier: string, otp: string) => Promise<{ ok: boolean; error?: string }>
   loginPassword: (username: string, password: string) => Promise<{ ok: boolean; error?: string }>
   logout: () => Promise<void>
   refresh: () => Promise<void>
@@ -46,21 +46,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => { hydrate() }, [hydrate])
 
-  const loginMobile = async (mobile: string, otp: string) => {
+  const loginOtp = async (identifier: string, otp: string) => {
     try {
-      const d = await api.post('/api/auth/login', { mobile, otp })
+      const d = await api.post('/api/auth/login', { identifier, otp })
       if (!d?.ok) return { ok: false, error: d?.error || 'Login failed' }
       await setToken(d.token)
-      // Resolve staff profile for agency-scoped data
       let staffId: number | undefined, agencyId: number | null = null
+      const isEmail = identifier.includes('@')
       try {
         const sd = await api.get('/api/staff')
-        const digits = mobile.replace(/\D/g, '')
-        const match = (sd.staff || []).find((s: any) =>
-          String(s.phone || '').replace(/\D/g, '').slice(-10) === digits.slice(-10))
+        const match = (sd.staff || []).find((s: any) => {
+          if (isEmail) return String(s.email || '').toLowerCase() === identifier.toLowerCase()
+          const digits = identifier.replace(/\D/g, '')
+          return String(s.phone || '').replace(/\D/g, '').slice(-10) === digits.slice(-10)
+        })
         if (match) { staffId = match.id; agencyId = match.agency_id ?? null }
       } catch {}
-      setSession({ token: d.token, role: d.role, name: d.name || mobile, uid: mobile, staffId, agencyId })
+      setSession({ token: d.token, role: d.role, name: d.name || identifier, uid: identifier, staffId, agencyId })
       return { ok: true }
     } catch (e: any) {
       return { ok: false, error: e?.message || 'Login failed' }
@@ -82,5 +84,5 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const logout = async () => { await setToken(null); setSession(null) }
   const refresh = hydrate
 
-  return <Ctx.Provider value={{ session, loading, loginMobile, loginPassword, logout, refresh }}>{children}</Ctx.Provider>
+  return <Ctx.Provider value={{ session, loading, loginOtp, loginPassword, logout, refresh }}>{children}</Ctx.Provider>
 }

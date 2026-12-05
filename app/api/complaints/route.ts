@@ -237,7 +237,22 @@ export async function PATCH(req: NextRequest) {
       [b.actor || 'Admin', b.role || 'Admin', String(complaintId), `${rows[0].public_id} edited`]).catch(() => {})
     return NextResponse.json({ ok: true, complaint: rows[0] })
   }
+  // Partial field updates — priority, agency assignment, assigned official.
+  // Runs alongside (or instead of) the status-only update below.
+  const pSets: string[] = []
+  const pVals: any[] = []
+  const pPut = (col: string, v: any) => { pVals.push(v); pSets.push(`${col}=$${pVals.length}`) }
+  if (b.priority !== undefined) pPut('priority', b.priority)
+  if (b.agencyId !== undefined || b.agency_id !== undefined) pPut('agency_id', b.agencyId ?? b.agency_id ?? null)
+  if (b.agencyName !== undefined || b.agency_name !== undefined) pPut('agency_name', b.agencyName ?? b.agency_name ?? '')
+  if (b.assignedOfficialId !== undefined || b.assigned_official_id !== undefined) pPut('assigned_official_id', b.assignedOfficialId ?? b.assigned_official_id ?? null)
+  if (pSets.length) {
+    pVals.push(complaintId)
+    await query(`UPDATE complaints SET ${pSets.join(', ')}, updated_at=now() WHERE id=$${pVals.length}`, pVals).catch(() => {})
+    if (b.status === undefined) return NextResponse.json({ ok: true })
+  }
   const status = b.status
+  if (status === undefined) return NextResponse.json({ ok: true })
   const actor = b.actor || 'System'
   const role = b.role || 'System'
   let rows: any[] = []

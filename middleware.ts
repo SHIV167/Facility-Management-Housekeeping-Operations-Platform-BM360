@@ -1,21 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { verifyJwt } from '@/lib/jwt'
 
-const SECRET = process.env.SESSION_SECRET || 'bm360-dev-secret-change-me'
-const COOKIE = 'bm360_session'
+const COOKIE = 'bm360_jwt'
 const enc = new TextEncoder()
 
-async function verify(token: string): Promise<{ uid: string; role: string; exp: number } | null> {
+async function verify(token: string): Promise<{ uid: string; role: string; type: string; exp?: number } | null> {
   try {
-    const [p, s] = token.split('.')
-    if (!p || !s) return null
-    const key = await crypto.subtle.importKey('raw', enc.encode(SECRET), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'])
-    const sig = await crypto.subtle.sign('HMAC', key, enc.encode(p))
-    const hex = Array.from(new Uint8Array(sig)).map((b) => b.toString(16).padStart(2, '0')).join('')
-    if (hex !== s) return null
-    const b64 = p.replace(/-/g, '+').replace(/_/g, '/')
-    const data = JSON.parse(atob(b64))
-    if (!data.exp || data.exp < Date.now()) return null
-    return data
+    return verifyJwt(token)
   } catch {
     return null
   }

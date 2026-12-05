@@ -3,10 +3,11 @@ import {
   View, Text, ScrollView, TouchableOpacity, TextInput, Image,
   RefreshControl, StyleSheet, Alert, Modal,
 } from 'react-native'
+import * as Location from 'expo-location'
 import { DashboardShell } from '../components/DashboardShell'
 import { Card, Button, Input, Badge, StatCard, EmptyState, AppModal, Toast, PhotoGallery } from '../components/ui'
 import { QRScanner } from '../components/QRScanner'
-import { api, photoUrl } from '../lib/api'
+import { api, photoUrl, uriToDataUrl } from '../lib/api'
 import { useServiceOptions } from '../lib/useServices'
 import { colors, spacing } from '../lib/theme'
 import { useAuth } from '../lib/auth'
@@ -285,6 +286,10 @@ export default function AgencyDashboard() {
       <ComplaintDetailModal
         complaint={detail} visible={!!detail} onClose={() => setDetail(null)}
         onComplete={(photos) => detail && completeComplaint(detail, photos)} showToast={showToast}
+        onDelete={(id) => {
+          setComplaints(complaints.filter((c) => c.id !== id))
+          load()
+        }}
       />
       {/* New complaint form */}
       <NewComplaintModal
@@ -358,13 +363,30 @@ function ComplaintRow({ c, onPress, sla }: { c: any; onPress: () => void; sla?: 
   )
 }
 
-function ComplaintDetailModal({ complaint, visible, onClose, onComplete, showToast }: { complaint: any; visible: boolean; onClose: () => void; onComplete: (photos: any[]) => void; showToast: (m: string, t?: 'success' | 'error' | 'info') => void }) {
+function ComplaintDetailModal({ complaint, visible, onClose, onComplete, showToast, onDelete }: { complaint: any; visible: boolean; onClose: () => void; onComplete: (photos: any[]) => void; showToast: (m: string, t?: 'success' | 'error' | 'info') => void; onDelete?: (id: number) => void }) {
   const [photos, setPhotos] = useState<any[]>([])
   const [uploading, setUploading] = useState(false)
   const [completing, setCompleting] = useState(false)
-  const [tab, setTab] = useState<'details' | 'photos'>('details')
+  const [tab, setTab] = useState<'details' | 'photos' | 'actions'>('details')
+  const [editMode, setEditMode] = useState(false)
+  const [editTitle, setEditTitle] = useState('')
+  const [editDesc, setEditDesc] = useState('')
+  const [editZone, setEditZone] = useState('')
+  const [editService, setEditService] = useState('')
+  const [editPriority, setEditPriority] = useState('')
 
-  useEffect(() => { setPhotos([]); setTab('details') }, [complaint?.id])
+  useEffect(() => {
+    setPhotos([])
+    setTab('details')
+    setEditMode(false)
+    if (complaint) {
+      setEditTitle(complaint.title || '')
+      setEditDesc(complaint.description || '')
+      setEditZone(complaint.zone || '')
+      setEditService(complaint.service || '')
+      setEditPriority(complaint.priority || 'MEDIUM')
+    }
+  }, [complaint?.id])
 
   const pickPhotos = async () => {
     const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsMultipleSelection: true, quality: 0.7 })
@@ -384,7 +406,6 @@ function ComplaintDetailModal({ complaint, visible, onClose, onComplete, showToa
     const existing = photosOf(complaint).length
     if (!existing && !photos.length) { showToast('Evidence photo required before completion', 'error'); return }
     setCompleting(true)
-    // Upload photos first via multipart
     if (photos.length) {
       setUploading(true)
       try {
@@ -399,6 +420,64 @@ function ComplaintDetailModal({ complaint, visible, onClose, onComplete, showToa
     setCompleting(false)
   }
 
+  const changeStatus = async (newStatus: string) => {
+    try {
+      await api.patch('/api/complaints', { id: complaint.id, status: newStatus, actor: 'Agency', role: 'Agency' })
+      showToast(`Status changed to ${newStatus}`)
+      onClose()
+      onComplete([])
+    } catch (e: any) { showToast(e.message || 'Failed to update status', 'error') }
+  }
+
+  const saveEdit = async () => {
+    try {
+      await api.patch('/api/complaints', {
+        id: complaint.id,
+        edit: true,
+        title: editTitle,
+        description: editDesc,
+        zone: editZone,
+        service: editService,
+        priority: editPriority,
+        status: complaint.status || 'PENDING',
+        complaintType: complaint.complaint_type || complaint.complaintType || 'General',
+        subArea: complaint.sub_area || complaint.subArea || '',
+        dueDate: complaint.dueDateIso || complaint.due_date || '',
+        slaMinutes: complaint.sla_minutes ?? 60,
+        agencyId: complaint.agency_id ?? complaint.agencyId ?? null,
+        agencyName: complaint.agency_name || '',
+        actor: 'Agency',
+        role: 'Agency',
+      })
+      showToast('Complaint updated')
+      setEditMode(false)
+      onClose()
+      onComplete([])
+    } catch (e: any) { showToast(e.message || 'Failed to update complaint', 'error') }
+  }
+
+  const handleDelete = () => {
+    Alert.alert(
+      'Delete Complaint',
+      `Are you sure you want to delete complaint ${complaint.public_id || '#' + complaint.id}? This action cannot be undone.`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              await api.del('/api/complaints', { id: complaint.id })
+              showToast('Complaint deleted', 'info')
+              onDelete?.(complaint.id)
+              onClose()
+            } catch (e: any) { showToast(e.message || 'Failed to delete', 'error') }
+          },
+        },
+      ]
+    )
+  }
+
   if (!visible || !complaint) return null
   const done = complaint.status === 'COMPLETED' || complaint.status === 'RESOLVED'
   const allPhotos = [...photosOf(complaint), ...photos.map((p) => p.uri)]
@@ -411,29 +490,57 @@ function ComplaintDetailModal({ complaint, visible, onClose, onComplete, showToa
         <Badge text={complaint.service || 'General'} />
       </View>
       <View style={{ flexDirection: 'row', marginBottom: spacing.md, backgroundColor: '#fff', borderRadius: 10, padding: 4 }}>
-        {(['details', 'photos'] as const).map((t) => (
+        {(['details', 'photos', 'actions'] as const).map((t) => (
           <TouchableOpacity key={t} onPress={() => setTab(t)} style={{ flex: 1, paddingVertical: 8, borderRadius: 8, backgroundColor: tab === t ? colors.primary : 'transparent', alignItems: 'center' }}>
-            <Text style={{ fontSize: 13, fontWeight: '700', color: tab === t ? '#fff' : colors.textSecondary }}>{t === 'details' ? 'Details' : 'Photos ' + String(allPhotos.length)}</Text>
+            <Text style={{ fontSize: 13, fontWeight: '700', color: tab === t ? '#fff' : colors.textSecondary }}>{t === 'details' ? 'Details' : t === 'photos' ? 'Photos ' + String(allPhotos.length) : 'Actions'}</Text>
           </TouchableOpacity>
         ))}
       </View>
 
       {tab === 'details' ? (
         <>
-          <DetailRow label="Title" value={complaint.title} />
-          <DetailRow label="Description" value={complaint.description} />
-          <DetailRow label="Zone" value={complaint.zone} />
-          <DetailRow label="Sub-area" value={complaint.sub_area} />
-          <DetailRow label="Service" value={complaint.service} />
-          <DetailRow label="Agency" value={complaint.agency_name} />
-          <DetailRow label="Reported By" value={complaint.reported_by || complaint.reporter_name} />
-          <DetailRow label="Due Date" value={complaint.dueDate} />
-          <DetailRow label="Created" value={complaint.created_at ? new Date(complaint.created_at).toLocaleString() : ''} />
-          {!done && (
-            <Button title={uploading ? 'Uploading photos…' : completing ? 'Completing…' : 'Mark Completed (photo required)'} icon="checkmark-done" loading={completing || uploading} onPress={doComplete} style={{ marginTop: spacing.sm }} />
+          {editMode ? (
+            <>
+              <Input label="Title" value={editTitle} onChangeText={setEditTitle} placeholder="Complaint title" />
+              <Input label="Description" value={editDesc} onChangeText={setEditDesc} placeholder="Describe the issue..." multiline />
+              <Input label="Zone" value={editZone} onChangeText={setEditZone} placeholder="Zone" />
+              <Text style={styles.label}>Service</Text>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: spacing.md }}>
+                {SERVICES.map((s) => (
+                  <TouchableOpacity key={s} onPress={() => setEditService(s)} style={[styles.chip, editService === s && styles.chipActive]}>
+                    <Text style={[styles.chipText, editService === s && { color: '#fff' }]}>{s}</Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+              <Text style={styles.label}>Priority</Text>
+              <View style={{ flexDirection: 'row', gap: 8, marginBottom: spacing.md }}>
+                {PRIORITIES.map((p) => (
+                  <TouchableOpacity key={p} onPress={() => setEditPriority(p)} style={[styles.chip, editPriority === p && { backgroundColor: p === 'CRITICAL' || p === 'HIGH' ? colors.danger : p === 'MEDIUM' ? colors.warning : colors.info }]}>
+                    <Text style={[styles.chipText, editPriority === p && { color: '#fff' }]}>{p}</Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+              <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+                <Button title="Save" icon="checkmark" onPress={saveEdit} style={{ flex: 1 }} />
+                <Button title="Cancel" variant="outline" onPress={() => setEditMode(false)} style={{ flex: 1 }} />
+              </View>
+            </>
+          ) : (
+            <>
+              <DetailRow label="Title" value={complaint.title} />
+              <DetailRow label="Description" value={complaint.description} />
+              <DetailRow label="Zone" value={complaint.zone} />
+              <DetailRow label="Sub-area" value={complaint.sub_area} />
+              <DetailRow label="Service" value={complaint.service} />
+              <DetailRow label="Agency" value={complaint.agency_name} />
+              <DetailRow label="Reported By" value={complaint.reported_by || complaint.reporter_name} />
+              <DetailRow label="Due Date" value={complaint.dueDate} />
+              <DetailRow label="Created" value={complaint.created_at ? new Date(complaint.created_at).toLocaleString() : ''} />
+              <Button title="Edit Complaint" icon="create-outline" variant="outline" onPress={() => setEditMode(true)} style={{ marginTop: spacing.sm }} />
+            </>
           )}
         </>
-      ) : (
+      ) : tab === 'photos' ? (
         <>
           <PhotoGallery photos={photosOf(complaint)} photoUrl={(f: string) => photoUrl(f) || f} />
           {photos.map((p, i) => <Image key={'new' + i} source={{ uri: p.uri }} style={styles.photo} resizeMode="cover" />)}
@@ -441,6 +548,21 @@ function ComplaintDetailModal({ complaint, visible, onClose, onComplete, showToa
             <Button title="Add Evidence Photos" icon="camera" variant="outline" onPress={pickPhotos} style={{ marginTop: spacing.sm }} />
           )}
           {done && !allPhotos.length && <Text style={styles.itemSub}>No photos attached</Text>}
+        </>
+      ) : (
+        <>
+          <Text style={styles.sectionTitle}>Status Actions</Text>
+          {!done && (
+            <Button title="Mark Completed (photo required)" icon="checkmark-done" loading={completing || uploading} onPress={doComplete} style={{ marginBottom: spacing.sm }} />
+          )}
+          {done && (
+            <Button title="Reopen Complaint" icon="refresh" variant="outline" onPress={() => changeStatus('PENDING')} style={{ marginBottom: spacing.sm }} />
+          )}
+          <Button title="Mark In Progress" icon="time" variant="outline" onPress={() => changeStatus('IN_PROGRESS')} style={{ marginBottom: spacing.sm }} />
+          <Button title="Mark Resolved" icon="checkmark-circle" variant="outline" onPress={() => changeStatus('RESOLVED')} style={{ marginBottom: spacing.sm }} />
+
+          <Text style={[styles.sectionTitle, { marginTop: spacing.lg }]}>Danger Zone</Text>
+          <Button title="Delete Complaint" icon="trash" variant="danger" onPress={handleDelete} />
         </>
       )}
     </AppModal>
@@ -487,18 +609,15 @@ function NewComplaintModal({ visible, onClose, zones, agencyId, me, myZones, onC
     if (!zone && allowedZones.length) { showToast('Please select a zone', 'error'); return }
     setSaving(true)
     try {
-      const fd = new FormData()
-      fd.append('title', title.trim() || desc.trim().slice(0, 60))
-      fd.append('description', desc.trim())
-      fd.append('zone', zone)
-      fd.append('service', service)
-      fd.append('priority', priority)
-      fd.append('source', 'Agency')
-      fd.append('reportedBy', 'Agency')
-      fd.append('name', me.name)
-      if (agencyId) fd.append('agencyId', String(agencyId))
-      photos.forEach((p) => fd.append('addPhotos', p as any))
-      await api.post('/api/complaints', fd)
+      const photoData = (await Promise.all(photos.map((p) => uriToDataUrl(p.uri).catch(() => null)))).filter(Boolean)
+      await api.post('/api/complaints', {
+        title: title.trim() || desc.trim().slice(0, 60),
+        description: desc.trim(),
+        zone, service, priority,
+        source: 'Agency', reportedBy: 'Agency', name: me.name,
+        agencyId: agencyId || undefined,
+        photos: photoData,
+      })
       onCreated()
     } catch (e: any) { showToast(e.message || 'Failed to register complaint', 'error') }
     setSaving(false)
@@ -560,6 +679,9 @@ function AttendanceTab({ staff, me, zones, onDone, showToast }: any) {
   const [photoBase64, setPhotoBase64] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const [pickerOpen, setPickerOpen] = useState(false)
+  const [location, setLocation] = useState<{ lat: number; lng: number; accuracy: number } | null>(null)
+  const [locationError, setLocationError] = useState<string | null>(null)
+  const [retryCount, setRetryCount] = useState(0)
 
   useEffect(() => {
     api.get('/api/attendance').then((d) => setRecords(d.records || [])).catch(() => {})
@@ -567,6 +689,35 @@ function AttendanceTab({ staff, me, zones, onDone, showToast }: any) {
 
   const today = new Date().toDateString()
   const todayRecords = records.filter((r) => new Date(r.marked_at || r.dateTime || r.timestamp).toDateString() === today)
+
+  const getCurrentLocation = async () => {
+    try {
+      const { status } = await Location.requestForegroundPermissionsAsync()
+      if (status !== 'granted') {
+        setLocationError('Location permission denied')
+        return null
+      }
+
+      const loc = await Location.getCurrentPositionAsync({
+        accuracy: Location.Accuracy.Balanced,
+      })
+
+      setLocation({
+        lat: loc.coords.latitude,
+        lng: loc.coords.longitude,
+        accuracy: loc.coords.accuracy || 0,
+      })
+      setLocationError(null)
+      return {
+        lat: loc.coords.latitude,
+        lng: loc.coords.longitude,
+        accuracy: loc.coords.accuracy || 0,
+      }
+    } catch (e: any) {
+      setLocationError(e.message || 'Failed to get location')
+      return null
+    }
+  }
 
   const takePhoto = async () => {
     const perm = await ImagePicker.requestCameraPermissionsAsync()
@@ -585,27 +736,76 @@ function AttendanceTab({ staff, me, zones, onDone, showToast }: any) {
   }
 
   const mark = async () => {
-    if (!selStaff) { showToast('Select a staff member', 'error'); return }
+    // Validation
+    if (!selStaff) {
+      showToast('Please select a staff member', 'error')
+      return
+    }
+
+    const zone = selZone || me.zones?.[0] || ''
+    if (!zone) {
+      showToast('Please enter or select a zone', 'error')
+      return
+    }
+
     setSaving(true)
+    setLocationError(null)
+
     try {
+      // Get current location
+      const loc = await getCurrentLocation()
+      const gpsString = loc ? `${loc.lat},${loc.lng}` : ''
+      const accuracy = loc ? `${Math.round(loc.accuracy)}m` : ''
+
+      const staffId = selStaff.id || selStaff.dbId
+      if (!staffId) {
+        showToast('Invalid staff selection', 'error')
+        setSaving(false)
+        return
+      }
+
       await api.post('/api/attendance', {
-        staffId: selStaff.dbId || selStaff.id,
+        staffId: staffId,
         staffName: selStaff.name,
-        zone: selZone || me.zones?.[0] || '',
+        zone: zone,
         timestamp: new Date().toISOString(),
-        gps: '',
+        gps: gpsString,
+        accuracy: accuracy,
         photo: photoBase64 || undefined,
         mobile: selStaff.phone || '',
         agency: me.agency || '',
         remarks: remarks || 'Daily attendance check-in',
       })
-      showToast('Attendance marked')
-      setSelStaff(null); setSelZone(''); setRemarks(''); setPhoto(null); setPhotoBase64(null)
+
+      showToast('Attendance marked successfully')
+      setSelStaff(null)
+      setSelZone('')
+      setRemarks('')
+      setPhoto(null)
+      setPhotoBase64(null)
+      setLocation(null)
+      setRetryCount(0)
       onDone()
+
       const d = await api.get('/api/attendance').catch(() => ({ records: [] }))
       setRecords(d.records || [])
-    } catch (e: any) { showToast(e.message || 'Failed to mark attendance', 'error') }
-    setSaving(false)
+    } catch (e: any) {
+      const errorMsg = e.message || 'Failed to mark attendance'
+      showToast(errorMsg, 'error')
+
+      // Retry logic (max 3 retries)
+      if (retryCount < 3) {
+        setRetryCount(retryCount + 1)
+        setTimeout(() => {
+          showToast(`Retrying... (${retryCount + 1}/3)`, 'info')
+          mark()
+        }, 2000)
+      } else {
+        setRetryCount(0)
+      }
+    } finally {
+      setSaving(false)
+    }
   }
 
   return (
@@ -616,8 +816,13 @@ function AttendanceTab({ staff, me, zones, onDone, showToast }: any) {
           <Text style={{ color: selStaff ? colors.text : colors.textMuted, fontSize: 14 }}>{selStaff ? selStaff.name : 'Select staff member'}</Text>
           <Ionicons name="chevron-down" size={16} color={colors.textMuted} />
         </TouchableOpacity>
-        <Input label="Zone" value={selZone} onChangeText={setSelZone} placeholder="e.g. Hall 1" />
+        <Input label="Zone" value={selZone} onChangeText={setSelZone} placeholder={me.zones?.[0] || 'e.g. Hall 1'} />
         <Input label="Remarks" value={remarks} onChangeText={setRemarks} placeholder="Optional notes" />
+        {locationError && (
+          <Text style={{ color: colors.danger, fontSize: 12, marginBottom: spacing.sm }}>
+            {locationError}
+          </Text>
+        )}
         <View style={{ flexDirection: 'row', gap: spacing.sm, marginBottom: spacing.md }}>
           <Button title={photo ? 'Photo added ✓' : 'Capture Photo'} icon="camera" variant="outline" onPress={takePhoto} style={{ flex: 1 }} />
         </View>
@@ -640,7 +845,7 @@ function AttendanceTab({ staff, me, zones, onDone, showToast }: any) {
       <AppModal visible={pickerOpen} onClose={() => setPickerOpen(false)} title="Select Staff">
         <ScrollView style={{ maxHeight: 400 }}>
           {staff.map((s: any) => (
-            <TouchableOpacity key={s.id} onPress={() => { setSelStaff({ ...s, dbId: s.id }); setPickerOpen(false) }} style={styles.zoneRow}>
+            <TouchableOpacity key={s.id} onPress={() => { setSelStaff(s); setPickerOpen(false) }} style={styles.zoneRow}>
               <View>
                 <Text style={styles.itemTitle}>{s.name}</Text>
                 <Text style={styles.itemSub}>{s.designation || s.role} • {s.phone}</Text>

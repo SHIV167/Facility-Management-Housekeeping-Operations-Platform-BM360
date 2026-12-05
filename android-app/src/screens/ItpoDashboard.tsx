@@ -202,7 +202,7 @@ function ComplaintRow({ c, onPress, sla }: { c: any; onPress: () => void; sla?: 
   )
 }
 
-function ComplaintDetailModal({ complaint, visible, onClose }: any) {
+function ComplaintDetailModal({ complaint, visible, onClose, showToast, onStatusChange, onDelete }: any) {
   if (!visible || !complaint) return null
   let photos: string[] = []
   try { const p = typeof complaint.photos === 'string' ? JSON.parse(complaint.photos) : complaint.photos; if (Array.isArray(p)) photos = p } catch {}

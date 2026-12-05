@@ -5,6 +5,7 @@ import {
 } from 'react-native'
 import { useAuth } from '../lib/auth'
 import { useRouter } from 'expo-router'
+import { api, API_BASE } from '../lib/api'
 import { colors, spacing } from '../lib/theme'
 import { Ionicons } from '@expo/vector-icons'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -12,10 +13,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 const { width: SCREEN_W, height: SCREEN_H } = Dimensions.get('window')
 
 export default function LoginScreen() {
-  const { loginMobile, loginPassword } = useAuth()
+  const { loginOtp, loginPassword } = useAuth()
   const router = useRouter()
   const [adminMode, setAdminMode] = useState(false)
-  const [mobile, setMobile] = useState('')
+  const [identifier, setIdentifier] = useState('') // mobile or email
+  const [isEmail, setIsEmail] = useState(false)
   const [otp, setOtp] = useState(['', '', '', '', '', ''])
   const [otpSent, setOtpSent] = useState(false)
   const [username, setUsername] = useState('')
@@ -58,18 +60,43 @@ export default function LoginScreen() {
 
   const otpValue = otp.join('')
 
-  const sendOtp = () => {
-    const digits = mobile.replace(/\D/g, '')
-    if (digits.length !== 10) { setError('Enter a valid 10-digit mobile number'); return }
+  const handleIdentifierChange = (text: string) => {
+    const input = text.trim()
+    setIsEmail(input.includes('@'))
+    setIdentifier(input)
+  }
+
+  const sendOtp = async () => {
+    if (!identifier.trim()) { setError('Enter mobile number or email'); return }
+    if (!isEmail) {
+      const digits = identifier.replace(/\D/g, '')
+      if (digits.length !== 10) { setError('Enter a valid 10-digit mobile number'); return }
+    }
+    if (isEmail && !identifier.includes('@')) { setError('Enter a valid email address'); return }
     setError('')
-    setOtpSent(true)
-    setCountdown(20)
+    setLoading(true)
+    try {
+      const res = await fetch(`${API_BASE}/api/auth/send-otp`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ identifier, type: isEmail ? 'email' : 'mobile' }),
+      })
+      const d = await res.json().catch(() => ({}))
+      if (!d.ok) { setError(d.error || 'Failed to send OTP'); setLoading(false); return }
+      // In dev mode, show OTP
+      if (d.devOtp) { setError(`Dev OTP: ${d.devOtp}`) }
+      setOtpSent(true)
+      setCountdown(20)
+    } catch {
+      setError('Failed to send OTP')
+    }
+    setLoading(false)
   }
 
   const submitMobile = async () => {
     if (otpValue.length !== 6) { setError('Enter the 6-digit verification code'); return }
     setLoading(true); setError('')
-    const r = await loginMobile(mobile, otpValue)
+    const r = await loginOtp(identifier, otpValue)
     setLoading(false)
     if (!r.ok) { setError(r.error || 'Login failed'); return }
     router.replace('/dashboard')
@@ -123,20 +150,21 @@ export default function LoginScreen() {
             <>
               <View style={styles.inputRow}>
                 <View style={styles.inputIconWrap}>
-                  <Ionicons name="call" size={18} color="#FF6B35" />
+                  <Ionicons name={isEmail ? "mail" : "call"} size={18} color="#FF6B35" />
                 </View>
                 <TextInput
-                  value={mobile}
-                  onChangeText={(t) => setMobile(t.replace(/\D/g, '').slice(0, 10))}
-                  placeholder="Enter 10-digit Mobile Number"
+                  value={identifier}
+                  onChangeText={handleIdentifierChange}
+                  placeholder={isEmail ? "Enter email address" : "Enter 10-digit Mobile Number"}
                   placeholderTextColor="#9CA3AF"
-                  keyboardType="number-pad"
-                  maxLength={10}
+                  keyboardType={isEmail ? "email-address" : "number-pad"}
+                  maxLength={isEmail ? undefined : 10}
+                  autoCapitalize="none"
                   style={styles.input}
                 />
               </View>
-              <TouchableOpacity style={styles.loginBtn} onPress={sendOtp}>
-                <Text style={styles.loginBtnText}>Login</Text>
+              <TouchableOpacity style={styles.loginBtn} onPress={sendOtp} disabled={loading}>
+                {loading ? <ActivityIndicator color="#fff" /> : <Text style={styles.loginBtnText}>Login</Text>}
                 <Ionicons name="arrow-forward" size={18} color="#fff" />
               </TouchableOpacity>
             </>
@@ -157,8 +185,8 @@ export default function LoginScreen() {
               <Text style={styles.otpTitle}>Enter OTP</Text>
               <Text style={styles.otpSubtitle}>We have sent a 6-digit code to</Text>
               <View style={styles.phoneRow}>
-                <Ionicons name="call-outline" size={16} color="#1E3A8A" />
-                <Text style={styles.phoneNumber}>{mobile}</Text>
+                <Ionicons name={isEmail ? "mail-outline" : "call-outline"} size={16} color="#1E3A8A" />
+                <Text style={styles.phoneNumber}>{identifier}</Text>
               </View>
 
               {/* 6 OTP boxes */}
@@ -189,8 +217,8 @@ export default function LoginScreen() {
                 {loading ? <ActivityIndicator color="#fff" /> : <Text style={styles.verifyBtnText}>Verify</Text>}
               </TouchableOpacity>
 
-              <TouchableOpacity onPress={() => { setOtpSent(false); setOtp(['', '', '', '', '', '']); setError('') }} style={{ marginTop: spacing.md, alignSelf: 'center' }}>
-                <Text style={styles.linkText}>← Change mobile number</Text>
+              <TouchableOpacity onPress={() => { setOtpSent(false); setOtp(['', '', '', '', '', '']); setError(''); setIdentifier('') }} style={{ marginTop: spacing.md, alignSelf: 'center' }}>
+                <Text style={styles.linkText}>← Change {isEmail ? 'email' : 'mobile number'}</Text>
               </TouchableOpacity>
             </>
           )}

@@ -10,7 +10,7 @@ export default function LoginPage() {
   const { t } = useLanguage()
   const { toast } = useToast()
   const [step, setStep] = useState(1)
-  const [mobileNumber, setMobileNumber] = useState('')
+  const [identifier, setIdentifier] = useState('') // can be mobile or email
   const [otp, setOtp] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
@@ -18,25 +18,53 @@ export default function LoginPage() {
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
 
-  const STATIC_OTP = '123456'
+  const isEmail = identifier.includes('@')
 
-  const handleStep1Submit = (e: React.FormEvent) => {
+  const handleStep1Submit = async (e: React.FormEvent) => {
     e.preventDefault()
     setError('')
 
-    if (mobileNumber.length < 10) {
+    if (!identifier.trim()) {
+      setError('Enter mobile number or email')
+      return
+    }
+
+    const digits = identifier.replace(/\D/g, '')
+    if (!isEmail && digits.length < 10) {
       setError(t('validMobileSimple'))
       return
     }
 
+    if (isEmail && !identifier.includes('@')) {
+      setError('Enter a valid email address')
+      return
+    }
+
     setLoading(true)
-    setTimeout(() => {
-      setLoading(false)
+    try {
+      const res = await fetch('/api/auth/send-otp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ identifier, type: isEmail ? 'email' : 'mobile' }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!data.ok) {
+        setError(data.error || 'Failed to send OTP')
+        setLoading(false)
+        return
+      }
+      // In dev mode, show the OTP
+      if (data.devOtp) {
+        toast(`Dev OTP: ${data.devOtp}`, 'info')
+      }
       setStep(2)
-    }, 1000)
+    } catch {
+      setError('Failed to send OTP')
+    }
+    setLoading(false)
   }
 
-  const handleStep2Submit = (e: React.FormEvent) => {
+  const handleStep2Submit = async (e: React.FormEvent) => {
     e.preventDefault()
     setError('')
 
@@ -46,41 +74,28 @@ export default function LoginPage() {
     }
 
     setLoading(true)
-    setTimeout(() => {
-      setLoading(false)
-      if (otp === STATIC_OTP) {
-        fetch('/api/auth/login', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ mobile: mobileNumber, otp }),
-        }).then((r) => r.json()).then((d) => {
-          if (!d?.ok) {
-            localStorage.removeItem('isLoggedIn')
-            setError(d?.error || t('loginFailed'))
-            return
-          }
-          const role = d.role || 'User'
-          localStorage.setItem('userRole', role)
-          window.location.href = (role === 'Agency Manager' || role === 'Agency Supervisor' || role === 'Field Staff') ? '/agency-dashboard' : '/itpo-dashboard'
-        }).catch(() => { window.location.href = '/itpo-dashboard' })
-        localStorage.setItem('isLoggedIn', 'true')
-        localStorage.setItem('mobileNumber', mobileNumber)
-        try {
-          const zones = JSON.parse(localStorage.getItem('bm360_zones') || '[]')
-          const allArea = zones.find((z: { id?: number; name?: string }) => z.id === 0 || z.name === 'All Campus Zones (Entire Complex)')
-          const allowed = (allArea?.accessMobile || '').split(',').map((m: string) => m.trim()).filter(Boolean)
-          const matched = allowed.includes(mobileNumber) ? allArea : null
-          if (matched) {
-            localStorage.setItem('bm360_assigned_zone', matched.name)
-            logActivity(mobileNumber, 'User', 'Zone Access Granted', `Mapped to zone: ${matched.name}`)
-          } else {
-            localStorage.removeItem('bm360_assigned_zone')
-          }
-        } catch {}
-      } else {
-        setError(t('invalidOtpErr'))
+    try {
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ identifier, otp }),
+      })
+      const d = await res.json().catch(() => ({}))
+      if (!d?.ok) {
+        localStorage.removeItem('isLoggedIn')
+        setError(d?.error || t('loginFailed'))
+        setLoading(false)
+        return
       }
-    }, 1000)
+      const role = d.role || 'User'
+      localStorage.setItem('isLoggedIn', 'true')
+      localStorage.setItem('userRole', role)
+      localStorage.setItem('identifier', identifier)
+      window.location.href = (role === 'Agency Manager' || role === 'Agency Supervisor' || role === 'Field Staff') ? '/agency-dashboard' : '/itpo-dashboard'
+    } catch {
+      setError(t('serviceUnavailable'))
+    }
+    setLoading(false)
   }
 
   const handleAdminSubmit = (e: React.FormEvent) => {
@@ -100,7 +115,7 @@ export default function LoginPage() {
       if (d.ok) {
         localStorage.setItem('isLoggedIn', 'true')
         localStorage.setItem('userRole', d.role || 'Admin')
-        localStorage.setItem('mobileNumber', username.trim())
+        localStorage.setItem('identifier', username.trim())
         localStorage.removeItem('bm360_assigned_zone')
         window.location.href = d.role === 'ITPO Official'
           ? `/official-dashboard?id=${d.officialId}`
@@ -340,7 +355,7 @@ export default function LoginPage() {
               <p className="text-gray-500 leading-relaxed">
                 {step === 1
                   ? t('signInWorkspace')
-                  : `${t('codeSentTo')} +91 ${mobileNumber || t('yourNumber')}.`
+                  : isEmail ? `OTP sent to ${identifier}` : `${t('codeSentTo')} +91 ${identifier}.`
                 }
               </p>
             </div>
@@ -395,27 +410,31 @@ export default function LoginPage() {
               </form>
             ) : step === 1 ? (
               <form onSubmit={handleStep1Submit} className="space-y-6">
-                {/* Mobile Number */}
+                {/* Mobile or Email */}
                 <div>
-                  <label htmlFor="mobile" className="block text-sm font-semibold text-gray-700 mb-2.5">
-                    {t('mobileNumberLabel')}
+                  <label htmlFor="identifier" className="block text-sm font-semibold text-gray-700 mb-2.5">
+                    Mobile Number or Email
                   </label>
                   <div className="relative group">
-                    <span className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500 font-semibold text-lg border-r border-gray-200 pr-4 text-sm sm:text-base">
-                      +91
-                    </span>
+                    {!isEmail && (
+                      <span className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500 font-semibold text-lg border-r border-gray-200 pr-4 text-sm sm:text-base">
+                        +91
+                      </span>
+                    )}
                     <input
-                      type="tel"
-                      id="mobile"
-                      value={mobileNumber}
-                      onChange={(e) => setMobileNumber(e.target.value.replace(/\D/g, '').slice(0, 10))}
-                      placeholder="98765 43210"
-                      className="w-full pl-20 pr-4 py-2.5 border-2 border-gray-200 rounded-xl sm:py-3 focus:outline-none focus:ring-4 focus:ring-teal-500/10 focus:border-[#1b8f84] text-sm sm:text-base text-gray-900 bg-gray-50/50 placeholder-gray-400 transition-all duration-200"
+                      type={isEmail ? 'email' : 'tel'}
+                      id="identifier"
+                      value={identifier}
+                      onChange={(e) => setIdentifier(e.target.value)}
+                      placeholder={isEmail ? 'you@example.com' : '98765 43210'}
+                      className={`w-full ${!isEmail ? 'pl-20' : 'pl-4'} pr-4 py-2.5 border-2 border-gray-200 rounded-xl sm:py-3 focus:outline-none focus:ring-4 focus:ring-teal-500/10 focus:border-[#1b8f84] text-sm sm:text-base text-gray-900 bg-gray-50/50 placeholder-gray-400 transition-all duration-200`}
                       required
-                      maxLength={10}
+                      maxLength={isEmail ? undefined : 10}
                     />
                   </div>
-                  <p className="mt-2 text-xs text-gray-400">{t('enter10Digit')}</p>
+                  <p className="mt-2 text-xs text-gray-400">
+                    {isEmail ? 'Enter your registered email address' : 'Enter 10-digit mobile number'}
+                  </p>
                 </div>
 
                 {/* Submit Button */}
@@ -488,7 +507,7 @@ export default function LoginPage() {
                   </div>
                   <div className="mt-4 p-3 bg-teal-50 border border-teal-100 rounded-lg text-center">
                     <p className="text-sm text-teal-700">
-                      {t('demoOtp')} <span className="font-bold text-teal-900 text-base tracking-widest">{STATIC_OTP}</span>
+                      In development mode, OTP is returned in the response. In production, OTP is sent via SMS/email.
                     </p>
                   </div>
                 </div>

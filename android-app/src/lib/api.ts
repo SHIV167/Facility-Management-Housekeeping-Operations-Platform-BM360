@@ -48,6 +48,16 @@ export const api = {
     request(path, { method: 'DELETE', body: JSON.stringify(body ?? {}) }),
 }
 
+export async function uriToDataUrl(uri: string): Promise<string> {
+  const blob = await (await fetch(uri)).blob()
+  return await new Promise<string>((resolve, reject) => {
+    const r = new FileReader()
+    r.onloadend = () => resolve(r.result as string)
+    r.onerror = () => reject(new Error('Failed to read image'))
+    r.readAsDataURL(blob)
+  })
+}
+
 export function photoUrl(file: string | null | undefined): string | null {
   if (!file) return null
   if (file.startsWith('http')) return file

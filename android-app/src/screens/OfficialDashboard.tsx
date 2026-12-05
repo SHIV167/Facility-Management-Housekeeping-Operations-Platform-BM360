@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react'
-import { View, Text, ScrollView, TouchableOpacity, TextInput, RefreshControl, StyleSheet } from 'react-native'
+import { View, Text, ScrollView, TouchableOpacity, TextInput, RefreshControl, StyleSheet, Alert } from 'react-native'
 import { DashboardShell } from '../components/DashboardShell'
 import { Card, Button, Input, Badge, StatCard, EmptyState, AppModal, Toast } from '../components/ui'
 import { api, photoUrl } from '../lib/api'
@@ -179,7 +179,7 @@ export default function OfficialDashboard() {
         )}
       </ScrollView>
 
-      <ComplaintDetailModal complaint={detail} visible={!!detail} onClose={() => setDetail(null)} showToast={showToast} />
+      <ComplaintDetailModal complaint={detail} visible={!!detail} onClose={() => setDetail(null)} showToast={showToast} onStatusChange={() => load()} onDelete={() => { setComplaints(complaints.filter((c) => c.id !== detail.id)); load() }} />
       <NewComplaintModal visible={showForm} onClose={() => setShowForm(false)} official={official} zones={zones} zonesList={zonesList} isAllZones={isAllZones}
         onCreated={() => { setShowForm(false); showToast('Complaint registered'); load() }} showToast={showToast} />
     </DashboardShell>
@@ -208,37 +208,177 @@ function ComplaintRow({ c, onPress, sla }: { c: any; onPress: () => void; sla?: 
   )
 }
 
-function ComplaintDetailModal({ complaint, visible, onClose, showToast }: any) {
+function ComplaintDetailModal({ complaint, visible, onClose, showToast, onStatusChange, onDelete }: any) {
+  const [tab, setTab] = useState<'details' | 'photos' | 'actions'>('details')
+  const [editMode, setEditMode] = useState(false)
+  const [editTitle, setEditTitle] = useState('')
+  const [editDesc, setEditDesc] = useState('')
+  const [editZone, setEditZone] = useState('')
+  const [editService, setEditService] = useState('')
+  const [editPriority, setEditPriority] = useState('')
+
+  useEffect(() => {
+    setTab('details')
+    setEditMode(false)
+    if (complaint) {
+      setEditTitle(complaint.title || '')
+      setEditDesc(complaint.description || '')
+      setEditZone(complaint.zone || '')
+      setEditService(complaint.service || '')
+      setEditPriority(complaint.priority || 'MEDIUM')
+    }
+  }, [complaint?.id])
+
   if (!visible || !complaint) return null
   let photos: string[] = []
   try { const p = typeof complaint.photos === 'string' ? JSON.parse(complaint.photos) : complaint.photos; if (Array.isArray(p)) photos = p } catch {}
   if (!photos.length && complaint.photo_url) photos = [complaint.photo_url]
   const done = complaint.status === 'COMPLETED' || complaint.status === 'RESOLVED'
+
+  const changeStatus = async (newStatus: string) => {
+    try {
+      await api.patch('/api/complaints', { id: complaint.id, status: newStatus, actor: 'ITPO Official', role: 'ITPO Official' })
+      showToast(`Status changed to ${newStatus}`)
+      onStatusChange?.()
+      onClose()
+    } catch (e: any) { showToast(e.message || 'Failed to update status', 'error') }
+  }
+
+  const saveEdit = async () => {
+    try {
+      await api.patch('/api/complaints', {
+        id: complaint.id,
+        edit: true,
+        title: editTitle,
+        description: editDesc,
+        zone: editZone,
+        service: editService,
+        priority: editPriority,
+        status: complaint.status || 'PENDING',
+        complaintType: complaint.complaint_type || complaint.complaintType || 'General',
+        subArea: complaint.sub_area || complaint.subArea || '',
+        dueDate: complaint.dueDateIso || complaint.due_date || '',
+        slaMinutes: complaint.sla_minutes ?? 60,
+        agencyId: complaint.agency_id ?? complaint.agencyId ?? null,
+        agencyName: complaint.agency_name || '',
+        actor: 'ITPO Official',
+        role: 'ITPO Official',
+      })
+      showToast('Complaint updated')
+      setEditMode(false)
+      onStatusChange?.()
+      onClose()
+    } catch (e: any) { showToast(e.message || 'Failed to update complaint', 'error') }
+  }
+
+  const handleDelete = () => {
+    Alert.alert(
+      'Delete Complaint',
+      `Are you sure you want to delete complaint ${complaint.public_id || '#' + complaint.id}?`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              await api.del('/api/complaints', { id: complaint.id })
+              showToast('Complaint deleted', 'info')
+              onDelete?.()
+              onClose()
+            } catch (e: any) { showToast(e.message || 'Failed to delete', 'error') }
+          },
+        },
+      ]
+    )
+  }
+
   return (
     <AppModal visible={visible} onClose={onClose} title={complaint.public_id || `#${complaint.id}`}>
       <View style={{ flexDirection: 'row', gap: 8, marginBottom: spacing.md, flexWrap: 'wrap' }}>
         <Badge text={done ? 'Completed' : 'Pending'} /><Badge text={complaint.priority || 'MEDIUM'} /><Badge text={complaint.service || 'General'} />
       </View>
-      <DetailRow label="Title" value={complaint.title} />
-      <DetailRow label="Description" value={complaint.description} />
-      <DetailRow label="Zone" value={complaint.zone} />
-      <DetailRow label="Sub-area" value={complaint.sub_area} />
-      <DetailRow label="Agency" value={complaint.agency_name} />
-      <DetailRow label="Reported By" value={complaint.reporter_name || complaint.reported_by} />
-      <DetailRow label="Due Date" value={complaint.dueDate} />
-      {photos.length > 0 && (
+      <View style={{ flexDirection: 'row', marginBottom: spacing.md, backgroundColor: '#fff', borderRadius: 10, padding: 4 }}>
+        {(['details', 'photos', 'actions'] as const).map((t) => (
+          <TouchableOpacity key={t} onPress={() => setTab(t)} style={{ flex: 1, paddingVertical: 8, borderRadius: 8, backgroundColor: tab === t ? colors.primary : 'transparent', alignItems: 'center' }}>
+            <Text style={{ fontSize: 13, fontWeight: '700', color: tab === t ? '#fff' : colors.textSecondary }}>{t === 'details' ? 'Details' : t === 'photos' ? 'Photos ' + String(photos.length) : 'Actions'}</Text>
+          </TouchableOpacity>
+        ))}
+      </View>
+
+      {tab === 'details' ? (
         <>
-          <Text style={styles.detailLabel}>Photos</Text>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-            {photos.map((p: string, i: number) => {
-              const uri = photoUrl(p) || p
-              return uri.startsWith('http') || uri.startsWith('/') ? (
-                <Card key={i} style={{ width: 110, height: 110, padding: 0, overflow: 'hidden', marginRight: spacing.sm }}>
-                  <ComplaintPhoto uri={uri} />
-                </Card>
-              ) : null
-            })}
-          </ScrollView>
+          {editMode ? (
+            <>
+              <Input label="Title" value={editTitle} onChangeText={setEditTitle} placeholder="Complaint title" />
+              <Input label="Description" value={editDesc} onChangeText={setEditDesc} placeholder="Describe the issue..." multiline />
+              <Input label="Zone" value={editZone} onChangeText={setEditZone} placeholder="Zone" />
+              <Text style={styles.label}>Service</Text>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: spacing.md }}>
+                {SERVICES.map((s) => (
+                  <TouchableOpacity key={s} onPress={() => setEditService(s)} style={[styles.chip, editService === s && styles.chipActive]}>
+                    <Text style={[styles.chipText, editService === s && { color: '#fff' }]}>{s}</Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+              <Text style={styles.label}>Priority</Text>
+              <View style={{ flexDirection: 'row', gap: 8, marginBottom: spacing.md }}>
+                {PRIORITIES.map((p) => (
+                  <TouchableOpacity key={p} onPress={() => setEditPriority(p)} style={[styles.chip, editPriority === p && { backgroundColor: p === 'CRITICAL' || p === 'HIGH' ? colors.danger : p === 'MEDIUM' ? colors.warning : colors.info }]}>
+                    <Text style={[styles.chipText, editPriority === p && { color: '#fff' }]}>{p}</Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+              <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+                <Button title="Save" icon="checkmark" onPress={saveEdit} style={{ flex: 1 }} />
+                <Button title="Cancel" variant="outline" onPress={() => setEditMode(false)} style={{ flex: 1 }} />
+              </View>
+            </>
+          ) : (
+            <>
+              <DetailRow label="Title" value={complaint.title} />
+              <DetailRow label="Description" value={complaint.description} />
+              <DetailRow label="Zone" value={complaint.zone} />
+              <DetailRow label="Sub-area" value={complaint.sub_area} />
+              <DetailRow label="Agency" value={complaint.agency_name} />
+              <DetailRow label="Reported By" value={complaint.reporter_name || complaint.reported_by} />
+              <DetailRow label="Due Date" value={complaint.dueDate} />
+              <Button title="Edit Complaint" icon="create-outline" variant="outline" onPress={() => setEditMode(true)} style={{ marginTop: spacing.sm }} />
+            </>
+          )}
+        </>
+      ) : tab === 'photos' ? (
+        <>
+          {photos.length > 0 && (
+            <>
+              <Text style={styles.detailLabel}>Photos</Text>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+                {photos.map((p: string, i: number) => {
+                  const uri = photoUrl(p) || p
+                  return uri.startsWith('http') || uri.startsWith('/') ? (
+                    <Card key={i} style={{ width: 110, height: 110, padding: 0, overflow: 'hidden', marginRight: spacing.sm }}>
+                      <ComplaintPhoto uri={uri} />
+                    </Card>
+                  ) : null
+                })}
+              </ScrollView>
+            </>
+          )}
+          {!photos.length && <Text style={styles.itemSub}>No photos attached</Text>}
+        </>
+      ) : (
+        <>
+          <Text style={styles.sectionTitle}>Status Actions</Text>
+          {!done && (
+            <Button title="Mark In Progress" icon="time" variant="outline" onPress={() => changeStatus('IN_PROGRESS')} style={{ marginBottom: spacing.sm }} />
+          )}
+          <Button title="Mark Resolved" icon="checkmark-circle" variant="outline" onPress={() => changeStatus('RESOLVED')} style={{ marginBottom: spacing.sm }} />
+          {done && (
+            <Button title="Reopen Complaint" icon="refresh" variant="outline" onPress={() => changeStatus('PENDING')} style={{ marginBottom: spacing.sm }} />
+          )}
+
+          <Text style={[styles.sectionTitle, { marginTop: spacing.lg }]}>Danger Zone</Text>
+          <Button title="Delete Complaint" icon="trash" variant="danger" onPress={handleDelete} />
         </>
       )}
     </AppModal>

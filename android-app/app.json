@@ -10,7 +10,10 @@
     "newArchEnabled": true,
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.bm360.facility"
+      "bundleIdentifier": "com.bm360.facility",
+      "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "This app needs access to your location to mark attendance with GPS coordinates."
+      }
     },
     "android": {
       "package": "com.bm360.facility",
@@ -23,7 +26,11 @@
         "monochromeImageUrl": "./assets/bm360_logo.png",
         "backgroundImageUrl": "./assets/android-icon-background.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "permissions": [
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_FINE_LOCATION"
+      ]
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -31,6 +38,7 @@
     "plugins": [
       "expo-router",
       "expo-secure-store",
+      "expo-location",
       [
         "expo-splash-screen",
         {

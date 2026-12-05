@@ -5,14 +5,15 @@ import {
 } from 'react-native'
 import { DashboardShell } from '../components/DashboardShell'
 import { Card, Button, Input, Badge, StatCard, EmptyState, AppModal, Toast, PhotoGallery } from '../components/ui'
-import { api, photoUrl } from '../lib/api'
+import { api, photoUrl, uriToDataUrl } from '../lib/api'
 import { useServiceOptions } from '../lib/useServices'
 import { colors, spacing } from '../lib/theme'
 import { useAuth } from '../lib/auth'
 import { Ionicons } from '@expo/vector-icons'
 import * as ImagePicker from 'expo-image-picker'
+import AdminMore from './AdminMore'
 
-type Tab = 'overview' | 'complaints' | 'directory' | 'zones' | 'attendance' | 'alerts'
+type Tab = 'overview' | 'complaints' | 'directory' | 'zones' | 'attendance' | 'alerts' | 'more'
 const TABS = [
   { key: 'overview', label: 'Home', icon: 'grid-outline' as const },
   { key: 'complaints', label: 'Complaints', icon: 'chatbox-ellipses-outline' as const },
@@ -20,6 +21,7 @@ const TABS = [
   { key: 'zones', label: 'Zones', icon: 'map-outline' as const },
   { key: 'attendance', label: 'Attendance', icon: 'calendar-outline' as const },
   { key: 'alerts', label: 'Alerts', icon: 'notifications-outline' as const },
+  { key: 'more', label: 'More', icon: 'apps-outline' as const },
 ]
 const SERVICES = ['Housekeeping', 'Electrical', 'Plumbing', 'HVAC', 'Civil', 'Pest Control', 'Security', 'Other']
 const PRIORITIES = ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL']
@@ -402,6 +404,14 @@ export default function AdminDashboard() {
         )}
       </ScrollView>
 
+      {tab === 'more' && (
+        <AdminMore
+          complaints={complaints} zones={zones} agencies={agencies}
+          officials={officials} attendance={attendance}
+          onChanged={load} showToast={showToast}
+        />
+      )}
+
       {/* Complaint detail with admin actions */}
       <AdminComplaintModal complaint={detail} visible={!!detail} onClose={() => setDetail(null)} agencies={agencies} officials={officials} onUpdate={updateComplaint} onDelete={deleteComplaint} showToast={showToast} />
       <NewComplaintModal visible={showComplaintForm} onClose={() => setShowComplaintForm(false)} agencies={agencies} officials={officials} zones={zones} onCreated={() => { setShowComplaintForm(false); showToast('Complaint registered'); load() }} showToast={showToast} />
@@ -455,6 +465,10 @@ function AdminComplaintModal({ complaint, visible, onClose, agencies, officials,
   const [officialId, setOfficialId] = useState<number | null>(null)
   const [picker, setPicker] = useState<'agency' | 'official' | null>(null)
   const [photos, setPhotos] = useState<any[]>([])
+  const [editMode, setEditMode] = useState(false)
+  const [eTitle, setETitle] = useState(''); const [eDesc, setEDesc] = useState('')
+  const [eZone, setEZone] = useState(''); const [eSubArea, setESubArea] = useState('')
+  const [eService, setEService] = useState('')
 
   useEffect(() => {
     if (complaint) {
@@ -463,6 +477,12 @@ function AdminComplaintModal({ complaint, visible, onClose, agencies, officials,
       setPriority(complaint.priority || 'MEDIUM')
       setOfficialId(complaint.assigned_official_id ?? complaint.assignedOfficialId ?? null)
       setPhotos([])
+      setEditMode(false)
+      setETitle(complaint.title || '')
+      setEDesc(complaint.description || '')
+      setEZone(complaint.zone || '')
+      setESubArea(complaint.sub_area || '')
+      setEService(complaint.service || '')
     }
   }, [complaint?.id])
 
@@ -490,6 +510,21 @@ function AdminComplaintModal({ complaint, visible, onClose, agencies, officials,
 
   const save = async () => {
     if (!(await uploadPhotos())) return
+    if (editMode) {
+      try {
+        await api.patch('/api/complaints', {
+          id: complaint.id, edit: true,
+          title: eTitle, description: eDesc, zone: eZone, subArea: eSubArea, service: eService,
+          complaintType: complaint.complaint_type || complaint.complaintType || 'General',
+          status: complaint.status || 'PENDING',
+          dueDate: complaint.dueDateIso || complaint.due_date || '',
+          slaMinutes: complaint.sla_minutes ?? 60,
+          agencyId: complaint.agency_id ?? null,
+          agencyName: complaint.agency_name || '',
+          actor: 'Admin', role: 'Admin',
+        })
+      } catch (e: any) { showToast(e.message || 'Failed to update complaint', 'error'); return }
+    }
     const ag = agencies.find((a: any) => a.id === agencyId)
     onUpdate(complaint.id, {
       status, priority, agencyId, agencyName: ag?.name || '',
@@ -502,12 +537,26 @@ function AdminComplaintModal({ complaint, visible, onClose, agencies, officials,
       <View style={{ flexDirection: 'row', gap: 8, marginBottom: spacing.md, flexWrap: 'wrap' }}>
         <Badge text={complaint.status} /><Badge text={complaint.priority || 'MEDIUM'} /><Badge text={complaint.service || 'General'} />
       </View>
-      <DetailRow label="Title" value={complaint.title} />
-      <DetailRow label="Description" value={complaint.description} />
-      <DetailRow label="Zone" value={complaint.zone} />
-      <DetailRow label="Agency" value={complaint.agency_name} />
-      <DetailRow label="Reported By" value={complaint.reporter_name || complaint.reported_by} />
-      <DetailRow label="Due Date" value={complaint.dueDate} />
+      {editMode ? (
+        <>
+          <Input label="Title" value={eTitle} onChangeText={setETitle} placeholder="Complaint title" />
+          <Input label="Description" value={eDesc} onChangeText={setEDesc} placeholder="Describe the issue..." multiline />
+          <Input label="Zone" value={eZone} onChangeText={setEZone} placeholder="Zone" />
+          <Input label="Sub-area" value={eSubArea} onChangeText={setESubArea} placeholder="Sub-area" />
+          <Input label="Service" value={eService} onChangeText={setEService} placeholder="e.g. Housekeeping" />
+        </>
+      ) : (
+        <>
+          <DetailRow label="Title" value={complaint.title} />
+          <DetailRow label="Description" value={complaint.description} />
+          <DetailRow label="Zone" value={complaint.zone} />
+          <DetailRow label="Sub-area" value={complaint.sub_area} />
+          <DetailRow label="Agency" value={complaint.agency_name} />
+          <DetailRow label="Reported By" value={complaint.reporter_name || complaint.reported_by} />
+          <DetailRow label="Due Date" value={complaint.dueDate} />
+          <Button title="Edit Details" icon="create-outline" variant="outline" onPress={() => setEditMode(true)} style={{ marginBottom: spacing.md }} />
+        </>
+      )}
 
       <Text style={styles.label}>Status</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: spacing.md }}>
@@ -591,15 +640,16 @@ function NewComplaintModal({ visible, onClose, agencies, officials, zones, onCre
     setSaving(true)
     try {
       const ag = agencies.find((a: any) => a.id === agencyId)
-      const fd = new FormData()
-      fd.append('title', title.trim() || desc.trim().slice(0, 60))
-      fd.append('description', desc.trim())
-      fd.append('zone', zone); fd.append('service', service); fd.append('priority', priority)
-      fd.append('source', 'admin'); fd.append('reportedBy', 'Admin'); fd.append('name', 'System Admin')
-      fd.append('agencyId', String(agencyId)); fd.append('agencyName', ag?.name || '')
-      if (officialId) fd.append('assignedOfficialId', String(officialId))
-      photos.forEach((p) => fd.append('photos', p as any))
-      await api.post('/api/complaints', fd)
+      const photoData = (await Promise.all(photos.map((p) => uriToDataUrl(p.uri).catch(() => null)))).filter(Boolean)
+      await api.post('/api/complaints', {
+        title: title.trim() || desc.trim().slice(0, 60),
+        description: desc.trim(),
+        zone, service, priority,
+        source: 'admin', reportedBy: 'Admin', name: 'System Admin',
+        agencyId, agencyName: ag?.name || '',
+        assignedOfficialId: officialId || undefined,
+        photos: photoData,
+      })
       onCreated()
     } catch (e: any) { showToast(e.message || 'Failed', 'error') }
     setSaving(false)

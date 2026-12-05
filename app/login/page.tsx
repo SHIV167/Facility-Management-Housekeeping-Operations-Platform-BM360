@@ -13,19 +13,37 @@ export default function AgencyLoginPage() {
   const [step, setStep] = useState<'mobile' | 'otp'>('mobile')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
+  const [identifier, setIdentifier] = useState('') // email or mobile
+  const [isEmail, setIsEmail] = useState(false)
 
   const otpValue = otp.join('')
 
-  const handleMobileSubmit = (e: React.FormEvent) => {
+  const handleMobileSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setError('')
-    const digits = mobileNumber.replace(/\D/g, '')
-    if (digits.length !== 10) {
+    const input = identifier.trim()
+    if (!input) { setError('Enter mobile number or email'); return }
+    if (!isEmail && input.replace(/\D/g, '').length !== 10) {
       setError(t('validMobileErr'))
       return
     }
-    setMobileNumber(digits)
-    setStep('otp')
+    if (isEmail && !input.includes('@')) { setError('Enter a valid email'); return }
+    setLoading(true)
+    try {
+      const res = await fetch('/api/auth/send-otp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ identifier: input, type: isEmail ? 'email' : 'mobile' }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!data.ok) { setError(data.error || 'Failed to send OTP'); setLoading(false); return }
+      if (data.devOtp) { setError(`Dev OTP: ${data.devOtp}`) }
+      setIdentifier(input)
+      setStep('otp')
+    } catch {
+      setError('Failed to send OTP')
+    }
+    setLoading(false)
   }
 
   const handleOtpChange = (index: number, value: string) => {
@@ -56,7 +74,7 @@ export default function AgencyLoginPage() {
     const res = await fetch('/api/auth/login', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ mobile: mobileNumber, otp: otpValue }),
+      body: JSON.stringify({ identifier, otp: otpValue }),
     })
     const data = await res.json().catch(() => ({}))
     setLoading(false)
@@ -113,7 +131,7 @@ export default function AgencyLoginPage() {
           ) : (
             <form onSubmit={handleOtpSubmit}>
               <h2 className="text-lg font-semibold text-[#111827] mb-1">{t('verifyOtpTitle')}</h2>
-              <p className="text-[13px] text-[#6b7280] mb-5">{t('otpSentTo')} +91 {mobileNumber}</p>
+              <p className="text-[13px] text-[#6b7280] mb-5">{t('otpSentTo')} {isEmail ? identifier : `+91 ${identifier}`}</p>
               <div className="flex gap-2 justify-center mb-4">
                 {otp.map((digit, i) => (
                   <input
@@ -134,7 +152,7 @@ export default function AgencyLoginPage() {
                 {loading ? t('verifying') : t('verifySignIn')}
               </button>
               <div className="flex justify-between mt-4 text-[12px]">
-                <button type="button" onClick={() => { setStep('mobile'); setOtp(['', '', '', '', '', '']); setError('') }} className="text-[#6b7280] hover:text-[#111827]">← {t('changeNumber')}</button>
+                <button type="button" onClick={() => { setStep('mobile'); setOtp(['', '', '', '', '', '']); setError(''); setIdentifier('') }} className="text-[#6b7280] hover:text-[#111827]">← {t('changeNumber')}</button>
                 <button type="button" onClick={() => { setOtp([STATIC_OTP[0], STATIC_OTP[1], STATIC_OTP[2], STATIC_OTP[3], STATIC_OTP[4], STATIC_OTP[5]]); setError('') }} className="text-[#0f766e] font-semibold hover:underline">{t('useDemoCode')}</button>
               </div>
             </form>
