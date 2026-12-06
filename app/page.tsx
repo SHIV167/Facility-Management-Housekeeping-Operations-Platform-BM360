@@ -422,14 +422,13 @@ export default function LoginPage() {
                       </span>
                     )}
                     <input
-                      type={isEmail ? 'email' : 'tel'}
+                      type="text"
                       id="identifier"
                       value={identifier}
                       onChange={(e) => setIdentifier(e.target.value)}
                       placeholder={isEmail ? 'you@example.com' : '98765 43210'}
                       className={`w-full ${!isEmail ? 'pl-20' : 'pl-4'} pr-4 py-2.5 border-2 border-gray-200 rounded-xl sm:py-3 focus:outline-none focus:ring-4 focus:ring-teal-500/10 focus:border-[#1b8f84] text-sm sm:text-base text-gray-900 bg-gray-50/50 placeholder-gray-400 transition-all duration-200`}
                       required
-                      maxLength={isEmail ? undefined : 10}
                     />
                   </div>
                   <p className="mt-2 text-xs text-gray-400">
