@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import DocumentTitle from '@/components/DocumentTitle'
 import { logActivity } from '@/lib/activity'
 import { useToast } from '@/components/Toast'
@@ -17,8 +17,19 @@ export default function LoginPage() {
   const [adminMode, setAdminMode] = useState(false)
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
+  const [countdown, setCountdown] = useState(0)
+  const [resending, setResending] = useState(false)
 
   const isEmail = identifier.includes('@')
+
+  // Countdown timer for resend OTP
+  useEffect(() => {
+    let timer: NodeJS.Timeout
+    if (countdown > 0) {
+      timer = setTimeout(() => setCountdown(countdown - 1), 1000)
+    }
+    return () => clearTimeout(timer)
+  }, [countdown])
 
   const handleStep1Submit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -58,6 +69,7 @@ export default function LoginPage() {
         toast(`Dev OTP: ${data.devOtp}`, 'info')
       }
       setStep(2)
+      setCountdown(30) // Start 30-second countdown
     } catch {
       setError('Failed to send OTP')
     }
@@ -129,12 +141,33 @@ export default function LoginPage() {
     })
   }
 
-  const handleResendOtp = () => {
-    setLoading(true)
-    setTimeout(() => {
-      setLoading(false)
+  const handleResendOtp = async () => {
+    if (resending || countdown > 0) return
+    setResending(true)
+    setError('')
+
+    try {
+      const res = await fetch('/api/auth/send-otp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ identifier, type: isEmail ? 'email' : 'mobile' }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!data.ok) {
+        setError(data.error || 'Failed to resend OTP')
+        setResending(false)
+        return
+      }
+      // In dev mode, show the OTP
+      if (data.devOtp) {
+        toast(`Dev OTP: ${data.devOtp}`, 'info')
+      }
       toast(t('otpResent'), 'success')
-    }, 1000)
+      setCountdown(30) // Reset countdown
+    } catch {
+      setError('Failed to resend OTP')
+    }
+    setResending(false)
   }
 
   const handleBack = () => {
@@ -519,15 +552,21 @@ export default function LoginPage() {
 
                 {/* Resend OTP */}
                 <div className="text-center">
-                  <button
-                    type="button"
-                    onClick={handleResendOtp}
-                    disabled={loading}
-                    className="text-sm text-teal-600 hover:text-teal-700 font-medium disabled:opacity-50 disabled:cursor-not-allowed"
-                    suppressHydrationWarning
-                  >
-                    {loading ? t('resending') : t('resendCode')}
-                  </button>
+                  {countdown > 0 ? (
+                    <p className="text-sm text-gray-500">
+                      Resend OTP in <span className="font-semibold text-teal-600">{countdown}s</span>
+                    </p>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={handleResendOtp}
+                      disabled={resending}
+                      className="text-sm text-teal-600 hover:text-teal-700 font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+                      suppressHydrationWarning
+                    >
+                      {resending ? t('resending') : t('resendCode')}
+                    </button>
+                  )}
                 </div>
 
                 {/* Verify Button */}
