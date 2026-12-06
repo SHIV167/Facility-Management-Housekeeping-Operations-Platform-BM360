@@ -1,7 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react'
 import {
   View, Text, TextInput, TouchableOpacity, Image, ScrollView,
-  KeyboardAvoidingView, Platform, ActivityIndicator, StyleSheet, Dimensions, Animated,
+  KeyboardAvoidingView, Platform, ActivityIndicator, StyleSheet, Dimensions, Animated, Alert,
 } from 'react-native'
 import { useAuth } from '../lib/auth'
 import { useRouter } from 'expo-router'
@@ -24,6 +24,7 @@ export default function LoginScreen() {
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
+  const [resending, setResending] = useState(false)
   const [countdown, setCountdown] = useState(20)
   const otpRefs = useRef<any[]>([])
   const marqueeAnim = useRef(new Animated.Value(0))
@@ -62,8 +63,18 @@ export default function LoginScreen() {
 
   const handleIdentifierChange = (text: string) => {
     const input = text.trim()
-    setIsEmail(input.includes('@'))
-    setIdentifier(input)
+    const isEmailInput = input.includes('@')
+    setIsEmail(isEmailInput)
+    // Format mobile number with spaces for better readability
+    if (!isEmailInput) {
+      const digits = input.replace(/\D/g, '')
+      let formatted = ''
+      if (digits.length > 0) formatted = digits.slice(0, 5)
+      if (digits.length > 5) formatted += ' ' + digits.slice(5, 10)
+      setIdentifier(formatted)
+    } else {
+      setIdentifier(input)
+    }
   }
 
   const sendOtp = async () => {
@@ -73,18 +84,27 @@ export default function LoginScreen() {
       if (digits.length !== 10) { setError('Enter a valid 10-digit mobile number'); return }
     }
     if (isEmail && !identifier.includes('@')) { setError('Enter a valid email address'); return }
+    // Validate email format
+    if (isEmail) {
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+      if (!emailRegex.test(identifier)) { setError('Enter a valid email address'); return }
+    }
     setError('')
     setLoading(true)
     try {
+      // Send clean identifier without spaces for mobile
+      const cleanIdentifier = isEmail ? identifier : identifier.replace(/\D/g, '')
       const res = await fetch(`${API_BASE}/api/auth/send-otp`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ identifier, type: isEmail ? 'email' : 'mobile' }),
+        body: JSON.stringify({ identifier: cleanIdentifier, type: isEmail ? 'email' : 'mobile' }),
       })
       const d = await res.json().catch(() => ({}))
       if (!d.ok) { setError(d.error || 'Failed to send OTP'); setLoading(false); return }
-      // In dev mode, show OTP
-      if (d.devOtp) { setError(`Dev OTP: ${d.devOtp}`) }
+      // In dev mode, show OTP in alert
+      if (d.devOtp) {
+        Alert.alert('Development OTP', `Your OTP is: ${d.devOtp}`, [{ text: 'OK' }])
+      }
       setOtpSent(true)
       setCountdown(20)
     } catch {
@@ -96,7 +116,9 @@ export default function LoginScreen() {
   const submitMobile = async () => {
     if (otpValue.length !== 6) { setError('Enter the 6-digit verification code'); return }
     setLoading(true); setError('')
-    const r = await loginOtp(identifier, otpValue)
+    // Send clean identifier without spaces for mobile
+    const cleanIdentifier = isEmail ? identifier : identifier.replace(/\D/g, '')
+    const r = await loginOtp(cleanIdentifier, otpValue)
     setLoading(false)
     if (!r.ok) { setError(r.error || 'Login failed'); return }
     router.replace('/dashboard')
@@ -118,9 +140,13 @@ export default function LoginScreen() {
     if (!digit && i > 0) otpRefs.current[i - 1]?.focus()
   }
 
-  const resendOtp = () => {
-    setCountdown(20)
-    setError('')
+  const resendOtp = async () => {
+    if (resending) return
+    setResending(true)
+    // Reset OTP state and resend
+    setOtp(['', '', '', '', '', ''])
+    await sendOtp()
+    setResending(false)
   }
 
   // Login banner aspect ratio: 1024x728 = 1.4066
@@ -206,8 +232,10 @@ export default function LoginScreen() {
                 <Ionicons name="time-outline" size={16} color="#6B7280" />
                 <Text style={styles.resendText}>
                   {countdown > 0 ? `Resend OTP in ${String(Math.floor(countdown / 60)).padStart(2, '0')}:${String(countdown % 60).padStart(2, '0')}` : (
-                    <TouchableOpacity onPress={resendOtp}>
-                      <Text style={styles.resendLink}>Resend OTP</Text>
+                    <TouchableOpacity onPress={resendOtp} disabled={resending}>
+                      <Text style={styles.resendLink}>
+                        {resending ? 'Sending...' : 'Resend OTP'}
+                      </Text>
                     </TouchableOpacity>
                   )}
                 </Text>
