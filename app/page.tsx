@@ -383,6 +383,7 @@ export default function LoginPage() {
                     placeholder="admin"
                     className="w-full px-4 py-2.5 border-2 border-gray-200 rounded-xl sm:py-3 focus:outline-none focus:ring-4 focus:ring-teal-500/10 focus:border-[#1b8f84] text-sm sm:text-base text-gray-900 bg-gray-50/50 placeholder-gray-400 transition-all duration-200"
                     required
+                    suppressHydrationWarning
                   />
                 </div>
                 <div>
@@ -395,16 +396,18 @@ export default function LoginPage() {
                     placeholder="••••••••"
                     className="w-full px-4 py-2.5 border-2 border-gray-200 rounded-xl sm:py-3 focus:outline-none focus:ring-4 focus:ring-teal-500/10 focus:border-[#1b8f84] text-sm sm:text-base text-gray-900 bg-gray-50/50 placeholder-gray-400 transition-all duration-200"
                     required
+                    suppressHydrationWarning
                   />
                 </div>
                 <button
                   type="submit"
                   disabled={loading}
                   className="w-full bg-gradient-to-r from-[#0e4c5e] to-[#14586a] text-white py-2.5 px-5 rounded-xl font-semibold text-sm sm:py-3 sm:text-base hover:from-[#14586a] hover:to-[#0b3c4a] focus:outline-none focus:ring-4 focus:ring-teal-500/20 transition-all duration-200 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed shadow-lg shadow-teal-900/25"
+                  suppressHydrationWarning
                 >
                   {loading ? t('signingIn') : t('signIn')}
                 </button>
-                <button type="button" onClick={() => { setAdminMode(false); setError('') }} className="w-full text-sm text-[#0f766e] font-semibold hover:underline">
+                <button type="button" onClick={() => { setAdminMode(false); setError('') }} className="w-full text-sm text-[#0f766e] font-semibold hover:underline" suppressHydrationWarning>
                   ← {t('backToMobileLogin')}
                 </button>
               </form>
@@ -429,6 +432,7 @@ export default function LoginPage() {
                       placeholder={isEmail ? 'you@example.com' : '98765 43210'}
                       className={`w-full ${!isEmail ? 'pl-20' : 'pl-4'} pr-4 py-2.5 border-2 border-gray-200 rounded-xl sm:py-3 focus:outline-none focus:ring-4 focus:ring-teal-500/10 focus:border-[#1b8f84] text-sm sm:text-base text-gray-900 bg-gray-50/50 placeholder-gray-400 transition-all duration-200`}
                       required
+                      suppressHydrationWarning
                     />
                   </div>
                   <p className="mt-2 text-xs text-gray-400">
@@ -441,6 +445,7 @@ export default function LoginPage() {
                   type="submit"
                   disabled={loading}
                   className="w-full bg-gradient-to-r from-[#0e4c5e] to-[#14586a] text-white py-2.5 px-5 rounded-xl font-semibold text-sm sm:py-3 sm:text-base hover:from-[#14586a] hover:to-[#0b3c4a] focus:outline-none focus:ring-4 focus:ring-teal-500/20 transition-all duration-200 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed shadow-lg shadow-teal-900/25"
+                  suppressHydrationWarning
                 >
                   {loading ? (
                     <>
@@ -460,7 +465,7 @@ export default function LoginPage() {
                   )}
                 </button>
 
-                <button type="button" onClick={() => { setAdminMode(true); setError('') }} className="w-full text-sm text-[#0f766e] font-semibold hover:underline">
+                <button type="button" onClick={() => { setAdminMode(true); setError('') }} className="w-full text-sm text-[#0f766e] font-semibold hover:underline" suppressHydrationWarning>
                   {t('adminItpoLogin')}
                 </button>
               </form>
@@ -501,6 +506,7 @@ export default function LoginPage() {
                           }
                         }}
                         className="w-11 h-12 sm:w-12 sm:h-14 text-center text-lg sm:text-xl font-bold border-2 border-gray-200 rounded-xl focus:outline-none focus:ring-4 focus:ring-teal-500/10 focus:border-[#1b8f84] bg-gray-50/50 text-gray-900 transition-all duration-200"
+                        suppressHydrationWarning
                       />
                     ))}
                   </div>
@@ -518,6 +524,7 @@ export default function LoginPage() {
                     onClick={handleResendOtp}
                     disabled={loading}
                     className="text-sm text-teal-600 hover:text-teal-700 font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+                    suppressHydrationWarning
                   >
                     {loading ? t('resending') : t('resendCode')}
                   </button>
@@ -528,6 +535,7 @@ export default function LoginPage() {
                   type="submit"
                   disabled={loading}
                   className="w-full bg-gradient-to-r from-[#0e4c5e] to-[#14586a] text-white py-2.5 px-5 rounded-xl font-semibold text-sm sm:py-3 sm:text-base hover:from-[#14586a] hover:to-[#0b3c4a] focus:outline-none focus:ring-4 focus:ring-teal-500/20 transition-all duration-200 flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed shadow-lg shadow-teal-900/25"
+                  suppressHydrationWarning
                 >
                   {loading ? (
                     <>
@@ -547,6 +555,7 @@ export default function LoginPage() {
                   type="button"
                   onClick={handleBack}
                   className="w-full py-2.5 px-5 border-2 border-gray-200 sm:py-3 rounded-xl font-semibold text-gray-600 hover:bg-gray-50 hover:border-gray-300 transition-all duration-200 flex items-center justify-center gap-2"
+                  suppressHydrationWarning
                 >
                   <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
