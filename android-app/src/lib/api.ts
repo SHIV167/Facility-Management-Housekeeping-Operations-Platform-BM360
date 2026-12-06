@@ -1,5 +1,6 @@
 import Constants from 'expo-constants'
 import * as SecureStore from 'expo-secure-store'
+import { getCachedData, setCachedData, isNetworkAvailable } from './cache'
 
 export const API_BASE: string =
   (Constants.expoConfig?.extra?.apiBase as string) ||
@@ -22,7 +23,7 @@ export class ApiError extends Error {
   constructor(message: string, status: number) { super(message); this.status = status }
 }
 
-async function request(path: string, options: RequestInit = {}): Promise<any> {
+async function request(path: string, options: RequestInit = {}, useCache = false): Promise<any> {
   const token = await getToken()
   const headers: Record<string, string> = {
     ...(options.headers as Record<string, string> || {}),
@@ -31,15 +32,37 @@ async function request(path: string, options: RequestInit = {}): Promise<any> {
   if (!(options.body instanceof FormData)) headers['Content-Type'] = 'application/json'
   if (token) headers['Authorization'] = `Bearer ${token}`
 
+  // Check network availability
+  const online = await isNetworkAvailable()
+
+  // For GET requests, try cache if offline
+  if (useCache && (!online || options.method === 'GET')) {
+    const cached = await getCachedData(path)
+    if (cached) {
+      return { ...cached, _cached: true }
+    }
+  }
+
+  // If offline and no cache, throw error
+  if (!online && options.method === 'GET') {
+    throw new ApiError('No internet connection and no cached data available', 0)
+  }
+
   const res = await fetch(`${API_BASE}${path}`, { ...options, headers })
   let data: any = null
   try { data = await res.json() } catch {}
   if (!res.ok) throw new ApiError(data?.error || `Request failed (${res.status})`, res.status)
+
+  // Cache successful GET responses
+  if (useCache && options.method === 'GET' && res.ok) {
+    await setCachedData(path, data)
+  }
+
   return data
 }
 
 export const api = {
-  get: (path: string) => request(path),
+  get: (path: string, useCache = false) => request(path, { method: 'GET' }, useCache),
   post: (path: string, body?: any) =>
     request(path, { method: 'POST', body: body instanceof FormData ? body : JSON.stringify(body ?? {}) }),
   patch: (path: string, body?: any) =>

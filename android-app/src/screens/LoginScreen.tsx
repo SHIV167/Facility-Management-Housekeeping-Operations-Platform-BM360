@@ -9,11 +9,13 @@ import { api, API_BASE } from '../lib/api'
 import { colors, spacing } from '../lib/theme'
 import { Ionicons } from '@expo/vector-icons'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import * as SmsRetriever from 'expo-sms-retriever'
+import * as LocalAuthentication from 'expo-local-authentication'
 
 const { width: SCREEN_W, height: SCREEN_H } = Dimensions.get('window')
 
 export default function LoginScreen() {
-  const { loginOtp, loginPassword } = useAuth()
+  const { loginOtp, loginPassword, loginBiometric, hasSavedCredentials, saveCredentials } = useAuth()
   const router = useRouter()
   const [adminMode, setAdminMode] = useState(false)
   const [identifier, setIdentifier] = useState('') // mobile or email
@@ -26,6 +28,7 @@ export default function LoginScreen() {
   const [loading, setLoading] = useState(false)
   const [resending, setResending] = useState(false)
   const [countdown, setCountdown] = useState(20)
+  const [biometricAvailable, setBiometricAvailable] = useState(false)
   const otpRefs = useRef<any[]>([])
   const marqueeAnim = useRef(new Animated.Value(0))
   const insets = useSafeAreaInsets()
@@ -58,6 +61,61 @@ export default function LoginScreen() {
     }
     return () => clearTimeout(timer)
   }, [otpSent, countdown])
+
+  // Auto-read OTP from SMS
+  useEffect(() => {
+    let subscription: any = null
+
+    const startSmsRetriever = async () => {
+      try {
+        if (otpSent) {
+          const { success } = await SmsRetriever.startSmsRetriever()
+          if (success) {
+            subscription = SmsRetriever.addSmsListener((event) => {
+              const message = event.message
+              // Extract OTP from message (assuming OTP is 6 digits)
+              const otpMatch = message.match(/\d{6}/)
+              if (otpMatch) {
+                const otpCode = otpMatch[0]
+                // Fill OTP in input fields
+                const otpArray = otpCode.split('')
+                setOtp(otpArray)
+                // Focus on the last OTP input
+                otpRefs.current[5]?.focus()
+                // Stop SMS retriever after successful read
+                SmsRetriever.removeSmsListener(subscription)
+                subscription = null
+              }
+            })
+          }
+        }
+      } catch (error) {
+        console.error('SMS Retriever error:', error)
+      }
+    }
+
+    startSmsRetriever()
+
+    return () => {
+      if (subscription) {
+        SmsRetriever.removeSmsListener(subscription)
+      }
+    }
+  }, [otpSent])
+
+  // Check biometric availability
+  useEffect(() => {
+    const checkBiometric = async () => {
+      try {
+        const compatible = await LocalAuthentication.hasHardwareAsync()
+        const enrolled = await LocalAuthentication.isEnrolledAsync()
+        setBiometricAvailable(compatible && enrolled)
+      } catch {
+        setBiometricAvailable(false)
+      }
+    }
+    checkBiometric()
+  }, [])
 
   const otpValue = otp.join('')
 
@@ -121,6 +179,8 @@ export default function LoginScreen() {
     const r = await loginOtp(cleanIdentifier, otpValue)
     setLoading(false)
     if (!r.ok) { setError(r.error || 'Login failed'); return }
+    // Save credentials for biometric login
+    await saveCredentials(cleanIdentifier, 'user')
     router.replace('/dashboard')
   }
 
@@ -130,6 +190,16 @@ export default function LoginScreen() {
     const r = await loginPassword(username.trim(), password)
     setLoading(false)
     if (!r.ok) { setError(r.error || 'Invalid credentials'); return }
+    // Save credentials for biometric login
+    await saveCredentials(username.trim(), 'admin')
+    router.replace('/dashboard')
+  }
+
+  const handleBiometricLogin = async () => {
+    setLoading(true); setError('')
+    const r = await loginBiometric()
+    setLoading(false)
+    if (!r.ok) { setError(r.error || 'Biometric authentication failed'); return }
     router.replace('/dashboard')
   }
 
@@ -174,6 +244,18 @@ export default function LoginScreen() {
           <Text style={styles.formSubtitle}>{adminMode ? 'Sign in with your credentials' : 'Enter your mobile number to continue'}</Text>
           {!adminMode && !otpSent && (
             <>
+              {/* Biometric login button if available */}
+              {biometricAvailable && hasSavedCredentials && (
+                <TouchableOpacity
+                  style={[styles.biometricBtn, { marginBottom: spacing.md }]}
+                  onPress={handleBiometricLogin}
+                  disabled={loading}
+                >
+                  <Ionicons name="finger-print" size={24} color="#1E3A8A" />
+                  <Text style={styles.biometricBtnText}>Quick Login</Text>
+                </TouchableOpacity>
+              )}
+
               <View style={styles.inputRow}>
                 <View style={styles.inputIconWrap}>
                   <Ionicons name={isEmail ? "mail" : "call"} size={18} color="#FF6B35" />
@@ -350,6 +432,12 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.3, shadowRadius: 8, elevation: 4,
   },
   loginBtnText: { color: '#FFFFFF', fontSize: 16, fontWeight: '800', letterSpacing: 0.5 },
+  biometricBtn: {
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10,
+    height: 50, borderRadius: 16, backgroundColor: '#F0F9FF',
+    borderWidth: 2, borderColor: '#1E3A8A',
+  },
+  biometricBtnText: { color: '#1E3A8A', fontSize: 16, fontWeight: '700' },
   linkText: { color: '#1E3A8A', fontSize: 13, fontWeight: '700' },
   formTitle: { fontSize: 24, fontWeight: '800', color: '#111827', marginBottom: 4 },
   formSubtitle: { fontSize: 14, color: '#6B7280', marginBottom: 24 },

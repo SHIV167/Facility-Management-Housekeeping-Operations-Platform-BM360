@@ -49,7 +49,18 @@
         }
       ],
       "expo-status-bar",
-      "expo-image-picker"
+      "expo-image-picker",
+      "expo-sms-retriever",
+      "expo-local-authentication",
+      "@react-native-community/netinfo",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/bm360_logo.png",
+          "color": "#0B3C4A",
+          "sounds": []
+        }
+      ]
     ],
     "extra": {
       "apiBase": "https://facility-management-housekeeping.onrender.com"
