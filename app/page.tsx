@@ -20,8 +20,6 @@ export default function LoginPage() {
   const [countdown, setCountdown] = useState(0)
   const [resending, setResending] = useState(false)
 
-  const isEmail = identifier.includes('@')
-
   // Countdown timer for resend OTP
   useEffect(() => {
     let timer: NodeJS.Timeout
@@ -40,15 +38,20 @@ export default function LoginPage() {
       return
     }
 
+    const isEmail = identifier.includes('@')
     const digits = identifier.replace(/\D/g, '')
     if (!isEmail && digits.length < 10) {
       setError(t('validMobileSimple'))
       return
     }
 
-    if (isEmail && !identifier.includes('@')) {
-      setError('Enter a valid email address')
-      return
+    // Validate email format
+    if (isEmail) {
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+      if (!emailRegex.test(identifier)) {
+        setError('Enter a valid email address')
+        return
+      }
     }
 
     setLoading(true)
@@ -146,6 +149,18 @@ export default function LoginPage() {
     setResending(true)
     setError('')
 
+    const isEmail = identifier.includes('@')
+
+    // Validate email format if using email
+    if (isEmail) {
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+      if (!emailRegex.test(identifier)) {
+        setError('Enter a valid email address')
+        setResending(false)
+        return
+      }
+    }
+
     try {
       const res = await fetch('/api/auth/send-otp', {
         method: 'POST',
@@ -175,6 +190,9 @@ export default function LoginPage() {
     setOtp('')
     setError('')
   }
+
+  // Calculate isEmail for UI rendering
+  const isEmail = identifier.includes('@')
 
   return (
     
