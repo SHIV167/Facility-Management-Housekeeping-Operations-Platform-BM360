@@ -1,0 +1,63 @@
+{
+  "expo": {
+    "name": "BM360 Facility Management",
+    "slug": "bm360-facility",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/bm360_logo.png",
+    "scheme": "bm360",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.bm360.facility",
+      "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "This app needs access to your location to mark attendance with GPS coordinates."
+      }
+    },
+    "android": {
+      "package": "com.bm360.facility",
+      "adaptiveIcon": {
+        "backgroundColor": "#0B3C4A",
+        "foregroundImage": "./assets/bm360_logo.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/bm360_logo.png",
+        "foregroundImageUrl": "./assets/bm360_logo.png",
+        "monochromeImageUrl": "./assets/bm360_logo.png",
+        "backgroundImageUrl": "./assets/android-icon-background.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "permissions": [
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_FINE_LOCATION"
+      ]
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      "expo-location",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/bm360_logo.png",
+          "imageWidth": 220,
+          "resizeMode": "contain",
+          "backgroundColor": "#0B3C4A"
+        }
+      ],
+      "expo-status-bar",
+      "expo-image-picker"
+    ],
+    "extra": {
+      "apiBase": "https://facility-management-housekeeping.onrender.com"
+    },
+    "splash": {
+      "image": "./assets/bm360_logo.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#0B3C4A"
+    }
+  }
+}

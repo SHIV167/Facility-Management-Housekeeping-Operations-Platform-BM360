@@ -1,0 +1,100 @@
+import { NextRequest, NextResponse } from 'next/server'
+import { generateOtp } from '@/lib/otp'
+
+// Twilio configuration (env vars required for production)
+const TWILIO_ACCOUNT_SID = process.env.TWILIO_ACCOUNT_SID
+const TWILIO_AUTH_TOKEN = process.env.TWILIO_AUTH_TOKEN
+const TWILIO_PHONE = process.env.TWILIO_PHONE_NUMBER
+
+// Email configuration (Resend API or SMTP fallback)
+const RESEND_API_KEY = process.env.RESEND_API_KEY
+const RESEND_FROM = process.env.RESEND_FROM || 'noreply@bm360.com'
+
+const SMTP_HOST = process.env.SMTP_HOST
+const SMTP_PORT = process.env.SMTP_PORT || '587'
+const SMTP_USER = process.env.SMTP_USER
+const SMTP_PASS = process.env.SMTP_PASS
+const SMTP_FROM = process.env.SMTP_FROM || 'noreply@bm360.com'
+
+export async function POST(req: NextRequest) {
+  const b = await req.json().catch(() => ({}))
+  const { identifier, type = 'mobile' } = b // identifier is mobile number or email
+
+  if (!identifier) {
+    return NextResponse.json({ ok: false, error: 'Identifier (mobile or email) is required' }, { status: 400 })
+  }
+
+  const isEmail = identifier.includes('@')
+  const otpType = isEmail ? 'email' : 'mobile'
+
+  if (type === 'mobile' && isEmail) {
+    return NextResponse.json({ ok: false, error: 'Invalid mobile number' }, { status: 400 })
+  }
+  if (type === 'email' && !isEmail) {
+    return NextResponse.json({ ok: false, error: 'Invalid email address' }, { status: 400 })
+  }
+
+  const code = generateOtp(identifier, otpType)
+
+  // Send SMS via Twilio (if configured)
+  if (otpType === 'mobile' && TWILIO_ACCOUNT_SID && TWILIO_AUTH_TOKEN && TWILIO_PHONE) {
+    try {
+      const twilio = await import('twilio')
+      const client = twilio.default(TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN)
+      await client.messages.create({
+        body: `Your BM360 verification code is ${code}. Valid for 5 minutes. Do not share this code.`,
+        from: TWILIO_PHONE,
+        to: identifier.startsWith('+') ? identifier : `+91${identifier.replace(/\D/g, '')}`,
+      })
+    } catch (e: any) {
+      console.error('Twilio SMS failed:', e.message)
+      // Fallback: don't fail, just log
+    }
+  }
+
+  // Send Email via Resend API (preferred) or SMTP fallback
+  if (otpType === 'email') {
+    if (RESEND_API_KEY) {
+      try {
+        const { Resend } = await import('resend')
+        const resend = new Resend(RESEND_API_KEY)
+        await resend.emails.send({
+          from: RESEND_FROM,
+          to: identifier,
+          subject: 'BM360 Verification Code',
+          text: `Your BM360 verification code is ${code}. Valid for 5 minutes. Do not share this code.`,
+          html: `<p>Your BM360 verification code is <strong>${code}</strong>. Valid for 5 minutes. Do not share this code.</p>`,
+        })
+      } catch (e: any) {
+        console.error('Resend email failed:', e.message)
+      }
+    } else if (SMTP_HOST && SMTP_USER && SMTP_PASS) {
+      try {
+        const nodemailer = await import('nodemailer')
+        const transporter = nodemailer.createTransport({
+          host: SMTP_HOST,
+          port: Number(SMTP_PORT),
+          secure: SMTP_PORT === '465',
+          auth: { user: SMTP_USER, pass: SMTP_PASS },
+        })
+        await transporter.sendMail({
+          from: SMTP_FROM,
+          to: identifier,
+          subject: 'BM360 Verification Code',
+          text: `Your BM360 verification code is ${code}. Valid for 5 minutes. Do not share this code.`,
+          html: `<p>Your BM360 verification code is <strong>${code}</strong>. Valid for 5 minutes. Do not share this code.</p>`,
+        })
+      } catch (e: any) {
+        console.error('SMTP email failed:', e.message)
+      }
+    }
+  }
+
+  // Development mode: return OTP in response for testing
+  const isDev = process.env.NODE_ENV !== 'production'
+  return NextResponse.json({
+    ok: true,
+    message: isDev ? `Development mode: OTP is ${code}` : 'OTP sent successfully',
+    devOtp: isDev ? code : undefined,
+  })
+}
