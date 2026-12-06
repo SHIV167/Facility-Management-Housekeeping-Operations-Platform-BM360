@@ -159,6 +159,14 @@ export default function LoginPage() {
         setResending(false)
         return
       }
+    } else {
+      // Validate mobile number
+      const digits = identifier.replace(/\D/g, '')
+      if (digits.length < 10) {
+        setError('Enter a valid 10-digit mobile number')
+        setResending(false)
+        return
+      }
     }
 
     try {
