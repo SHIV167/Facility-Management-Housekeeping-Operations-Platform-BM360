@@ -50,7 +50,6 @@
       ],
       "expo-status-bar",
       "expo-image-picker",
-      "expo-sms-retriever",
       "expo-local-authentication",
       "@react-native-community/netinfo",
       [

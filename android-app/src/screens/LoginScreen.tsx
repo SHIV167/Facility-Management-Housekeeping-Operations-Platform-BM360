@@ -9,7 +9,6 @@ import { api, API_BASE } from '../lib/api'
 import { colors, spacing } from '../lib/theme'
 import { Ionicons } from '@expo/vector-icons'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import * as SmsRetriever from 'expo-sms-retriever'
 import * as LocalAuthentication from 'expo-local-authentication'
 
 const { width: SCREEN_W, height: SCREEN_H } = Dimensions.get('window')
@@ -61,47 +60,6 @@ export default function LoginScreen() {
     }
     return () => clearTimeout(timer)
   }, [otpSent, countdown])
-
-  // Auto-read OTP from SMS
-  useEffect(() => {
-    let subscription: any = null
-
-    const startSmsRetriever = async () => {
-      try {
-        if (otpSent) {
-          const { success } = await SmsRetriever.startSmsRetriever()
-          if (success) {
-            subscription = SmsRetriever.addSmsListener((event) => {
-              const message = event.message
-              // Extract OTP from message (assuming OTP is 6 digits)
-              const otpMatch = message.match(/\d{6}/)
-              if (otpMatch) {
-                const otpCode = otpMatch[0]
-                // Fill OTP in input fields
-                const otpArray = otpCode.split('')
-                setOtp(otpArray)
-                // Focus on the last OTP input
-                otpRefs.current[5]?.focus()
-                // Stop SMS retriever after successful read
-                SmsRetriever.removeSmsListener(subscription)
-                subscription = null
-              }
-            })
-          }
-        }
-      } catch (error) {
-        console.error('SMS Retriever error:', error)
-      }
-    }
-
-    startSmsRetriever()
-
-    return () => {
-      if (subscription) {
-        SmsRetriever.removeSmsListener(subscription)
-      }
-    }
-  }, [otpSent])
 
   // Check biometric availability
   useEffect(() => {
