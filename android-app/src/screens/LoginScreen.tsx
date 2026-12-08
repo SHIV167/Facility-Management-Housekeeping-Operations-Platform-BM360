@@ -18,7 +18,6 @@ export default function LoginScreen() {
   const router = useRouter()
   const [adminMode, setAdminMode] = useState(false)
   const [identifier, setIdentifier] = useState('') // mobile or email
-  const [isEmail, setIsEmail] = useState(false)
   const [otp, setOtp] = useState(['', '', '', '', '', ''])
   const [otpSent, setOtpSent] = useState(false)
   const [username, setUsername] = useState('')
@@ -26,7 +25,7 @@ export default function LoginScreen() {
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
   const [resending, setResending] = useState(false)
-  const [countdown, setCountdown] = useState(20)
+  const [countdown, setCountdown] = useState(0)
   const [biometricAvailable, setBiometricAvailable] = useState(false)
   const otpRefs = useRef<any[]>([])
   const marqueeAnim = useRef(new Animated.Value(0))
@@ -79,9 +78,8 @@ export default function LoginScreen() {
 
   const handleIdentifierChange = (text: string) => {
     const input = text.trim()
-    const isEmailInput = input.includes('@')
-    setIsEmail(isEmailInput)
     // Format mobile number with spaces for better readability
+    const isEmailInput = input.includes('@')
     if (!isEmailInput) {
       const digits = input.replace(/\D/g, '')
       let formatted = ''
@@ -95,16 +93,17 @@ export default function LoginScreen() {
 
   const sendOtp = async () => {
     if (!identifier.trim()) { setError('Enter mobile number or email'); return }
-    if (!isEmail) {
-      const digits = identifier.replace(/\D/g, '')
-      if (digits.length !== 10) { setError('Enter a valid 10-digit mobile number'); return }
-    }
-    if (isEmail && !identifier.includes('@')) { setError('Enter a valid email address'); return }
+
+    const isEmail = identifier.includes('@')
+    const digits = identifier.replace(/\D/g, '')
+    if (!isEmail && digits.length < 10) { setError('Enter a valid 10-digit mobile number'); return }
+
     // Validate email format
     if (isEmail) {
       const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
       if (!emailRegex.test(identifier)) { setError('Enter a valid email address'); return }
     }
+
     setError('')
     setLoading(true)
     try {
@@ -122,7 +121,7 @@ export default function LoginScreen() {
         Alert.alert('Development OTP', `Your OTP is: ${d.devOtp}`, [{ text: 'OK' }])
       }
       setOtpSent(true)
-      setCountdown(20)
+      setCountdown(30) // Match web: 30 seconds
     } catch {
       setError('Failed to send OTP')
     }
@@ -133,6 +132,7 @@ export default function LoginScreen() {
     if (otpValue.length !== 6) { setError('Enter the 6-digit verification code'); return }
     setLoading(true); setError('')
     // Send clean identifier without spaces for mobile
+    const isEmail = identifier.includes('@')
     const cleanIdentifier = isEmail ? identifier : identifier.replace(/\D/g, '')
     const r = await loginOtp(cleanIdentifier, otpValue)
     setLoading(false)
@@ -169,13 +169,38 @@ export default function LoginScreen() {
   }
 
   const resendOtp = async () => {
-    if (resending) return
+    if (resending || countdown > 0) return
     setResending(true)
+    setError('')
+
+    const isEmail = identifier.includes('@')
+
+    // Validate email format if using email
+    if (isEmail) {
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+      if (!emailRegex.test(identifier)) {
+        setError('Enter a valid email address')
+        setResending(false)
+        return
+      }
+    } else {
+      // Validate mobile number
+      const digits = identifier.replace(/\D/g, '')
+      if (digits.length < 10) {
+        setError('Enter a valid 10-digit mobile number')
+        setResending(false)
+        return
+      }
+    }
+
     // Reset OTP state and resend
     setOtp(['', '', '', '', '', ''])
     await sendOtp()
     setResending(false)
   }
+
+  // Calculate isEmail for UI rendering
+  const isEmail = identifier.includes('@')
 
   // Login banner aspect ratio: 1024x728 = 1.4066
   const bannerRatio = 1024 / 728
