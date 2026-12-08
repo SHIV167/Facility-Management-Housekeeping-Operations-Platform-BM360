@@ -5,6 +5,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { AuthProvider } from '../lib/auth'
 import { colors } from '../lib/theme'
 import { registerForPushNotifications, setupNotificationListeners } from '../lib/notifications'
+import Toast from 'react-native-toast-message'
 
 SplashScreen.preventAutoHideAsync().catch(() => {})
 
@@ -37,6 +38,7 @@ export default function RootLayout() {
             animation: 'slide_from_right',
           }}
         />
+        <Toast />
       </AuthProvider>
     </SafeAreaProvider>
   )
