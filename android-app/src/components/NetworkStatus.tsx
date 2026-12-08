@@ -1,16 +1,29 @@
 import React, { useState, useEffect } from 'react'
 import { View, Text, StyleSheet } from 'react-native'
-import NetInfo from '@react-native-community/netinfo'
 import { Ionicons } from '@expo/vector-icons'
 
 export default function NetworkStatus() {
   const [isOnline, setIsOnline] = useState(true)
 
   useEffect(() => {
-    const unsubscribe = NetInfo.addEventListener(state => {
-      setIsOnline(state.isConnected ?? true)
-    })
-    return () => unsubscribe()
+    // Simple network check using fetch
+    const checkNetwork = async () => {
+      try {
+        const response = await fetch('https://www.google.com', {
+          method: 'HEAD',
+          cache: 'no-cache',
+          signal: AbortSignal.timeout(5000),
+        })
+        setIsOnline(response.ok)
+      } catch {
+        setIsOnline(false)
+      }
+    }
+
+    checkNetwork()
+    const interval = setInterval(checkNetwork, 30000) // Check every 30 seconds
+
+    return () => clearInterval(interval)
   }, [])
 
   if (isOnline) return null

@@ -51,7 +51,6 @@
       "expo-status-bar",
       "expo-image-picker",
       "expo-local-authentication",
-      "@react-native-community/netinfo",
       [
         "expo-notifications",
         {
