@@ -634,7 +634,7 @@ export default function LoginPage() {
             <div className="mt-6 rounded-2xl border border-gray-200 bg-gray-50/80 p-4">
               <p className="text-[11px] font-bold tracking-[0.16em] text-gray-500 uppercase mb-3 text-center">{t('mobileAppSupport')}</p>
               <a
-                href="https://vigpl.com/BM360_v1.9.apk"
+                href="/apk/BM360-facility-release.apk"
                 download
                 className="w-full bg-gradient-to-r from-[#0e4c5e] to-[#14586a] text-white py-2.5 px-5 rounded-xl font-semibold text-sm sm:py-3 sm:text-base hover:from-[#14586a] hover:to-[#0b3c4a] focus:outline-none focus:ring-4 focus:ring-teal-500/20 transition-all duration-200 flex items-center justify-center gap-2 shadow-lg shadow-teal-900/25"
               >
