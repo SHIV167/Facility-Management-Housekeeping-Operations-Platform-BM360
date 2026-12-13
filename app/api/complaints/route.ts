@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { notifyComplaint } from '@/lib/notify'
 import fs from 'fs'
 import path from 'path'
 import { query, queryOne } from '@/lib/db'
@@ -159,7 +160,10 @@ export async function POST(req: NextRequest) {
       await query(`UPDATE complaints SET agency_id=$2 WHERE id=$1`, [c.id, agencyId]).catch(() => {})
     })
     if (agencyName) c.agency_name = agencyName
+    c.agency_id = agencyId
   }
+  // SMS/email the reporter (and assigned agency) about the new complaint
+  notifyComplaint({ ...c, agency_id: agencyId || c.agency_id, reporter_mobile: b.mobile || b.reporter_mobile || '' }, 'created')
   // Notify the assigned agency (and admin feed) about the new complaint
   query(
     `INSERT INTO notifications (title, message, type, agency_id, complaint_id, link, zone) VALUES ($1,$2,$3,$4,$5,$6,$7)`,
@@ -223,6 +227,7 @@ export async function PATCH(req: NextRequest) {
   }
   // Full edit mode — update any provided fields
   if (b.edit) {
+    const prevSt = await queryOne<{ status: string }>('SELECT status FROM complaints WHERE id=$1', [complaintId]).catch(() => null)
     const rows = await query(
       `UPDATE complaints SET title=$2, complaint_type=$3, zone=$4, sub_area=$5, description=$6, service=$7, due_date=$8, status=$9, priority=$10, sla_minutes=$11, agency_id=$12, agency_name=$13, updated_at=now() WHERE id=$1 RETURNING *`,
       [complaintId, b.title ?? '', b.complaintType ?? b.complaint_type ?? 'General', b.zone ?? '', b.subArea ?? b.sub_area ?? '', b.description ?? '', b.service ?? '', b.dueDate ?? b.due_date ?? '', b.status ?? 'PENDING', b.priority ?? 'MEDIUM', b.slaMinutes ?? 60, b.agencyId ?? b.agency_id ?? null, b.agencyName ?? b.agency_name ?? '']
@@ -250,6 +255,10 @@ export async function PATCH(req: NextRequest) {
     }
     await query(`INSERT INTO activity_log (actor, role, action, entity_type, entity_id, details) VALUES ($1,$2,'Complaint Updated','complaint',$3,$4)`,
       [b.actor || 'Admin', b.role || 'Admin', String(complaintId), `${rows[0].public_id} edited`]).catch(() => {})
+    const newSt = String(rows[0].status || '')
+    if ((newSt === 'COMPLETED' || newSt === 'RESOLVED') && prevSt?.status !== newSt) {
+      notifyComplaint(rows[0], 'resolved', b.actor || 'Admin')
+    }
     return NextResponse.json({ ok: true, complaint: rows[0] })
   }
   // Partial field updates — priority, agency assignment, assigned official.
@@ -270,6 +279,7 @@ export async function PATCH(req: NextRequest) {
   if (status === undefined) return NextResponse.json({ ok: true })
   const actor = b.actor || 'System'
   const role = b.role || 'System'
+  const prevSt = await queryOne<{ status: string }>('SELECT status FROM complaints WHERE id=$1', [complaintId]).catch(() => null)
   let rows: any[] = []
   try {
     rows = await query(
@@ -292,6 +302,9 @@ export async function PATCH(req: NextRequest) {
     `INSERT INTO activity_log (actor, role, action, entity_type, entity_id, details) VALUES ($1,$2,$3,'complaint',$4,$5)`,
     [actor, role, action, String(complaintId), `Complaint #${complaintId} → ${status}`]
   )
+  if ((status === 'COMPLETED' || status === 'RESOLVED') && prevSt?.status !== status) {
+    notifyComplaint(rows[0], 'resolved', actor)
+  }
   return NextResponse.json({ ok: true, complaint: rows[0] })
 }
 
