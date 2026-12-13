@@ -26,6 +26,7 @@ export async function POST(req: NextRequest) {
     ['designation', b.designation || ''],
     ['username', b.username || ''],
     ['phone', b.phone || ''],
+    ['email', b.email || ''],
     ['employee_id', b.employeeId || b.employee_id || ''],
     ['zones', b.zones || []],
     ['reporting_supervisor_id', b.reportingSupervisorId || b.reporting_supervisor_id || null],
@@ -64,8 +65,8 @@ export async function POST(req: NextRequest) {
   if (!rows.length) {
     try {
       rows = await query(
-        `INSERT INTO staff (agency_id, name, role, designation, phone, status) VALUES ($1,$2,$3,$4,$5,$6) RETURNING *`,
-        [b.agencyId || b.agency_id || null, b.name, b.role || 'Field Staff', b.designation || '', b.phone || '', b.status || 'Active']
+        `INSERT INTO staff (agency_id, name, role, designation, phone, email, status) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING *`,
+        [b.agencyId || b.agency_id || null, b.name, b.role || 'Field Staff', b.designation || '', b.phone || '', b.email || '', b.status || 'Active']
       )
     } catch (e2) { throw lastErr || e2 || new Error('staff insert failed') }
   }
@@ -83,7 +84,6 @@ export async function PATCH(req: NextRequest) {
     ['name', b.name],
     ['role', b.role || 'Field Staff'],
     ['designation', b.designation || ''],
-    ['username', b.username || ''],
     ['phone', b.phone || ''],
     ['employee_id', b.employeeId || b.employee_id || ''],
     ['zones', b.zones || []],
@@ -92,6 +92,10 @@ export async function PATCH(req: NextRequest) {
     ['status', b.status || 'Pending'],
     ...(hash ? [['password_hash', hash] as [string, any]] : []),
   ]
+  // username/email are only updated when explicitly provided — prevents callers
+  // that don't manage these fields from wiping existing values
+  if (b.username !== undefined) fields.push(['username', b.username || ''])
+  if (b.email !== undefined) fields.push(['email', b.email || ''])
   // progressively drop columns the DB doesn't have (Render schema drift)
   let active = [...fields]
   for (let attempt = 0; attempt < fields.length + 1; attempt++) {

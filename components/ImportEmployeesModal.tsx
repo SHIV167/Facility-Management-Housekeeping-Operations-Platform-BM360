@@ -9,6 +9,7 @@ export interface ImportedEmployee {
   phone: string
   zone: string
   shift: string
+  email?: string
 }
 
 interface ImportEmployeesModalProps {
@@ -29,6 +30,7 @@ export default function ImportEmployeesModal({ open, onClose, onImport }: Import
   const [name, setName] = useState('')
   const [role, setRole] = useState(ROLES[0])
   const [phone, setPhone] = useState('')
+  const [email, setEmail] = useState('')
   const [zone, setZone] = useState(ZONE_NAMES[0])
   const [shift, setShift] = useState(SHIFTS[0])
   const fileRef = useRef<HTMLInputElement>(null)
@@ -50,6 +52,7 @@ export default function ImportEmployeesModal({ open, onClose, onImport }: Import
         phone: cols[2] || '—',
         zone: cols[3] || ZONE_NAMES[0],
         shift: cols[4] || SHIFTS[0],
+        email: cols[5] || '',
       })
     })
     setParsed(rows)
@@ -66,8 +69,8 @@ export default function ImportEmployeesModal({ open, onClose, onImport }: Import
 
   const handleManual = () => {
     if (!name.trim()) return
-    onImport([{ name: name.trim(), role, phone: phone.trim() || '—', zone, shift }])
-    setName(''); setPhone('')
+    onImport([{ name: name.trim(), role, phone: phone.trim() || '—', zone, shift, email: email.trim() }])
+    setName(''); setPhone(''); setEmail('')
     onClose()
   }
 
@@ -118,7 +121,7 @@ export default function ImportEmployeesModal({ open, onClose, onImport }: Import
               >
                 <svg className="w-8 h-8 text-[#9ca3af] mx-auto mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M9 13h6m-3-3v6m5 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
                 <p className="text-[13px] font-medium text-[#374151]">Click to upload CSV file</p>
-                <p className="text-[11.5px] text-[#9ca3af] mt-1">Columns: name, role, phone, zone, shift</p>
+                <p className="text-[11.5px] text-[#9ca3af] mt-1">Columns: name, role, phone, zone, shift, email (optional)</p>
                 <input ref={fileRef} type="file" accept=".csv,.txt" className="hidden" onChange={handleFile} />
               </div>
               {parsed.length > 0 && (
@@ -151,6 +154,10 @@ export default function ImportEmployeesModal({ open, onClose, onImport }: Import
                   <label className={labelCls}>Phone</label>
                   <input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="10-digit mobile" className={inputCls} />
                 </div>
+              </div>
+              <div>
+                <label className={labelCls}>Email (optional — enables email OTP login)</label>
+                <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@example.com" className={inputCls} />
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>

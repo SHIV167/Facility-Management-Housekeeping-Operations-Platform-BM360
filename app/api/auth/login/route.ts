@@ -115,7 +115,7 @@ export async function POST(req: NextRequest) {
       }
     }
     const finalRole = role || 'User'
-    await setSessionCookie(createSessionToken(staff?.username || identifier, finalRole, 'agency'))
+    await setSessionCookie(createSessionToken(staff?.username || identifier, finalRole, 'agency', staff?.id))
     await queryOne(
       `INSERT INTO activity_log (actor, role, action, details) VALUES ($1,$2,'Login',$3)`,
       [staff?.username || identifier, finalRole, staff ? `${staff.name} OTP login (${isEmail ? 'email' : 'mobile'})` : 'OTP verified — logged into portal']

@@ -94,7 +94,7 @@ export default function AgencyDashboardPage() {
     if (dbStaff.length) {
       const mapped = dbStaff.map((m: any) => ({
         id: m.employee_id || 'SFM-'+m.id, dbId: m.id, agencyDbId: m.agency_id ?? null,
-        name: m.name, role: m.role, designation: m.designation || m.role, username: m.username || '', phone: m.phone || '',
+        name: m.name, role: m.role, designation: m.designation || m.role, username: m.username || '', phone: m.phone || '', email: m.email || '',
         agency: m.agency_name || agencyName, zones: m.zones || [], shift: m.shift || 'No Shift',
         status: m.status === 'Active' ? 'Active' : 'Pending'
       }))
@@ -231,6 +231,7 @@ const [fieldStaffFormOpen, setFieldStaffFormOpen] = useState(false)
       designation: data.designation,
       username: data.username,
       phone: data.mobile,
+      email: data.email || '',
       agency: agencyName,
       zones: [data.zone],
       shift: 'No Shift',
@@ -239,7 +240,7 @@ const [fieldStaffFormOpen, setFieldStaffFormOpen] = useState(false)
     logActivity(displayName, displayRole, 'Supervisor Added', `${data.fullName} · ${data.designation} · ${data.zone}`)
 
     toast(t('supervisorAdded'), 'success')
-    fetch('/api/staff', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: data.fullName, role: 'Supervisor', designation: data.designation, username: data.username, phone: data.mobile, employeeId: data.employeeId, zones: [data.zone], status: 'Pending', agencyId: me.agencyId ?? 1 }) }).catch(() => {})
+    fetch('/api/staff', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: data.fullName, role: 'Supervisor', designation: data.designation, username: data.username, phone: data.mobile, email: data.email || '', employeeId: data.employeeId, zones: [data.zone], status: 'Pending', agencyId: me.agencyId ?? 1 }) }).catch(() => {})
   }
 
   const handleAddFieldStaff = (data: FieldStaffFormData) => {
@@ -250,6 +251,7 @@ const [fieldStaffFormOpen, setFieldStaffFormOpen] = useState(false)
       designation: data.designation,
       username: data.username,
       phone: data.mobile,
+      email: data.email || '',
       agency: agencyName,
       zones: [data.zone],
       shift: 'No Shift',
@@ -258,7 +260,7 @@ const [fieldStaffFormOpen, setFieldStaffFormOpen] = useState(false)
     logActivity(displayName, displayRole, 'Field Staff Added', `${data.fullName} · ${data.designation} · ${data.zone}`)
 
     toast(t('fieldStaffAdded'), 'success')
-    fetch('/api/staff', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: data.fullName, role: 'Field Staff', designation: data.designation, username: data.username, phone: data.mobile, employeeId: data.employeeId, zones: [data.zone], status: 'Pending', agencyId: 1 }) }).catch(() => {})
+    fetch('/api/staff', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: data.fullName, role: 'Field Staff', designation: data.designation, username: data.username, phone: data.mobile, email: data.email || '', employeeId: data.employeeId, zones: [data.zone], status: 'Pending', agencyId: 1 }) }).catch(() => {})
   }
   const agencyStaff = staffMembers.filter((m) => me.agencyId == null || m.agencyDbId == null || m.agencyDbId === me.agencyId)
   const isSupervisorRole = (m: any) => /supervisor|manager|head|operations/i.test(`${m.role} ${m.designation}`) && !/field/i.test(m.role)
@@ -591,7 +593,7 @@ const [fieldStaffFormOpen, setFieldStaffFormOpen] = useState(false)
                                   </button>
                                 </>
                               )}
-                              {isManager && m.status === 'Pending' && <button onClick={() => { fetch('/api/staff', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: m.dbId, name: m.name, role: m.role, designation: m.designation, username: m.username, phone: m.phone, employeeId: m.id, zones: m.zones, shift: m.shift, status: 'Active', agencyId: 1 }) }).then(() => { setStaffMembers((prev) => prev.map((x) => x.dbId === m.dbId ? { ...x, status: 'Active' } : x)); logActivity(m.username, displayRole, 'Staff Activated', m.name) }) }} className="px-2 py-1 text-[11.5px] font-medium text-[#16a34a] bg-[#e8f8ef] rounded-md hover:bg-[#d7f0ea]">{t('activate')}</button>}
+                              {isManager && m.status === 'Pending' && <button onClick={() => { fetch('/api/staff', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: m.dbId, name: m.name, role: m.role, designation: m.designation, username: m.username, phone: m.phone, email: m.email, employeeId: m.id, zones: m.zones, shift: m.shift, status: 'Active', agencyId: 1 }) }).then(() => { setStaffMembers((prev) => prev.map((x) => x.dbId === m.dbId ? { ...x, status: 'Active' } : x)); logActivity(m.username, displayRole, 'Staff Activated', m.name) }) }} className="px-2 py-1 text-[11.5px] font-medium text-[#16a34a] bg-[#e8f8ef] rounded-md hover:bg-[#d7f0ea]">{t('activate')}</button>}
                             </div>
                           </td>
                         </tr>
@@ -984,7 +986,7 @@ const [fieldStaffFormOpen, setFieldStaffFormOpen] = useState(false)
       />
       <StaffEditModal
         open={editingStaff != null}
-        staff={editingStaff ? { id: editingStaff.dbId, name: editingStaff.name, role: editingStaff.role, designation: editingStaff.designation, phone: editingStaff.phone, zones: editingStaff.zones, shift: editingStaff.shift, status: editingStaff.status, agencyId: me.agencyId } : null}
+        staff={editingStaff ? { id: editingStaff.dbId, name: editingStaff.name, role: editingStaff.role, designation: editingStaff.designation, phone: editingStaff.phone, email: editingStaff.email, username: editingStaff.username, zones: editingStaff.zones, shift: editingStaff.shift, status: editingStaff.status, agencyId: me.agencyId } : null}
         zones={['Admin Building', 'Hall 1', 'Hall 2-4', 'Hall 5', 'Hall 6', 'Hall 2-5 First Floors', 'Hall 11', 'Hall 12', 'Hall 14', 'Grand Canopy', 'All Zones']}
         onClose={() => setEditingStaff(null)}
         onSaved={() => window.location.reload()}

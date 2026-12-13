@@ -6,6 +6,7 @@ import { ZONE_NAMES } from '@/lib/zones'
 export interface FieldStaffFormData {
   fullName: string
   mobile: string
+  email: string
   employeeId: string
   designation: string
   allZoneAccess: boolean
@@ -32,6 +33,7 @@ interface Props {
 export default function AddFieldStaffModal({ open, onClose, agencyName = 'Soni Facility Management', supervisors = [], onSubmit }: Props) {
   const [fullName, setFullName] = useState('')
   const [mobile, setMobile] = useState('')
+  const [email, setEmail] = useState('')
   const [employeeId, setEmployeeId] = useState('')
   const [designation, setDesignation] = useState('Housekeeping Field Staff')
   const [allZoneAccess, setAllZoneAccess] = useState(false)
@@ -45,11 +47,11 @@ export default function AddFieldStaffModal({ open, onClose, agencyName = 'Soni F
   const autoUsername = username || (slug ? `@hk_${slug}_${Math.floor(100 + Math.random() * 900)}` : '')
   const canSubmit = fullName.trim() && mobile.trim() && (allZoneAccess || zone)
 
-  const reset = () => { setFullName(''); setMobile(''); setEmployeeId(''); setDesignation('Housekeeping Field Staff'); setAllZoneAccess(false); setZone(''); setReportingSupervisor(''); setUsername('') }
+  const reset = () => { setFullName(''); setMobile(''); setEmail(''); setEmployeeId(''); setDesignation('Housekeeping Field Staff'); setAllZoneAccess(false); setZone(''); setReportingSupervisor(''); setUsername('') }
 
   const handleSubmit = () => {
     if (!canSubmit) return
-    onSubmit({ fullName: fullName.trim(), mobile: mobile.trim(), employeeId: employeeId.trim(), designation, allZoneAccess, zone: allZoneAccess ? 'All Zones' : zone, reportingSupervisor, username: autoUsername })
+    onSubmit({ fullName: fullName.trim(), mobile: mobile.trim(), email: email.trim(), employeeId: employeeId.trim(), designation, allZoneAccess, zone: allZoneAccess ? 'All Zones' : zone, reportingSupervisor, username: autoUsername })
     reset()
     onClose()
   }
@@ -100,10 +102,17 @@ export default function AddFieldStaffModal({ open, onClose, agencyName = 'Soni F
             </div>
           </div>
 
-          <div>
-            <label className={labelCls}>Agency Employee ID</label>
-            <input value={employeeId} onChange={(e) => setEmployeeId(e.target.value)} placeholder="e.g. SFM-8041" className={inputCls} />
-            <p className="text-[10.5px] text-[#9ca3af] mt-1">Contractor badge / staff ID</p>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className={labelCls}>Agency Employee ID</label>
+              <input value={employeeId} onChange={(e) => setEmployeeId(e.target.value)} placeholder="e.g. SFM-8041" className={inputCls} />
+              <p className="text-[10.5px] text-[#9ca3af] mt-1">Contractor badge / staff ID</p>
+            </div>
+            <div>
+              <label className={labelCls}>Email (optional)</label>
+              <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@example.com" className={inputCls} />
+              <p className="text-[10.5px] text-[#9ca3af] mt-1">Allows OTP login via email too</p>
+            </div>
           </div>
 
           <div>

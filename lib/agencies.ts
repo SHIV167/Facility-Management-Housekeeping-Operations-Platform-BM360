@@ -20,6 +20,7 @@ export interface EmployeeRecord {
   designation?: string
   zones?: string[]
   phone: string
+  email?: string
   zone: string
   shift: string
   status: 'Active' | 'Inactive'

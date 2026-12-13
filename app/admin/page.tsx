@@ -92,7 +92,7 @@ const [zones, setZones] = useState<ZoneRecord[]>(defaultZones)
     if (dbStaff.length) {
       setEmployees(dbStaff.map((s: any) => ({
         id: s.id, agencyId: s.agency_id, agency: s.agency_name || '',
-        name: s.name, role: s.role || 'Field Staff', designation: s.designation || '', phone: s.phone || '', zones: Array.isArray(s.zones) ? s.zones : [],
+        name: s.name, role: s.role || 'Field Staff', designation: s.designation || '', phone: s.phone || '', email: s.email || '', username: s.username || '', zones: Array.isArray(s.zones) ? s.zones : [],
         zone: Array.isArray(s.zones) && s.zones.length ? s.zones[0] : '—',
         shift: s.shift || 'No Shift',
         status: s.status === 'Active' ? 'Active' : 'Inactive',
@@ -295,7 +295,7 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
     [a.name, a.contactPerson, a.phone, a.email].some((v) => v.toLowerCase().includes(agencySearch.trim().toLowerCase()))
   )
 
-  const handleSaveAgency = (data: Omit<AgencyRecord, 'id'> & { id?: number; staff?: { name: string; role: string; designation: string; phone: string }[] }) => {
+  const handleSaveAgency = (data: Omit<AgencyRecord, 'id'> & { id?: number; staff?: { name: string; role: string; designation: string; phone: string; email?: string }[] }) => {
     const postStaff = async (agencyId: number) => {
       const items = data.staff || []
       if (!items.length) return
@@ -320,14 +320,14 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
             await fetch('/api/staff', {
               method: 'PATCH',
               headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ id: dup.id, name: s.name, role: s.role, designation: s.designation, phone: s.phone, zones: data.zones || [], shift: dup.shift || 'No Shift', status: dup.status || 'Active', agencyId, reportingSupervisorId: reportingId }),
+              body: JSON.stringify({ id: dup.id, name: s.name, role: s.role, designation: s.designation, phone: s.phone, ...(s.email ? { email: s.email } : {}), zones: data.zones || [], shift: dup.shift || 'No Shift', status: dup.status || 'Active', agencyId, reportingSupervisorId: reportingId }),
             })
             const sid = dup.id
             if (s.role === 'Manager') managerId = sid
             if (s.role === 'Supervisor' && !supervisorId) supervisorId = sid
             continue
           }
-          const payload: any = { agencyId, name: s.name, role: s.role, designation: s.designation, phone: s.phone, zones: data.zones || [], shift: 'No Shift', status: 'Active', reportingSupervisorId: reportingId }
+          const payload: any = { agencyId, name: s.name, role: s.role, designation: s.designation, phone: s.phone, email: s.email || '', zones: data.zones || [], shift: 'No Shift', status: 'Active', reportingSupervisorId: reportingId }
           let r = await fetch('/api/staff', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
           let d = await r.json().catch(() => ({}))
           if (!r.ok || !d?.ok) {
@@ -467,7 +467,7 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
       fetch('/api/staff', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ agencyId: selectedAgencyId, name: it.name, role: 'Field Staff', designation: it.role || 'Field Staff', phone: it.phone || '', zones: it.zone ? [it.zone] : [], shift: it.shift || 'No Shift', status: 'Active' }),
+        body: JSON.stringify({ agencyId: selectedAgencyId, name: it.name, role: 'Field Staff', designation: it.role || 'Field Staff', phone: it.phone || '', email: it.email || '', zones: it.zone ? [it.zone] : [], shift: it.shift || 'No Shift', status: 'Active' }),
       }).catch(() => {})
     })
   }
@@ -2775,10 +2775,10 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
       />
       <StaffEditModal
         open={editingEmployee != null}
-        staff={editingEmployee ? { id: editingEmployee.id, name: editingEmployee.name, role: editingEmployee.role, designation: editingEmployee.designation || '', phone: editingEmployee.phone || '', zones: editingEmployee.zones || [], shift: editingEmployee.shift || 'No Shift', status: editingEmployee.status || 'Active', agencyId: editingEmployee.agencyId ?? null } : null}
+        staff={editingEmployee ? { id: editingEmployee.id, name: editingEmployee.name, role: editingEmployee.role, designation: editingEmployee.designation || '', phone: editingEmployee.phone || '', email: editingEmployee.email, username: editingEmployee.username, zones: editingEmployee.zones || [], shift: editingEmployee.shift || 'No Shift', status: editingEmployee.status || 'Active', agencyId: editingEmployee.agencyId ?? null } : null}
         zones={zones.map((z) => z.name)}
         onClose={() => setEditingEmployee(null)}
-        onSaved={() => { setEditingEmployee(null); fetch('/api/staff').then((r) => r.json()).then((d) => { if (d.ok && d.staff) setEmployees(d.staff.map((s: any) => ({ id: s.id, agencyId: s.agency_id, agency: s.agency_name || '', name: s.name, role: s.role || 'Field Staff', designation: s.designation || '', phone: s.phone || '', zones: Array.isArray(s.zones) ? s.zones : [], zone: Array.isArray(s.zones) && s.zones.length ? s.zones[0] : '—', shift: s.shift || 'No Shift', status: s.status === 'Active' ? 'Active' : 'Inactive' }))) }).catch(() => {}) }}
+        onSaved={() => { setEditingEmployee(null); fetch('/api/staff').then((r) => r.json()).then((d) => { if (d.ok && d.staff) setEmployees(d.staff.map((s: any) => ({ id: s.id, agencyId: s.agency_id, agency: s.agency_name || '', name: s.name, role: s.role || 'Field Staff', designation: s.designation || '', phone: s.phone || '', email: s.email || '', username: s.username || '', zones: Array.isArray(s.zones) ? s.zones : [], zone: Array.isArray(s.zones) && s.zones.length ? s.zones[0] : '—', shift: s.shift || 'No Shift', status: s.status === 'Active' ? 'Active' : 'Inactive' }))) }).catch(() => {}) }}
       />
       <AttendanceEditModal
         open={editingAtt != null}

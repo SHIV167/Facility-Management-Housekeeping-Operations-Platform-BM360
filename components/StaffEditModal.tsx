@@ -10,6 +10,8 @@ export interface StaffEditData {
   role: string
   designation: string
   phone: string
+  email?: string
+  username?: string
   zones: string[]
   shift: string
   status: string
@@ -34,6 +36,7 @@ export default function StaffEditModal({ open, staff, zones = [], onClose, onSav
   const [role, setRole] = useState('Field Staff')
   const [designation, setDesignation] = useState('')
   const [phone, setPhone] = useState('')
+  const [email, setEmail] = useState('')
   const [zoneSel, setZoneSel] = useState('')
   const [zonesSel, setZonesSel] = useState<string[]>([])
   const [shift, setShift] = useState('No Shift')
@@ -43,7 +46,7 @@ export default function StaffEditModal({ open, staff, zones = [], onClose, onSav
   useEffect(() => {
     if (staff) {
       setName(staff.name); setRole(staff.role); setDesignation(staff.designation || '')
-      setPhone(staff.phone || ''); setZonesSel(staff.zones || []); setShift(staff.shift || 'No Shift'); setStatus(staff.status || 'Active')
+      setPhone(staff.phone || ''); setEmail(staff.email || ''); setZonesSel(staff.zones || []); setShift(staff.shift || 'No Shift'); setStatus(staff.status || 'Active')
     }
   }, [staff])
 
@@ -60,9 +63,9 @@ export default function StaffEditModal({ open, staff, zones = [], onClose, onSav
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          id: staff.id, name: name.trim(), role, designation, phone,
+          id: staff.id, name: name.trim(), role, designation, phone, email,
           employeeId: '', zones: zonesSel, shift, status,
-          agencyId: staff.agencyId ?? null, username: '',
+          agencyId: staff.agencyId ?? null, ...(staff.username !== undefined ? { username: staff.username } : {}),
         }),
       })
       const d = await res.json().catch(() => ({}))
@@ -89,6 +92,10 @@ export default function StaffEditModal({ open, staff, zones = [], onClose, onSav
             <div className="grid grid-cols-2 gap-4">
               <div><label className={labelCls}>Full Name *</label><input className={inputCls} value={name} onChange={(e) => setName(e.target.value)} /></div>
               <div><label className={labelCls}>Mobile</label><input className={inputCls} value={phone} onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))} placeholder="10-digit" /></div>
+            </div>
+            <div>
+              <label className={labelCls}>Email (optional — enables email OTP login)</label>
+              <input type="email" className={inputCls} value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@example.com" />
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div>

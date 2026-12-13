@@ -5,12 +5,12 @@ import type { AgencyRecord } from '@/lib/agencies'
 import { SERVICE_OPTIONS } from '@/lib/agencies'
 import { ZONE_NAMES } from '@/lib/zones'
 
-interface StaffEntry { name: string; phone: string }
+interface StaffEntry { name: string; phone: string; email: string }
 
 interface AgencyFormModalProps {
   open: boolean
   onClose: () => void
-  onSave: (agency: Omit<AgencyRecord, 'id'> & { id?: number; staff?: { name: string; role: string; designation: string; phone: string }[] }) => void
+  onSave: (agency: Omit<AgencyRecord, 'id'> & { id?: number; staff?: { name: string; role: string; designation: string; phone: string; email?: string }[] }) => void
   agency: AgencyRecord | null
 }
 
@@ -28,8 +28,9 @@ export default function AgencyFormModal({ open, onClose, onSave, agency }: Agenc
   const [status, setStatus] = useState<'Active' | 'Inactive'>('Active')
   const [managerName, setManagerName] = useState('')
   const [managerPhone, setManagerPhone] = useState('')
-  const [supervisors, setSupervisors] = useState<StaffEntry[]>([{ name: '', phone: '' }])
-  const [fieldStaff, setFieldStaff] = useState<StaffEntry[]>([{ name: '', phone: '' }])
+  const [managerEmail, setManagerEmail] = useState('')
+  const [supervisors, setSupervisors] = useState<StaffEntry[]>([{ name: '', phone: '', email: '' }])
+  const [fieldStaff, setFieldStaff] = useState<StaffEntry[]>([{ name: '', phone: '', email: '' }])
   const [errors, setErrors] = useState<string[]>([])
   const [takenPhones, setTakenPhones] = useState<Set<string>>(new Set())
   const [zoneOptions, setZoneOptions] = useState<string[]>(ZONE_NAMES)
@@ -54,8 +55,9 @@ export default function AgencyFormModal({ open, onClose, onSave, agency }: Agenc
       setStatus(agency?.status ?? 'Active')
       setManagerName('')
       setManagerPhone('')
-      setSupervisors([{ name: '', phone: '' }])
-      setFieldStaff([{ name: '', phone: '' }])
+      setManagerEmail('')
+      setSupervisors([{ name: '', phone: '', email: '' }])
+      setFieldStaff([{ name: '', phone: '', email: '' }])
       setErrors([])
       setTakenPhones(new Set())
       fetch('/api/staff').then((r) => r.json()).then((d) => {
@@ -111,9 +113,9 @@ export default function AgencyFormModal({ open, onClose, onSave, agency }: Agenc
     const mgrPhone = managerPhone.trim() || phone.trim()
     const mgrName = managerName.trim() || contactPerson.trim() || 'Agency Manager'
     const staff = [
-      ...((managerName.trim() || mgrPhone) ? [{ name: mgrName, role: 'Manager', designation: 'Agency Manager', phone: mgrPhone }] : []),
-      ...supervisors.filter((s) => s.name.trim()).map((s) => ({ name: s.name.trim(), role: 'Supervisor', designation: 'Housekeeping Supervisor', phone: s.phone.trim() })),
-      ...fieldStaff.filter((s) => s.name.trim()).map((s) => ({ name: s.name.trim(), role: 'Field Staff', designation: 'Housekeeping Field Staff', phone: s.phone.trim() })),
+      ...((managerName.trim() || mgrPhone) ? [{ name: mgrName, role: 'Manager', designation: 'Agency Manager', phone: mgrPhone, email: managerEmail.trim() }] : []),
+      ...supervisors.filter((s) => s.name.trim()).map((s) => ({ name: s.name.trim(), role: 'Supervisor', designation: 'Housekeeping Supervisor', phone: s.phone.trim(), email: s.email.trim() })),
+      ...fieldStaff.filter((s) => s.name.trim()).map((s) => ({ name: s.name.trim(), role: 'Field Staff', designation: 'Housekeeping Field Staff', phone: s.phone.trim(), email: s.email.trim() })),
     ]
     onSave({
       id: agency?.id,
@@ -140,12 +142,13 @@ export default function AgencyFormModal({ open, onClose, onSave, agency }: Agenc
           <div key={i} className="flex gap-2">
             <input type="text" value={s.name} onChange={(e) => setList(list.map((x, j) => j === i ? { ...x, name: e.target.value } : x))} placeholder={placeholder} className={inputCls} />
             <input type="tel" value={s.phone} onChange={(e) => setList(list.map((x, j) => j === i ? { ...x, phone: e.target.value.replace(/\D/g, '').slice(0, 10) } : x))} placeholder="10-digit mobile" className={`${inputCls} w-36`} />
+            <input type="email" value={s.email} onChange={(e) => setList(list.map((x, j) => j === i ? { ...x, email: e.target.value } : x))} placeholder="Email (optional)" className={`${inputCls} w-44`} />
             {list.length > 1 && (
               <button type="button" onClick={() => setList(list.filter((_, j) => j !== i))} className="px-2 text-[#dc2626] hover:bg-[#fef2f2] rounded-lg text-[16px] font-bold">×</button>
             )}
           </div>
         ))}
-        <button type="button" onClick={() => setList([...list, { name: '', phone: '' }])} className="text-[12px] font-semibold text-[#0f766e] hover:underline">+ Add {label.toLowerCase()}</button>
+        <button type="button" onClick={() => setList([...list, { name: '', phone: '', email: '' }])} className="text-[12px] font-semibold text-[#0f766e] hover:underline">+ Add {label.toLowerCase()}</button>
       </div>
     </div>
   )
@@ -250,6 +253,10 @@ export default function AgencyFormModal({ open, onClose, onSave, agency }: Agenc
                   <label className={labelCls}>Manager Mobile</label>
                   <input type="tel" value={managerPhone} onChange={(e) => setManagerPhone(e.target.value.replace(/\D/g, '').slice(0, 10))} placeholder="10-digit mobile" className={inputCls} />
                 </div>
+              </div>
+              <div>
+                <label className={labelCls}>Manager Email (optional — enables email OTP login)</label>
+                <input type="email" value={managerEmail} onChange={(e) => setManagerEmail(e.target.value)} placeholder="manager@example.com" className={inputCls} />
               </div>
               {staffRow('Supervisors', supervisors, setSupervisors, 'Supervisor name')}
               {staffRow('Field Staff', fieldStaff, setFieldStaff, 'Staff name')}
