@@ -54,3 +54,7 @@ CREATE TABLE IF NOT EXISTS otp_codes (
   created_at TIMESTAMPTZ DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS idx_otp_codes_identifier ON otp_codes(identifier);
+
+-- QR code -> agency mapping (citizen complaints auto-assign to mapped agency)
+ALTER TABLE qr_codes ADD COLUMN IF NOT EXISTS agency_id INT;
+ALTER TABLE qr_codes ADD COLUMN IF NOT EXISTS agency_name TEXT DEFAULT '';

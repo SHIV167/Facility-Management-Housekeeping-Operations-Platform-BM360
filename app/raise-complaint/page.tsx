@@ -12,6 +12,8 @@ function RaiseComplaintForm() {
   const [complaintType, setComplaintType] = useState(params.get('service') || 'Housekeeping')
   const [zone, setZone] = useState(params.get('zone') || '')
   const [subArea, setSubArea] = useState(params.get('area') || params.get('location') || '')
+  const agencyIdParam = params.get('agencyId') || ''
+  const agencyParam = params.get('agency') || ''
   const [description, setDescription] = useState('')
   const [name, setName] = useState('')
   const [mobile, setMobile] = useState('')
@@ -38,7 +40,7 @@ function RaiseComplaintForm() {
       const res = await fetch('/api/complaints', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ complaintType, zone, subArea, description, reportedBy: 'Citizen', name, mobile, photos }),
+        body: JSON.stringify({ complaintType, zone, subArea, description, reportedBy: 'Citizen', name, mobile, photos, agencyId: agencyIdParam ? Number(agencyIdParam) : undefined, agencyName: agencyParam || undefined }),
       })
       const data = await res.json()
       if (data.ok) setSubmitted({ id: data.id })

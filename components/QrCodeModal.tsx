@@ -20,6 +20,8 @@ export default function QrCodeModal({ open, onClose, editing, onSave }: Props) {
   const [type, setType] = useState<'complaint' | 'custom'>('complaint')
   const [zone, setZone] = useState('')
   const [url, setUrl] = useState('')
+  const [agencyId, setAgencyId] = useState('')
+  const [agencies, setAgencies] = useState<{ id: number; name: string }[]>([])
   const [fgColor, setFgColor] = useState('#0b3c4a')
   const [bgColor, setBgColor] = useState('#ffffff')
   const [size, setSize] = useState(220)
@@ -34,18 +36,30 @@ export default function QrCodeModal({ open, onClose, editing, onSave }: Props) {
       setType(editing.type)
       setZone(editing.zone || '')
       setUrl(editing.url || '')
+      setAgencyId(editing.agencyId ? String(editing.agencyId) : '')
       setFgColor(editing.fgColor)
       setBgColor(editing.bgColor)
       setSize(editing.size)
     } else {
-      setTitle(''); setType('complaint'); setZone(''); setUrl('')
+      setTitle(''); setType('complaint'); setZone(''); setUrl(''); setAgencyId('')
       setFgColor('#0b3c4a'); setBgColor('#ffffff'); setSize(220)
     }
+    fetch('/api/agencies').then((r) => r.json()).then((d) => {
+      const list = d.agencies || d.data || (Array.isArray(d) ? d : [])
+      setAgencies(list.filter((a: any) => a.status !== 'Inactive').map((a: any) => ({ id: a.id, name: a.name })))
+    }).catch(() => setAgencies([]))
   }, [open, editing])
 
-  const payload = type === 'complaint'
-    ? (zone ? `${origin}/raise-complaint?zone=${encodeURIComponent(zone)}` : `${origin}/raise-complaint`)
-    : url
+  const payload = buildQrPayload(
+    {
+      type,
+      zone: type === 'complaint' ? zone || undefined : undefined,
+      url: type === 'custom' ? url.trim() || undefined : undefined,
+      agencyId: type === 'complaint' && agencyId ? Number(agencyId) : null,
+      agencyName: type === 'complaint' ? agencies.find((a) => String(a.id) === agencyId)?.name : undefined,
+    },
+    origin || 'http://localhost:3000'
+  )
 
   useEffect(() => {
     if (!open || !payload) { setPreview(''); return }
@@ -66,6 +80,8 @@ export default function QrCodeModal({ open, onClose, editing, onSave }: Props) {
       type,
       zone: type === 'complaint' ? zone || undefined : undefined,
       url: type === 'custom' ? url.trim() : undefined,
+      agencyId: type === 'complaint' && agencyId ? Number(agencyId) : null,
+      agencyName: type === 'complaint' ? agencies.find((a) => String(a.id) === agencyId)?.name || undefined : undefined,
       fgColor,
       bgColor,
       size,
@@ -113,14 +129,25 @@ export default function QrCodeModal({ open, onClose, editing, onSave }: Props) {
               </div>
 
               {type === 'complaint' ? (
-                <div>
-                  <label className={labelCls}>Zone</label>
-                  <select value={zone} onChange={(e) => setZone(e.target.value)} className={inputCls}>
-                    <option value="">All Zones / General</option>
-                    {ZONE_NAMES.map((z) => <option key={z} value={z}>{z}</option>)}
-                  </select>
-                  <p className="text-[10.5px] text-[#9ca3af] mt-1 font-mono break-all">{origin}/raise-complaint{zone ? `?zone=${encodeURIComponent(zone)}` : ''}</p>
-                </div>
+                <>
+                  <div>
+                    <label className={labelCls}>Zone</label>
+                    <select value={zone} onChange={(e) => setZone(e.target.value)} className={inputCls}>
+                      <option value="">All Zones / General</option>
+                      {ZONE_NAMES.map((z) => <option key={z} value={z}>{z}</option>)}
+                    </select>
+                    <p className="text-[10.5px] text-[#9ca3af] mt-1 font-mono break-all">{origin}/raise-complaint{zone || agencyId ? '?' : ''}{[zone && `zone=${encodeURIComponent(zone)}`, agencyId && `agencyId=${agencyId}`].filter(Boolean).join('&')}</p>
+                  </div>
+
+                  <div>
+                    <label className={labelCls}>Assign Agency</label>
+                    <select value={agencyId} onChange={(e) => setAgencyId(e.target.value)} className={inputCls}>
+                      <option value="">Auto (by zone)</option>
+                      {agencies.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+                    </select>
+                    <p className="text-[10.5px] text-[#9ca3af] mt-1">Complaints from this QR are assigned to the selected agency. Leave on Auto to assign by zone.</p>
+                  </div>
+                </>
               ) : (
                 <div>
                   <label className={labelCls}>Target URL <span className="text-[#dc2626]">*</span></label>

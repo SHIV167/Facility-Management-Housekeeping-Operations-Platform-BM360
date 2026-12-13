@@ -2003,6 +2003,7 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
                   <div className="flex items-center gap-1 mt-1">
                     <span className={`px-1.5 py-0.5 rounded text-[9.5px] font-bold uppercase tracking-wide ${item.type === 'complaint' ? 'bg-[#e6f7f4] text-[#0f766e]' : 'bg-[#eef2ff] text-[#4f46e5]'}`}>{item.type === 'complaint' ? t.complaint : t.custom}</span>
                     {item.system && <span className="px-1.5 py-0.5 rounded text-[9.5px] font-bold uppercase tracking-wide bg-[#f3f4f6] text-[#6b7280]">{t.auto}</span>}
+                    {!item.system && (item as any).agencyName && <span className="px-1.5 py-0.5 rounded text-[9.5px] font-bold uppercase tracking-wide bg-[#eef2ff] text-[#4f46e5]">{(item as any).agencyName}</span>}
                     <span className={`px-1.5 py-0.5 rounded text-[9.5px] font-bold uppercase tracking-wide ${item.status === 'Active' ? 'bg-[#e8f8ef] text-[#16a34a]' : 'bg-[#f3f4f6] text-[#9ca3af]'}`}>{item.status === 'Active' ? t.active : t.inactive}</span>
                   </div>
                   <p className="text-[9.5px] text-[#9ca3af] font-mono mt-1.5 break-all px-1 leading-tight">{buildQrPayload(item, qrOrigin || 'http://localhost:3000')}</p>
@@ -2438,7 +2439,7 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
     setQrOrigin(window.location.origin)
     fetch('/api/qrcodes').then((r) => r.json()).then((d) => {
       if (d.ok && d.codes && d.codes.length) {
-        setQrRecords(d.codes.map((c: any) => ({ id: String(c.id), title: c.title, type: c.type === 'custom' ? 'custom' : 'complaint', zone: c.zone || undefined, url: c.url || undefined, fgColor: c.fg_color || '#0b3c4a', bgColor: c.bg_color || '#ffffff', size: c.size || 220, status: c.status === 'Inactive' ? 'Inactive' : 'Active', createdAt: new Date(c.created_at).toLocaleDateString('en-IN') })))
+        setQrRecords(d.codes.map((c: any) => ({ id: String(c.id), title: c.title, type: c.type === 'custom' ? 'custom' : 'complaint', zone: c.zone || undefined, url: c.url || undefined, agencyId: c.agency_id ?? null, agencyName: c.agency_name || undefined, fgColor: c.fg_color || '#0b3c4a', bgColor: c.bg_color || '#ffffff', size: c.size || 220, status: c.status === 'Inactive' ? 'Inactive' : 'Active', createdAt: new Date(c.created_at).toLocaleDateString('en-IN') })))
       }
     }).catch(() => {})
   }, [])
@@ -2505,7 +2506,7 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
 
   const handleSaveQr = (record: QrRecord) => {
     logActivity('System Admin', 'Admin', editingQr ? 'QR Updated' : 'QR Created', record.title)
-    const body = { id: editingQr && /^\d+$/.test(record.id) ? Number(record.id) : undefined, title: record.title, type: record.type, zone: record.zone, url: record.url, fgColor: record.fgColor, bgColor: record.bgColor, size: record.size, status: record.status }
+    const body = { id: editingQr && /^\d+$/.test(record.id) ? Number(record.id) : undefined, title: record.title, type: record.type, zone: record.zone, url: record.url, agencyId: record.agencyId ?? null, agencyName: record.agencyName || '', fgColor: record.fgColor, bgColor: record.bgColor, size: record.size, status: record.status }
     fetch('/api/qrcodes', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then((r) => r.json()).then((d) => {
       if (d.ok && d.code && !editingQr) persistQr([...qrRecords, { ...record, id: String(d.code.id) }])
       else persistQr(editingQr ? qrRecords.map((r) => (r.id === record.id ? record : r)) : [...qrRecords, record])
@@ -2524,7 +2525,7 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
     const rec = qrRecords.find((r) => r.id === id)
     if (rec) {
       logActivity('System Admin', 'Admin', rec.status === 'Active' ? 'QR Deactivated' : 'QR Activated', rec.title)
-      if (/^\d+$/.test(id)) fetch('/api/qrcodes', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: Number(id), title: rec.title, type: rec.type, zone: rec.zone, url: rec.url, fgColor: rec.fgColor, bgColor: rec.bgColor, size: rec.size, status: rec.status === 'Active' ? 'Inactive' : 'Active' }) }).catch(() => {})
+      if (/^\d+$/.test(id)) fetch('/api/qrcodes', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: Number(id), title: rec.title, type: rec.type, zone: rec.zone, url: rec.url, agencyId: rec.agencyId ?? null, agencyName: rec.agencyName || '', fgColor: rec.fgColor, bgColor: rec.bgColor, size: rec.size, status: rec.status === 'Active' ? 'Inactive' : 'Active' }) }).catch(() => {})
     }
     persistQr(qrRecords.map((r) => (r.id === id ? { ...r, status: r.status === 'Active' ? 'Inactive' : 'Active' } : r)))
   }

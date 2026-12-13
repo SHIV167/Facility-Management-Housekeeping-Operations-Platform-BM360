@@ -6,6 +6,8 @@ export interface QrRecord {
   type: QrType
   zone?: string
   url?: string
+  agencyId?: number | null
+  agencyName?: string
   fgColor: string
   bgColor: string
   size: number
@@ -15,9 +17,14 @@ export interface QrRecord {
 
 export const QR_SIZE_OPTIONS = [128, 180, 220, 300]
 
-export function buildQrPayload(record: Pick<QrRecord, 'type' | 'zone' | 'url'>, origin: string): string {
-  if (record.type === 'complaint' && record.zone) {
-    return `${origin}/raise-complaint?zone=${encodeURIComponent(record.zone)}`
+export function buildQrPayload(record: Pick<QrRecord, 'type' | 'zone' | 'url' | 'agencyId' | 'agencyName'>, origin: string): string {
+  if (record.type === 'complaint') {
+    const params = new URLSearchParams()
+    if (record.zone) params.set('zone', record.zone)
+    if (record.agencyId) params.set('agencyId', String(record.agencyId))
+    if (record.agencyName) params.set('agency', record.agencyName)
+    const qs = params.toString()
+    return `${origin}/raise-complaint${qs ? `?${qs}` : ''}`
   }
   return record.url || `${origin}/raise-complaint`
 }
