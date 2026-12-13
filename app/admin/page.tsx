@@ -721,6 +721,14 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
     doc.save(`BM360_Attendance_Report_${dateStr}.pdf`)
   }
 
+  const isComplaintDone = (s: string) => s === 'COMPLETED' || s === 'RESOLVED'
+  const overviewStats = {
+    total: complaints.length,
+    pending: complaints.filter((c) => !isComplaintDone(c.status)).length,
+    resolved: complaints.filter((c) => isComplaintDone(c.status)).length,
+    overdue: complaints.filter((c) => !isComplaintDone(c.status) && c.dueDateIso && new Date(c.dueDateIso).getTime() < Date.now()).length,
+  }
+
   switch (currentView) {
       case 'overview':
         return (
@@ -733,19 +741,19 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
               <div onClick={() => setCurrentView('all-complaints')} role="button" className="bg-white rounded-xl border border-[#e8edf2] shadow-[0_1px_2px_rgba(16,24,40,0.04)] p-6 cursor-pointer hover:border-[#1b8f84] hover:shadow-md transition-all">
                 <p className="text-[11px] font-semibold tracking-[0.04em] text-[#6b7280] mb-1">{t.totalComplaints}</p>
-                <p className="text-[28px] font-semibold text-[#111827]">156</p>
+                <p className="text-[28px] font-semibold text-[#111827]">{overviewStats.total}</p>
               </div>
               <div onClick={() => setCurrentView('pending')} role="button" className="bg-white rounded-xl border border-[#e8edf2] shadow-[0_1px_2px_rgba(16,24,40,0.04)] p-6 cursor-pointer hover:border-[#1b8f84] hover:shadow-md transition-all">
                 <p className="text-[11px] font-semibold tracking-[0.04em] text-[#6b7280] mb-1">{t.pendingComplaints}</p>
-                <p className="text-3xl font-bold text-orange-600">23</p>
+                <p className="text-3xl font-bold text-orange-600">{overviewStats.pending}</p>
               </div>
               <div onClick={() => setCurrentView('resolved')} role="button" className="bg-white rounded-xl border border-[#e8edf2] shadow-[0_1px_2px_rgba(16,24,40,0.04)] p-6 cursor-pointer hover:border-[#1b8f84] hover:shadow-md transition-all">
                 <p className="text-[11px] font-semibold tracking-[0.04em] text-[#6b7280] mb-1">{t.resolvedComplaints}</p>
-                <p className="text-3xl font-bold text-green-600">128</p>
+                <p className="text-3xl font-bold text-green-600">{overviewStats.resolved}</p>
               </div>
               <div onClick={() => setCurrentView('pending')} role="button" className="bg-white rounded-xl border border-[#e8edf2] shadow-[0_1px_2px_rgba(16,24,40,0.04)] p-6 cursor-pointer hover:border-[#1b8f84] hover:shadow-md transition-all">
                 <p className="text-[11px] font-semibold tracking-[0.04em] text-[#6b7280] mb-1">{t.overdueComplaints}</p>
-                <p className="text-3xl font-bold text-red-600">5</p>
+                <p className="text-3xl font-bold text-red-600">{overviewStats.overdue}</p>
               </div>
             </div>
           </div>
