@@ -1990,9 +1990,9 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
               <select value={qrStatusFilter} onChange={(e) => setQrStatusFilter(e.target.value)} className="h-9 px-3 bg-white border border-[#e5e7eb] rounded-lg text-[13px] text-[#374151]">
                 {[{ v: 'All Status', l: t.allStatus }, { v: 'Active', l: t.active }, { v: 'Inactive', l: t.inactive }].map((o) => <option key={o.v} value={o.v}>{o.l}</option>)}
               </select>
-              <button onClick={() => window.print()} className="inline-flex items-center gap-1.5 px-3.5 py-2 text-[13px] font-medium text-[#374151] bg-white border border-[#e5e7eb] rounded-lg hover:bg-[#f8fafc]">
+              <button onClick={() => printQrItems(filtered)} className="inline-flex items-center gap-1.5 px-3.5 py-2 text-[13px] font-medium text-[#374151] bg-white border border-[#e5e7eb] rounded-lg hover:bg-[#f8fafc]">
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4H7v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" /></svg>
-                {t.printSheet}
+                {t.printSheet} ({filtered.length})
               </button>
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3">
@@ -2007,9 +2007,12 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
                   </div>
                   <p className="text-[9.5px] text-[#9ca3af] font-mono mt-1.5 break-all px-1 leading-tight">{buildQrPayload(item, qrOrigin || 'http://localhost:3000')}</p>
                   <div className="flex items-center gap-1 mt-2.5 w-full">
-                    <button onClick={() => downloadQr(item.id, item.title)} title={t.downloadPng} className="flex-1 inline-flex items-center justify-center gap-1 px-2 py-1.5 text-[11px] font-semibold text-[#0f766e] bg-[#e6f7f4] rounded-md hover:bg-[#d7f0ea]">
+                    <button onClick={() => downloadQr(item)} title={t.downloadPng} className="flex-1 inline-flex items-center justify-center gap-1 px-2 py-1.5 text-[11px] font-semibold text-[#0f766e] bg-[#e6f7f4] rounded-md hover:bg-[#d7f0ea]">
                       <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
                       PNG
+                    </button>
+                    <button onClick={() => printQrItems([item])} title="Print" className="w-7 h-7 inline-flex items-center justify-center rounded-md border border-[#e5e7eb] bg-white text-[#374151] hover:bg-[#f8fafc]">
+                      <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4H7v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" /></svg>
                     </button>
                     {!item.system && (
                       <>
@@ -2526,13 +2529,47 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
     persistQr(qrRecords.map((r) => (r.id === id ? { ...r, status: r.status === 'Active' ? 'Inactive' : 'Active' } : r)))
   }
 
-  const downloadQr = (id: string, title: string) => {
-    const src = qrThumbs[id]
-    if (!src) return
-    const a = document.createElement('a')
-    a.href = src
-    a.download = `qr-${title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.png`
-    a.click()
+  const qrPayloadOrigin = () => qrOrigin || (typeof window !== 'undefined' ? window.location.origin : '')
+
+  const qrHiResDataUrl = async (item: any, px = 800) => QRCode.toDataURL(buildQrPayload(item, qrPayloadOrigin()), {
+    width: px, margin: 2,
+    color: { dark: item.fgColor || '#0b3c4a', light: item.bgColor || '#ffffff' },
+  })
+
+  const escHtml = (s: any) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string))
+
+  const downloadQr = async (item: any) => {
+    try {
+      const src = await qrHiResDataUrl(item, 1000)
+      const a = document.createElement('a')
+      a.href = src
+      a.download = `qr-${String(item.title).toLowerCase().replace(/[^a-z0-9]+/g, '-')}.png`
+      a.click()
+    } catch {}
+  }
+
+  const printQrItems = async (items: any[]) => {
+    if (!items.length) return
+    const origin = qrPayloadOrigin()
+    const cards = await Promise.all(items.map(async (item) => {
+      const url = buildQrPayload(item, origin)
+      const img = await qrHiResDataUrl(item, 480).catch(() => '')
+      return `<div class="card"><img src="${img}" alt=""/><div class="name">${escHtml(item.title)}</div><div class="type">${escHtml(item.type === 'complaint' ? 'Complaint' : 'Custom URL')}</div><div class="url">${escHtml(url)}</div></div>`
+    }))
+    const w = window.open('', '_blank', 'width=960,height=720')
+    if (!w) return
+    w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>BM360 QR Codes</title><style>
+      body{font-family:Arial,Helvetica,sans-serif;margin:16px;color:#111}
+      h1{font-size:16px;margin:0 0 12px}
+      .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+      .card{border:1px solid #d1d5db;border-radius:10px;padding:12px;text-align:center;page-break-inside:avoid}
+      .card img{width:100%;max-width:170px;height:auto;display:block;margin:0 auto}
+      .name{font-weight:bold;font-size:13px;margin-top:8px}
+      .type{font-size:9px;text-transform:uppercase;letter-spacing:.05em;color:#0f766e;margin-top:2px}
+      .url{font-size:8.5px;color:#6b7280;word-break:break-all;margin-top:4px}
+      @media print{body{margin:8mm}.grid{grid-template-columns:repeat(3,1fr);gap:10px}}
+    </style></head><body><h1>BM360 — QR Codes (${items.length})</h1><div class="grid">${cards.join('')}</div><script>window.onload=function(){setTimeout(function(){window.print()},300)}</script></body></html>`)
+    w.document.close()
   }
   const breadcrumbs: Record<ViewType, string> = {
     overview: t.overview,
@@ -2814,6 +2851,8 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
             if (d.ok) { logActivity('System Admin', 'Admin', status === 'COMPLETED' ? 'Complaint Completed' : 'Complaint Reopened', inspectComplaint.publicId || String(inspectComplaint.id)); refetchComplaints() }
           }).catch(() => {})
         }}
+        canAssignAgency
+        onAssigned={(updated) => { if (updated && inspectComplaint) setInspectComplaint({ ...inspectComplaint, ...updated }); refetchComplaints() }}
       />
       <ComplaintEditModal
         open={editComplaint != null}

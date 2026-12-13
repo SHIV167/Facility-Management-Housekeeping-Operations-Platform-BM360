@@ -30,14 +30,19 @@ interface ComplaintDetailsModalProps {
   complaint: ComplaintData | null
   history?: ComplaintUpdate[]
   onStatusChange?: (status: 'PENDING' | 'COMPLETED') => void
+  canAssignAgency?: boolean
+  onAssigned?: (complaint?: any) => void
 }
 
-export default function ComplaintDetailsModal({ open, onClose, complaint, history = [], onStatusChange }: ComplaintDetailsModalProps) {
+export default function ComplaintDetailsModal({ open, onClose, complaint, history = [], onStatusChange, canAssignAgency = false, onAssigned }: ComplaintDetailsModalProps) {
   const { toast } = useToast()
   const { t } = useLanguage()
   const [selectedPhoto, setSelectedPhoto] = useState(0)
   const [extraPhotos, setExtraPhotos] = useState<string[]>([])
   const [uploading, setUploading] = useState(false)
+  const [agencies, setAgencies] = useState<{ id: number; name: string }[]>([])
+  const [selAgencyId, setSelAgencyId] = useState('')
+  const [assigning, setAssigning] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
   const camRef = useRef<HTMLInputElement>(null)
   const [now, setNow] = useState(Date.now())
@@ -63,6 +68,35 @@ export default function ComplaintDetailsModal({ open, onClose, complaint, histor
       toast(`${t('slaBreachedPrefix')} ${complaint?.title || t('complaintFallback')} ${t('slaResponseEnded')}`, 'error')
     }
   }, [breached])
+
+  const currentAgencyId = String((complaint as any)?.agencyId ?? (complaint as any)?.agency_id ?? '')
+
+  useEffect(() => {
+    if (!open || !canAssignAgency) return
+    setSelAgencyId(currentAgencyId)
+    fetch('/api/agencies').then((r) => r.json()).then((d) => {
+      const list = d.agencies || d.data || (Array.isArray(d) ? d : [])
+      setAgencies(list.filter((a: any) => a.status !== 'Inactive').map((a: any) => ({ id: a.id, name: a.name })))
+    }).catch(() => {})
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, canAssignAgency, complaint?.id])
+
+  const saveAgency = async () => {
+    if (!complaint) return
+    setAssigning(true)
+    try {
+      const ag = agencies.find((a) => String(a.id) === selAgencyId)
+      const res = await fetch('/api/complaints', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: complaint.id, agencyId: selAgencyId ? Number(selAgencyId) : null, agencyName: ag?.name || '' }),
+      })
+      const d = await res.json().catch(() => ({}))
+      if (!res.ok || d.ok === false) { toast(d.error || 'Failed to assign agency', 'error'); return }
+      toast(ag ? `Assigned to ${ag.name}` : 'Agency unassigned', 'success')
+      onAssigned?.(d.complaint)
+    } catch { toast('Failed to assign agency', 'error') } finally { setAssigning(false) }
+  }
 
   if (!open || !complaint) return null
 
@@ -219,6 +253,29 @@ export default function ComplaintDetailsModal({ open, onClose, complaint, histor
                   )
                 ))}
               </div>
+
+              {canAssignAgency && (
+                <div className="bg-[#f8fafc] border border-[#e8edf2] rounded-xl px-5 py-4">
+                  <p className="text-[11px] font-semibold tracking-[0.06em] text-[#9ca3af] uppercase">ASSIGN AGENCY</p>
+                  <div className="flex gap-2 mt-2.5">
+                    <select
+                      value={selAgencyId}
+                      onChange={(e) => setSelAgencyId(e.target.value)}
+                      className="flex-1 h-9 px-3 rounded-lg border border-[#e5e7eb] bg-white text-[13px] text-[#111827] focus:outline-none focus:border-[#0e4c5e]"
+                    >
+                      <option value="">— Unassigned —</option>
+                      {agencies.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+                    </select>
+                    <button
+                      onClick={saveAgency}
+                      disabled={assigning || selAgencyId === currentAgencyId}
+                      className="px-4 h-9 rounded-lg bg-[#0e4c5e] hover:bg-[#0b3c4a] text-white text-[12px] font-semibold transition-colors disabled:opacity-50"
+                    >
+                      {assigning ? 'Saving…' : 'Assign'}
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* Right column: Site Evidence Photos */}

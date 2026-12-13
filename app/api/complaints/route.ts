@@ -62,8 +62,20 @@ export async function POST(req: NextRequest) {
     photoPaths = savePhotos(Array.isArray(b.photos) ? b.photos : (b.photo ? [b.photo] : []), 'pending')
   } catch { /* non-blocking — photos optional */ }
   const assignedOfficialId = b.assignedOfficialId || b.assigned_official_id || null
-  const agencyId = b.agencyId || b.agency_id || null
-  const agencyName = b.agencyName || b.agency_name || ''
+  let agencyId = b.agencyId || b.agency_id || null
+  let agencyName = b.agencyName || b.agency_name || ''
+  // Auto-assign agency by zone when the reporter didn't pick one (e.g. citizen QR complaints)
+  if (!agencyId && b.zone) {
+    const zoneName = String(b.zone)
+    const ag = await queryOne<{ id: number; name: string }>(
+      `SELECT id, name FROM agencies WHERE status='Active' AND (
+        $1 = ANY(zones)
+        OR EXISTS (SELECT 1 FROM unnest(zones) z WHERE z <> '' AND ($1 ILIKE '%' || z || '%' OR z ILIKE '%' || $1 || '%'))
+      ) ORDER BY id LIMIT 1`,
+      [zoneName]
+    ).catch(() => null)
+    if (ag) { agencyId = ag.id; agencyName = ag.name }
+  }
   // (column, value) pairs — status is a literal, rest are params $1..$n
   let fields: [string, any][] = [
     ['public_id', pub?.next],
