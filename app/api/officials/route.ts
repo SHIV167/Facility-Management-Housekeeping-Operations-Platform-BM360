@@ -1,10 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server'
 import bcrypt from 'bcryptjs'
 import { query, queryOne } from '@/lib/db'
+import { getSession, unauthorized } from '@/lib/auth'
 
 const COLS = 'id, name, username, employee_id, designation, phone, email, zones, status, created_at, updated_at'
 
 export async function GET(req: NextRequest) {
+  if (!(await getSession())) return unauthorized()
   const id = new URL(req.url).searchParams.get('id')
   if (id) {
     const row = await queryOne(`SELECT ${COLS} FROM itpo_officials WHERE id=$1`, [id])
@@ -15,6 +17,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
+  if (!(await getSession())) return unauthorized()
   const b = await req.json()
   const hash = b.password ? await bcrypt.hash(String(b.password), 10) : null
   const rows = await query(
@@ -26,6 +29,7 @@ export async function POST(req: NextRequest) {
 }
 
 export async function PATCH(req: NextRequest) {
+  if (!(await getSession())) return unauthorized()
   const b = await req.json()
   if (b.password) {
     const hash = await bcrypt.hash(String(b.password), 10)
@@ -43,6 +47,7 @@ export async function PATCH(req: NextRequest) {
 }
 
 export async function DELETE(req: NextRequest) {
+  if (!(await getSession())) return unauthorized()
   const { id } = await req.json()
   await query('DELETE FROM itpo_officials WHERE id=$1', [id])
   return NextResponse.json({ ok: true })

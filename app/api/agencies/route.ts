@@ -1,14 +1,17 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { query } from '@/lib/db'
+import { getSession, unauthorized } from '@/lib/auth'
 
 const COLS = 'id, name, contact_person, phone, email, address, services, zones, status, employee_count, joined_date, created_at'
 
 export async function GET() {
+  if (!(await getSession())) return unauthorized()
   const rows = await query(`SELECT ${COLS} FROM agencies ORDER BY id`)
   return NextResponse.json({ ok: true, agencies: rows })
 }
 
 export async function POST(req: NextRequest) {
+  if (!(await getSession())) return unauthorized()
   const b = await req.json()
   let fields: [string, any][] = [
     ['name', b.name],
@@ -53,6 +56,7 @@ export async function POST(req: NextRequest) {
 }
 
 export async function PATCH(req: NextRequest) {
+  if (!(await getSession())) return unauthorized()
   const b = await req.json()
   const rows = await query(
     `UPDATE agencies SET name=$2, contact_person=$3, phone=$4, email=$5, address=$6, services=$7, zones=$8, status=$9, joined_date=$10, updated_at=now() WHERE id=$1 RETURNING ${COLS}`,
@@ -62,6 +66,7 @@ export async function PATCH(req: NextRequest) {
 }
 
 export async function DELETE(req: NextRequest) {
+  if (!(await getSession())) return unauthorized()
   const { id } = await req.json()
   await query('DELETE FROM agencies WHERE id=$1', [id])
   return NextResponse.json({ ok: true })

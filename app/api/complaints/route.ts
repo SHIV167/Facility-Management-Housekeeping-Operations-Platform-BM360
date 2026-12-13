@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import fs from 'fs'
 import path from 'path'
 import { query, queryOne } from '@/lib/db'
+import { getSession, unauthorized } from '@/lib/auth'
 
 const PHOTOS_DIR = path.join(process.cwd(), 'data', 'photos')
 
@@ -22,6 +23,7 @@ function savePhotos(dataUrls: string[], tag: string): string[] {
 }
 
 export async function GET(req: NextRequest) {
+  if (!(await getSession())) return unauthorized()
   const status = new URL(req.url).searchParams.get('status')
   const zone = new URL(req.url).searchParams.get('zone')
   let sql = `SELECT c.*, a.name AS agency_name, o.name AS official_name FROM complaints c
@@ -177,6 +179,7 @@ export async function POST(req: NextRequest) {
 }
 
 export async function PATCH(req: NextRequest) {
+  if (!(await getSession())) return unauthorized()
   let b: any
   const ct = req.headers.get('content-type') || ''
   if (ct.includes('multipart/form-data')) {
@@ -281,6 +284,7 @@ export async function PATCH(req: NextRequest) {
 }
 
 export async function DELETE(req: NextRequest) {
+  if (!(await getSession())) return unauthorized()
   const { id } = await req.json()
   await query('DELETE FROM complaints WHERE id=$1', [Number(id)])
   return NextResponse.json({ ok: true })

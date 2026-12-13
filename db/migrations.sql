@@ -41,3 +41,16 @@ BEGIN
   END IF;
 END $$;
 ALTER TABLE complaints ADD COLUMN IF NOT EXISTS agency_name TEXT DEFAULT '';
+
+-- OTP codes persisted in DB (survives restarts; enables rate limiting)
+CREATE TABLE IF NOT EXISTS otp_codes (
+  id SERIAL PRIMARY KEY,
+  identifier TEXT NOT NULL,
+  type TEXT NOT NULL,
+  code TEXT NOT NULL,
+  expires_at TIMESTAMPTZ NOT NULL,
+  attempts INT DEFAULT 0,
+  consumed BOOLEAN DEFAULT false,
+  created_at TIMESTAMPTZ DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_otp_codes_identifier ON otp_codes(identifier);

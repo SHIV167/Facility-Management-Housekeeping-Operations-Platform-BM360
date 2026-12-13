@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { query } from '@/lib/db'
+import { getSession, unauthorized } from '@/lib/auth'
 
 export async function GET(req: NextRequest) {
+  if (!(await getSession())) return unauthorized()
   if (new URL(req.url).searchParams.get('download') === 'csv') {
     const rows = await query('SELECT * FROM activity_log ORDER BY id')
     const esc = (v: any) => `"${String(v ?? '').replace(/"/g, '""')}"`
@@ -15,6 +17,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
+  if (!(await getSession())) return unauthorized()
   const b = await req.json()
   if (!b.action) return NextResponse.json({ ok: false }, { status: 400 })
   const rows = await query(

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import fs from 'fs'
 import path from 'path'
+import { getSession, unauthorized } from '@/lib/auth'
 
 const DATA_DIR = path.join(process.cwd(), 'data')
 const CSV_PATH = path.join(DATA_DIR, 'attendance.csv')
@@ -21,6 +22,7 @@ function csvEscape(v: string) {
 }
 
 export async function POST(req: NextRequest) {
+  if (!(await getSession())) return unauthorized()
   try {
     const body = await req.json()
     const { staffId, staffName, zone, timestamp, gps, photo, mobile, agency, accuracy, remarks } = body ?? {}
@@ -120,6 +122,7 @@ async function readDbRecords() {
       staffName: r.staff_name,
       zone: r.zone || '',
       dateTime: r.marked_at ? new Date(r.marked_at).toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true }) : '',
+      markedAt: r.marked_at ? new Date(r.marked_at).toISOString() : '',
       gps: r.gps_lat != null ? `${r.gps_lat},${r.gps_lng ?? ''}` : '',
       photoFile: r.photo_url ? String(r.photo_url).replace(/^\/+/, '') : '',
       markedBy: r.marked_by || '',
@@ -132,6 +135,7 @@ async function readDbRecords() {
 }
 
 export async function GET(req: NextRequest) {
+  if (!(await getSession())) return unauthorized()
   ensureDirs()
   const dbRecords = await readDbRecords()
   if (new URL(req.url).searchParams.get('format') === 'json') {
@@ -159,6 +163,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function PATCH(req: NextRequest) {
+  if (!(await getSession())) return unauthorized()
   try {
     const { id, staffName, zone, dateTime, gps, mobile, agency, accuracy, remarks } = await req.json()
     try {
@@ -187,6 +192,7 @@ export async function PATCH(req: NextRequest) {
 }
 
 export async function DELETE(req: NextRequest) {
+  if (!(await getSession())) return unauthorized()
   try {
     const { id } = await req.json()
     try {

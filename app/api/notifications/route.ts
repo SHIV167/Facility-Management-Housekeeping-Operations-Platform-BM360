@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { query } from '@/lib/db'
+import { getSession, unauthorized } from '@/lib/auth'
 
 const DDL = `CREATE TABLE IF NOT EXISTS notifications (
   id SERIAL PRIMARY KEY,
@@ -20,6 +21,7 @@ async function ensure() {
 }
 
 export async function GET(req: NextRequest) {
+  if (!(await getSession())) return unauthorized()
   await ensure()
   const agencyId = new URL(req.url).searchParams.get('agency_id')
   const unreadOnly = new URL(req.url).searchParams.get('unread') === '1'
@@ -44,6 +46,7 @@ async function queryOneCount(agencyId: number | null) {
 }
 
 export async function POST(req: NextRequest) {
+  if (!(await getSession())) return unauthorized()
   await ensure()
   const b = await req.json()
   const rows = await query(
@@ -54,6 +57,7 @@ export async function POST(req: NextRequest) {
 }
 
 export async function PATCH(req: NextRequest) {
+  if (!(await getSession())) return unauthorized()
   await ensure()
   const b = await req.json()
   if (b.all) {

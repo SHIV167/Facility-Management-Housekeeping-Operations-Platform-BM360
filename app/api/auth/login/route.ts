@@ -20,27 +20,29 @@ export async function POST(req: NextRequest) {
         [String(b.username).trim()]
       )
       if (official && official.password_hash && await bcrypt.compare(String(b.password || ''), official.password_hash)) {
-        await setSessionCookie(createSessionToken(official.username, 'ITPO Official', 'itpo'))
+        const token = createSessionToken(official.username, 'ITPO Official', 'itpo')
+        await setSessionCookie(token)
         await queryOne(
           `INSERT INTO activity_log (actor, role, action, details) VALUES ($1,$2,'Login',$3)`,
           [official.username, 'ITPO Official', `ITPO official login — ${official.name}`]
         ).catch(() => {})
-        return NextResponse.json({ ok: true, role: 'ITPO Official', officialId: official.id, name: official.name })
+        return NextResponse.json({ ok: true, role: 'ITPO Official', officialId: official.id, name: official.name, token })
       }
       return NextResponse.json({ ok: false, error: 'Invalid username or password' }, { status: 401 })
     }
-    await setSessionCookie(createSessionToken(admin.username, admin.role, 'admin'))
+    const token = createSessionToken(admin.username, admin.role, 'admin')
+    await setSessionCookie(token)
     await queryOne(
       `INSERT INTO activity_log (actor, role, action, details) VALUES ($1,$2,'Login','Admin login via username/password')`,
       [admin.username, admin.role]
     ).catch(() => {})
-    return NextResponse.json({ ok: true, role: admin.role })
+    return NextResponse.json({ ok: true, role: admin.role, token })
   }
 
   // OTP login — supports both mobile and email
   if (b.identifier && b.otp) {
     const identifier = String(b.identifier).trim()
-    const otpCheck = verifyOtp(identifier, b.otp)
+    const otpCheck = await verifyOtp(identifier, b.otp)
     if (!otpCheck.ok) {
       return NextResponse.json({ ok: false, error: otpCheck.error || 'Invalid OTP' }, { status: 401 })
     }
@@ -115,12 +117,13 @@ export async function POST(req: NextRequest) {
       }
     }
     const finalRole = role || 'User'
-    await setSessionCookie(createSessionToken(staff?.username || identifier, finalRole, 'agency', staff?.id))
+    const token = createSessionToken(staff?.username || identifier, finalRole, 'agency', staff?.id)
+    await setSessionCookie(token)
     await queryOne(
       `INSERT INTO activity_log (actor, role, action, details) VALUES ($1,$2,'Login',$3)`,
       [staff?.username || identifier, finalRole, staff ? `${staff.name} OTP login (${isEmail ? 'email' : 'mobile'})` : 'OTP verified — logged into portal']
     ).catch(() => {})
-    return NextResponse.json({ ok: true, role: finalRole, staffId: staff?.id, name: staff?.name })
+    return NextResponse.json({ ok: true, role: finalRole, staffId: staff?.id, name: staff?.name, token })
   }
 
   return NextResponse.json({ ok: false, error: 'Missing credentials' }, { status: 400 })

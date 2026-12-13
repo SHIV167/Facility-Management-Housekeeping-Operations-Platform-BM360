@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { query } from '@/lib/db'
+import { getSession, unauthorized } from '@/lib/auth'
 
 const DDL = `CREATE TABLE IF NOT EXISTS areas (
   id SERIAL PRIMARY KEY,
@@ -18,6 +19,7 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
+  if (!(await getSession())) return unauthorized()
   await query(DDL).catch(() => {})
   const b = await req.json()
   const rows = await query(
@@ -28,6 +30,7 @@ export async function POST(req: NextRequest) {
 }
 
 export async function PATCH(req: NextRequest) {
+  if (!(await getSession())) return unauthorized()
   await query(DDL).catch(() => {})
   const b = await req.json()
   const rows = await query(
@@ -38,6 +41,7 @@ export async function PATCH(req: NextRequest) {
 }
 
 export async function DELETE(req: NextRequest) {
+  if (!(await getSession())) return unauthorized()
   await query(DDL).catch(() => {})
   const { id } = await req.json()
   await query('DELETE FROM areas WHERE id=$1', [id])

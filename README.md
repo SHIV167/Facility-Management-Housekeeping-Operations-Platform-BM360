@@ -1,154 +1,141 @@
-# BM360 — Bharat Mandapam Operations Portal
+# BM360 — Bharat Mandapam Facility Operations Platform
 
-A comprehensive housekeeping and facility-operations portal for Bharat Mandapam, built with Next.js, TypeScript, and Tailwind CSS. Supports four portals — **Admin**, **ITPO**, **Agency**, and **individual ITPO officials** — plus a **public citizen complaint page** scannable via zone QR codes.
+A housekeeping and facility-operations platform for Bharat Mandapam, consisting of:
+
+- **Web portal** (this repo) — Next.js admin/ITPO/agency dashboards + public citizen complaint page
+- **Android app** — Expo / React Native app (`BM360_ANDROID_NATIVE_APP` repo) consuming the same API
+- **PostgreSQL database** — single source of truth for all operational data
 
 ## Tech Stack
 
-- **Framework**: Next.js 16.4.6 (App Router, Turbopack)
-- **Language**: TypeScript 7.0.2
-- **UI**: React 19.3.1 + Tailwind CSS 4.3.5
-- **QR scanning**: `html5-qrcode`
-- **QR generation**: `qrcode`
-- **Persistence**: In-memory state + filesystem CSV (`/data/`, git-ignored) via API routes — ready to be swapped for a real database
+- **Framework**: Next.js (App Router) + TypeScript + Tailwind CSS
+- **Database**: PostgreSQL via `pg` Pool (`lib/db.ts`)
+- **Auth**: OTP login (SMS via Twilio / email via Resend or SMTP) → JWT session
+- **Android app**: Expo SDK 58 / React Native, Expo Router
 
-## Portals & Routes
+## Architecture
 
-| Route | Portal | Access |
+```
+React Native app ──HTTPS──► Next.js API routes ──► PostgreSQL
+Web browser     ──HTTPS──►        (app/api/*)        (Render Postgres)
+```
+
+- The mobile app and web portal never touch the database directly — all data flows through `/api/*` route handlers.
+- API routes use parameterized SQL only (no string interpolation of user input).
+
+## Authentication
+
+### Login flow (agency staff — mobile & web)
+
+1. `POST /api/auth/send-otp` `{ identifier, type: 'mobile' | 'email' }`
+   - `identifier` = 10-digit mobile **or** email address
+   - Generates a 6-digit OTP stored in the `otp_codes` Postgres table
+   - **Rate limits**: 1 OTP per identifier per 60s, max 5 per hour per identifier
+   - Sends via Twilio SMS (mobile) or Resend/SMTP email (email)
+2. `POST /api/auth/login` `{ identifier, otp }`
+   - Verifies OTP (5-min expiry, max 3 attempts, single-use)
+   - Finds the staff record: email match for emails, phone-digit match for mobiles
+   - Falls back to agency contact phone/email → resolves to that agency's manager staff
+   - Returns `{ ok, role, staffId, name, token }` and sets an httpOnly cookie `bm360_jwt` (8h)
+3. `GET /api/auth/me` — returns `{ uid, role, type, staffId, name }` from the session
+
+### Session transport (dual)
+
+`getSession()` in `lib/auth.ts` accepts **either**:
+
+- `Authorization: Bearer <jwt>` header — used by the React Native app (token returned by `/api/auth/login`)
+- `bm360_jwt` httpOnly cookie — used by the web portal
+
+The JWT payload is `{ uid, role, type, staffId? }`. `staffId` identifies the exact staff record authenticated — the app uses it to resolve role/profile deterministically (fixes supervisor-shown-as-manager bugs).
+
+### Admin / ITPO login
+
+`POST /api/auth/login` `{ username, password }` — bcrypt check against `admins` or `itpo_officials` tables. Also returns a `token`.
+
+## API routes & authorization
+
+Every route under `app/api/` requires a valid session **except**:
+
+| Route | Methods | Why public |
 |---|---|---|
-| `/` | Login (mobile + OTP `123456`) | Public |
-| `/dashboard` | Admin dashboard | Admin |
-| `/itpo-dashboard` | ITPO operations dashboard | ITPO |
-| `/agency-dashboard` | Agency dashboard (manager / supervisor roles) | Agency |
-| `/official-dashboard?id=X` | Individual ITPO official dashboard | Per-official |
-| `/raise-complaint` | Public citizen complaint form | Citizens (no login) |
-| `/qr-codes` | Printable zone QR generator | Public |
+| `/api/auth/*` | all | login flow itself |
+| `GET /api/zones` | GET | public complaint form needs zone list |
+| `GET /api/categories` | GET | public complaint form needs service types |
+| `GET /api/areas` | GET | public area lists |
+| `POST /api/complaints` | POST | citizen complaint submission (no login) |
+| `GET /api/photo` | GET | complaint evidence images |
 
-### API routes
+All other methods require `getSession()` → `401 Unauthorized` otherwise.
 
-- `POST/GET /api/attendance` — field-staff attendance records + camera photos → `data/attendance.csv`, `data/photos/`
-- `POST/GET /api/complaints` — citizen complaint submissions → `data/complaints.csv`
+### Route map
 
-## Features
+| Route | Methods | Notes |
+|---|---|---|
+| `/api/staff` | GET POST PATCH DELETE | staff CRUD; `email` supported on create/update |
+| `/api/complaints` | GET POST PATCH DELETE | complaints; PATCH handles status, edits, photo uploads (multipart) |
+| `/api/agencies` | GET POST PATCH DELETE | agency CRUD |
+| `/api/zones` | GET public; POST PATCH DELETE authed | zone master + `access_mobiles` |
+| `/api/categories` | GET public; POST PATCH DELETE authed | complaint service types |
+| `/api/areas` | GET public; POST PATCH DELETE authed | sub-areas per zone |
+| `/api/attendance` | all authed | field-staff attendance + photos (CSV + DB) |
+| `/api/officials` | all authed | ITPO officials CRUD |
+| `/api/notifications` | all authed | in-app notifications |
+| `/api/qrcodes` | all authed | custom QR codes |
+| `/api/settings` | all authed | `app_settings` key-value store |
+| `/api/activity` | all authed | activity log |
+| `/api/photo` | GET public | serves complaint photos |
 
-### Authentication
-- BM360-branded login with feature cards, decorative backgrounds, and bilingual (EN/हिंदी) toggle
-- Two-step flow: mobile number → 6-digit OTP (static `123456` for demo)
+## Database
 
-### Admin Dashboard (`/dashboard`)
-- **Overview** — complaint stats cards linked to filtered views
-- **Complaint Register / All / Resolved / Pending Complaints** — searchable tables with status pills
-- **Housekeeping Worker Ranking** & **ITPO Official Performance**
-- **Zones & Areas** — full CRUD for all ~50 operational zones (search, add/edit modal, delete, area/manager/status)
-- **Agencies** — CRUD + complete agency detail landing page:
-  - Profile header, service pills, contact details, operational-zone chips
-  - Stat cards (employees, active staff, zones, complaints handled)
-  - Employee management: searchable table, CSV bulk import, manual entry, delete
-- **ITPO Officials** — CRUD + per-official dashboard links (`/official-dashboard?id=`)
-- **Field Staff** — staff table + **Daily Attendance**: auto-detected next unmarked staff, front-camera capture, auto date/time, optional GPS, photo preview/retake; records append to `data/attendance.csv`
-- **Escalation Settings**, **Master Data Hub**
-- **QR Manager** — generate/edit/delete/activate QR codes (complaint-form links or custom URLs), color & size options, live preview, PNG download, print sheet; ~50 zone QRs auto-synced with the Zones master list; custom codes persist in `localStorage`
+Schema: `db/schema.sql` · Migrations: `db/migrations.sql`
 
-### ITPO Dashboard (`/itpo-dashboard`)
-- Complaints overview, workflow actions, zone switching
+Key tables: `agencies`, `staff` (incl. `email`, `username`, `zones[]`, `reporting_supervisor_id`), `complaints`, `complaint_updates`, `attendance`, `itpo_officials`, `admins`, `zones`, `areas`, `categories`, `notifications`, `qr_codes`, `app_settings`, `activity_log`, `media_files`, `otp_codes`.
 
-### Agency Dashboard (`/agency-dashboard`)
-- Sidebar tabs: **Overview · All Complaints · Field Staff · Reports**
-- Complaint overview cards (clickable filters), complaint table → themed **details modal** (status banner, details grid, evidence photos, audit timeline)
-- **New Complaint** modal with image options and **QR scanner** (camera scan auto-fills zone/area/service from `BM360|zone|area|service` payloads)
-- **Field Staff / Staff & Supervisors** view:
-  - Stats (total, supervisors, field staff, active, pending), search + role/status filters
-  - Per-row actions: edit, schedule shifts, manage zones, copy username, activate
-  - **Two-level access**: Manager (full CRUD) vs Supervisor (view-only) toggle
-  - **Add Supervisor** & **Add Field Staff** modals — locked partner agency, employee ID, designation, all-zone access or mapped zone, reporting supervisor, OTP mobile, auto-generated `@username`
-- **Daily Attendance** button + post-mark summary card (name, "Marked Today", timestamp, GPS, photo)
-- **Reports & Analytics** — complaint stats, complaints-by-zone bars, staff summary
-- **Change Zone** modal (searchable ~50 zones) synced across all portals
-
-### Individual Official Dashboard (`/official-dashboard?id=`)
-- Official profile, tagged zones, assigned/resolved/pending stats, filtered complaints table
-
-### Public Citizen Flow
-- `/qr-codes` — generates printable QR codes for every zone encoding `/raise-complaint?zone=...`
-- `/raise-complaint` — login-free mobile form pre-filled from QR params; submits to `data/complaints.csv` with a `CMP-XXXX` confirmation ID
-
-### Cross-cutting
-- **Operational Zone switcher** — themed modal with search, current-zone banner, confirm flow; reflected in sidebar + headers on all portals
-- **Bilingual EN/हिंदी** toggle on all dashboards
-- **Per-page browser titles** via `DocumentTitle`
-- Unified teal theme (`#0b3c4a` / `#0e4c5e` / `#0f766e`) across every view
-- Per-row action icons, status pills, avatar initials, sticky table headers
-
-## Project Structure
-
-```
-app/
-├── page.tsx                        # Login (mobile + OTP)
-├── layout.tsx                      # Root layout + global metadata
-├── dashboard/page.tsx              # Admin dashboard (all views)
-├── dashboard/{itpo-officials,complaints,zones,areas,categories}/form/
-├── itpo-dashboard/page.tsx         # ITPO portal
-├── agency-dashboard/page.tsx       # Agency portal
-├── agency-dashboard/complaint-details/  # Direct complaint-details URL → modal
-├── agency-dashboard/register-complaint/ # Complaint registration route
-├── official-dashboard/page.tsx     # Per-official dashboard (?id=)
-├── raise-complaint/page.tsx        # Public citizen complaint form
-├── qr-codes/page.tsx               # Printable zone QR generator
-└── api/
-    ├── attendance/route.ts         # Attendance CSV + photo persistence
-    └── complaints/route.ts         # Citizen complaint CSV persistence
-components/
-├── RegisterComplaintModal.tsx      # New complaint + QR scanner
-├── ComplaintDetailsModal.tsx       # Themed complaint details popup
-├── ZoneSelectModal.tsx             # Switch Operational Zone
-├── ZoneFormModal.tsx / AgencyFormModal.tsx / ItpoOfficialFormModal.tsx
-├── AddSupervisorModal.tsx / AddFieldStaffModal.tsx
-├── ImportEmployeesModal.tsx        # CSV + manual employee import
-├── AttendanceModal.tsx             # Camera/GPS attendance capture
-├── QrCodeModal.tsx                 # QR create/edit with live preview
-└── DocumentTitle.tsx               # Per-page tab titles
-lib/
-├── zones.ts                        # ~50 zone names + ZoneRecord + defaults
-├── agencies.ts                     # Agency/employee types + seed data
-├── qrcodes.ts                      # QR record type + localStorage persistence
-└── translations.ts                 # EN/HI dictionary
-data/                               # Runtime CSVs + photos (git-ignored)
-```
-
-## Getting Started
+The API self-heals missing columns (progressive column-drop retries) but run migrations on schema drift:
 
 ```bash
-npm install
-npm run dev
+psql "$DATABASE_URL" -f db/migrations.sql
 ```
 
-Open http://localhost:3000 — login with any mobile number, OTP `123456`.
+`otp_codes` is also auto-created on first use.
 
-### Useful URLs
+## Environment variables
 
-- Admin: `/dashboard` → sidebar **QR Manager** for printable zone QR codes
-- Citizen form preview: `/raise-complaint?zone=Hall%2014&area=Main%20Entrance`
-- Attendance CSV download: `/api/attendance`
+See `.env.example`. Required in production:
 
-> **Camera features** (attendance photo, QR scan) require `localhost` or HTTPS.
+| Var | Purpose |
+|---|---|
+| `DATABASE_URL` or `PGHOST/PGPORT/PGUSER/PGPASSWORD/PGDATABASE` | Postgres connection |
+| `JWT_SECRET` (or `SESSION_SECRET`) | **Required in production** — app throws without it |
+| `TWILIO_ACCOUNT_SID` / `TWILIO_AUTH_TOKEN` / `TWILIO_PHONE_NUMBER` | SMS OTP |
+| `RESEND_API_KEY` / `RESEND_FROM` or `SMTP_*` | Email OTP |
+| `OTP_DEV_ECHO=1` | optional, non-production only: return OTP in send-otp response for testing |
 
-## Data & Persistence
+## Web portals
 
-Most portal data is **in-memory/static** (resets on refresh) by design — the code is structured so it can later be backed by a database. The exceptions that persist to disk:
+| Route | Portal |
+|---|---|
+| `/` | Login |
+| `/dashboard` | Admin |
+| `/itpo-dashboard` | ITPO |
+| `/agency-dashboard` | Agency (manager / supervisor / field staff) |
+| `/official-dashboard` | Individual ITPO official |
+| `/raise-complaint` | Public citizen complaint form (QR-scannable) |
 
-- `data/attendance.csv` + `data/photos/` — attendance records & camera photos
-- `data/complaints.csv` — citizen-submitted complaints
-- `localStorage` — custom QR codes (`bm360_qr_records`)
+## Mobile app
 
-## Roadmap
+Separate repo: `BM360_ANDROID_NATIVE_APP` (Expo SDK 58). Set `extra.apiBase` in `app.json` to this server's URL. Auth token from `/api/auth/login` is stored in SecureStore and sent as `Authorization: Bearer`.
 
-- [ ] Database integration (PostgreSQL) replacing in-memory state
-- [ ] Real authentication (NextAuth) replacing static OTP
-- [ ] Surface citizen complaints (`complaints.csv`) inside agency/admin complaint queues
-- [ ] Complaint image uploads to disk/S3
-- [ ] Email/WhatsApp notifications
-- [ ] Scan analytics for QR codes
-- [ ] Report exports (Excel/PDF)
+## Scripts
 
-## License
+```bash
+npm run dev     # next dev
+npm run build   # next build
+npm run start   # next start
+npm run lint    # next lint
+npx tsc --noEmit
+```
 
-Proprietary software for Bharat Mandapam. All rights reserved.
+## Deployment
+
+Deployed on Render (web service + managed Postgres). Render auto-deploys on push to `main`. After deploy, run `db/migrations.sql` against the production database if schema changes are pending.

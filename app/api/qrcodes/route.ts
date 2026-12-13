@@ -1,12 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { query } from '@/lib/db'
+import { getSession, unauthorized } from '@/lib/auth'
 
 export async function GET() {
+  if (!(await getSession())) return unauthorized()
   const rows = await query('SELECT * FROM qr_codes ORDER BY id')
   return NextResponse.json({ ok: true, codes: rows })
 }
 
 export async function POST(req: NextRequest) {
+  if (!(await getSession())) return unauthorized()
   const b = await req.json()
   if (b.id) {
     const rows = await query(
@@ -23,6 +26,7 @@ export async function POST(req: NextRequest) {
 }
 
 export async function DELETE(req: NextRequest) {
+  if (!(await getSession())) return unauthorized()
   const { id } = await req.json()
   await query('DELETE FROM qr_codes WHERE id=$1', [Number(id)])
   return NextResponse.json({ ok: true })

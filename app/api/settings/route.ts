@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { query } from '@/lib/db'
+import { getSession, unauthorized } from '@/lib/auth'
 
 const DDL = `CREATE TABLE IF NOT EXISTS app_settings (
   key TEXT PRIMARY KEY,
@@ -8,6 +9,7 @@ const DDL = `CREATE TABLE IF NOT EXISTS app_settings (
 )`
 
 export async function GET(req: NextRequest) {
+  if (!(await getSession())) return unauthorized()
   await query(DDL).catch(() => {})
   const key = new URL(req.url).searchParams.get('key')
   if (key) {
@@ -21,6 +23,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function PATCH(req: NextRequest) {
+  if (!(await getSession())) return unauthorized()
   await query(DDL).catch(() => {})
   const b = await req.json()
   const key = String(b.key || '')

@@ -1,8 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
 import bcrypt from 'bcryptjs'
 import { query, queryOne, ensureStaffRoleConstraint } from '@/lib/db'
+import { getSession, unauthorized } from '@/lib/auth'
 
 export async function GET(req: NextRequest) {
+  if (!(await getSession())) return unauthorized()
   const agencyId = new URL(req.url).searchParams.get('agency_id')
   const role = new URL(req.url).searchParams.get('role')
   let sql = `SELECT s.*, a.name AS agency_name FROM staff s LEFT JOIN agencies a ON a.id = s.agency_id`
@@ -16,6 +18,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
+  if (!(await getSession())) return unauthorized()
   const b = await req.json()
   await ensureStaffRoleConstraint()
   const hash = b.password ? await bcrypt.hash(String(b.password), 10) : null
@@ -75,6 +78,7 @@ export async function POST(req: NextRequest) {
 }
 
 export async function PATCH(req: NextRequest) {
+  if (!(await getSession())) return unauthorized()
   const b = await req.json()
   await ensureStaffRoleConstraint()
   const hash = b.password ? await bcrypt.hash(String(b.password), 10) : null
@@ -134,6 +138,7 @@ export async function PATCH(req: NextRequest) {
 }
 
 export async function DELETE(req: NextRequest) {
+  if (!(await getSession())) return unauthorized()
   const { id } = await req.json()
   const s = await queryOneSafe('SELECT agency_id FROM staff WHERE id=$1', [id])
   await query('DELETE FROM staff WHERE id=$1', [id])

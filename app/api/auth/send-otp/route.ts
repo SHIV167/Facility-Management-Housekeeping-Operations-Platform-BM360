@@ -34,7 +34,11 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: false, error: 'Invalid email address' }, { status: 400 })
   }
 
-  const code = generateOtp(identifier, otpType)
+  const otp = await generateOtp(identifier, otpType)
+  if (otp.ok === false) {
+    return NextResponse.json({ ok: false, error: otp.error }, { status: otp.status })
+  }
+  const code = otp.code
 
   // Send SMS via Twilio (if configured)
   if (otpType === 'mobile' && TWILIO_ACCOUNT_SID && TWILIO_AUTH_TOKEN && TWILIO_PHONE) {
@@ -90,11 +94,11 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  // Development mode: return OTP in response for testing
-  const isDev = process.env.NODE_ENV !== 'production'
+  // Development mode: return OTP in response only with explicit opt-in
+  const devEcho = process.env.NODE_ENV !== 'production' && process.env.OTP_DEV_ECHO === '1'
   return NextResponse.json({
     ok: true,
-    message: isDev ? `Development mode: OTP is ${code}` : 'OTP sent successfully',
-    devOtp: isDev ? code : undefined,
+    message: devEcho ? `Development mode: OTP is ${code}` : 'OTP sent successfully',
+    devOtp: devEcho ? code : undefined,
   })
 }
