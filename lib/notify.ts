@@ -1,4 +1,5 @@
 import { queryOne } from '@/lib/db'
+import { generateOtp } from '@/lib/otp'
 
 const TWILIO_ACCOUNT_SID = process.env.TWILIO_ACCOUNT_SID
 const TWILIO_AUTH_TOKEN = process.env.TWILIO_AUTH_TOKEN
@@ -131,14 +132,25 @@ export async function notifyComplaint(c: any, kind: 'created' | 'resolved', acto
     const agency = await agencyContact(c)
 
     if (kind === 'created') {
-      const sms = `BM360: Complaint ${id} registered. ${c.title || c.description?.slice(0, 80) || ''} · ${c.zone || '—'} · ${c.service || 'General'} · ${c.priority || 'MEDIUM'}. Reported by ${reporter.name || c.reporter_name || 'Citizen'}. Track: ${SITE_URL}/complaints`
-      const emailText = `Dear ${reporter.name || 'User'},\n\nYour complaint has been registered successfully.\n\n${complaintSummary(c)}\nReported by: ${reporter.name || c.reporter_name || 'Citizen'}\n\nYou will be notified once it is resolved.\n\n— BM360 Bharat Mandapam`
+      // Generate a verification OTP for the reporter (email preferred, else mobile)
+      let otpCode = ''
+      try {
+        const otpId = reporter.email || reporter.mobile
+        if (otpId) {
+          const gen = await generateOtp(otpId, reporter.email ? 'email' : 'mobile')
+          if (gen.ok) otpCode = gen.code
+        }
+      } catch {}
+      const otpNote = otpCode ? `\nYour verification code: ${otpCode} (valid 5 minutes)` : ''
+      const sms = `BM360: Complaint ${id} registered. ${c.title || c.description?.slice(0, 80) || ''} · ${c.zone || '—'} · ${c.service || 'General'} · ${c.priority || 'MEDIUM'}. Reported by ${reporter.name || c.reporter_name || 'Citizen'}.${otpNote} Track: ${SITE_URL}/complaints`
+      const emailText = `Dear ${reporter.name || 'User'},\n\nYour complaint has been registered successfully.\n\n${complaintSummary(c)}\nReported by: ${reporter.name || c.reporter_name || 'Citizen'}${otpNote}\n\nYou will be notified once it is resolved.\n\n— BM360 Bharat Mandapam`
       const emailHtml = `<div style="font-family:Arial,sans-serif;max-width:560px"><h2 style="color:#0b3c4a">Complaint Registered — ${esc(id)}</h2><p>Dear ${esc(reporter.name || 'User')},</p><p>Your complaint has been registered successfully.</p><table style="border-collapse:collapse;width:100%;font-size:13px">${[
         ['Complaint', id], ['Title', c.title], ['Details', String(c.description || '').slice(0, 300)],
         ['Location', `${c.zone || '—'}${c.sub_area ? ' / ' + c.sub_area : ''}`],
         ['Service', c.service || c.complaint_type || 'General'], ['Priority', c.priority || 'MEDIUM'],
         ['Due', c.due_date ? new Date(c.due_date).toLocaleString('en-IN') : ''],
         ['Reported By', reporter.name || c.reporter_name || 'Citizen'],
+        ...(otpCode ? [['Verification OTP', otpCode + ' (valid 5 min)']] : []),
       ].filter(([, v]) => v).map(([k, v]) => `<tr><td style="border:1px solid #e5e7eb;padding:6px 8px;background:#f8fafc;font-weight:600">${esc(k)}</td><td style="border:1px solid #e5e7eb;padding:6px 8px">${esc(v)}</td></tr>`).join('')}</table><p style="color:#6b7280;font-size:12px">You will be notified once it is resolved.<br>— BM360 Bharat Mandapam</p></div>`
       await dispatch(reporter.mobile, reporter.email, `BM360 Complaint ${id} Registered`, emailText, emailHtml)
       // Agency contact gets an assignment alert too

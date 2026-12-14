@@ -109,6 +109,7 @@ export default function StaffEditModal({ open, staff, zones = [], onClose, onSav
             <div>
               <label className={labelCls}>Assigned Zones</label>
               <div className="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto border border-[#e5e7eb] rounded-lg p-2">
+                <button type="button" onClick={() => setZonesSel(zonesSel.includes('All Zones') ? [] : ['All Zones'])} className={`px-2 py-1 rounded-md text-[11.5px] font-semibold ${zonesSel.includes('All Zones') ? 'bg-[#7c3aed] text-white' : 'bg-[#f3f5f8] text-[#374151] hover:bg-[#e8edf2]'}`}>All Area</button>
                 {zones.map((z) => (
                   <button key={z} type="button" onClick={() => toggleZone(z)} className={`px-2 py-1 rounded-md text-[11.5px] font-medium ${zonesSel.includes(z) ? 'bg-[#0e4c5e] text-white' : 'bg-[#f3f5f8] text-[#374151] hover:bg-[#e8edf2]'}`}>{z}</button>
                 ))}

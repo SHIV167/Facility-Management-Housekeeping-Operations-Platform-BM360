@@ -33,20 +33,14 @@ export async function POST(req: NextRequest) {
 
     ensureDirs()
 
-    // save photo if provided (data URL)
+    // save photo if provided (data URL) — Cloudinary when configured, else local + media_files
     let photoFile = ''
     if (typeof photo === 'string' && photo.startsWith('data:image')) {
-      const matches = photo.match(/^data:image\/(\w+);base64,(.+)$/)
-      if (matches) {
-        const ext = matches[1] === 'jpeg' ? 'jpg' : matches[1]
-        const safeName = `${staffId}_${Date.now()}.${ext}`
-        fs.writeFileSync(path.join(PHOTOS_DIR, safeName), Buffer.from(matches[2], 'base64'))
-        photoFile = `photos/${safeName}`
-        try {
-          const { query } = await import('@/lib/db')
-          await query(`INSERT INTO media_files (name, data, mime) VALUES ($1,$2,$3) ON CONFLICT (name) DO NOTHING`, [safeName, matches[2], `image/${ext === 'jpg' ? 'jpeg' : ext}`])
-        } catch {}
-      }
+      try {
+        const { uploadImages } = await import('@/lib/media')
+        const urls = await uploadImages([photo], 'bm360/attendance', `att_${staffId}`)
+        photoFile = urls[0] || ''
+      } catch (e: any) { console.error('attendance photo upload failed', e?.message) }
     }
 
     // persist to PostgreSQL attendance table (source of truth)
@@ -55,7 +49,7 @@ export async function POST(req: NextRequest) {
       const gpsParts = (gps || '').split(',').map((v: string) => parseFloat(v.trim()))
       await query(
         `INSERT INTO attendance (staff_id, staff_name, zone, gps_lat, gps_lng, photo_url, marked_by, mobile, agency, accuracy, remarks) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`,
-        [Number(staffId) || null, staffName, zone || '', gpsParts[0] || null, gpsParts[1] || null, photoFile ? `/${photoFile}` : null, 'Portal User', mobile || '', agency || '', accuracy || '', remarks || 'Daily attendance check-in']
+        [Number(staffId) || null, staffName, zone || '', gpsParts[0] || null, gpsParts[1] || null, photoFile || null, 'Portal User', mobile || '', agency || '', accuracy || '', remarks || 'Daily attendance check-in']
       )
     } catch (dbErr) { console.error('attendance db insert failed', dbErr) }
 
@@ -124,7 +118,7 @@ async function readDbRecords() {
       dateTime: r.marked_at ? new Date(r.marked_at).toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true }) : '',
       markedAt: r.marked_at ? new Date(r.marked_at).toISOString() : '',
       gps: r.gps_lat != null ? `${r.gps_lat},${r.gps_lng ?? ''}` : '',
-      photoFile: r.photo_url ? String(r.photo_url).replace(/^\/+/, '') : '',
+      photoFile: (() => { const u = String(r.photo_url || ''); if (!u) return ''; if (u.startsWith('http')) return u; const m = u.match(/[?&]file=([^&]+)/); if (m) return decodeURIComponent(m[1]); return u.replace(/^\/+/, '') })(),
       markedBy: r.marked_by || '',
       mobile: r.mobile || '',
       agency: r.agency || '',

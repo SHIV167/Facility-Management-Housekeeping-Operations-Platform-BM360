@@ -1,27 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { notifyComplaint } from '@/lib/notify'
-import fs from 'fs'
-import path from 'path'
+import { uploadImages } from '@/lib/media'
 import { query, queryOne } from '@/lib/db'
 import { getSession, unauthorized } from '@/lib/auth'
 
-const PHOTOS_DIR = path.join(process.cwd(), 'data', 'photos')
-
-function savePhotos(dataUrls: string[], tag: string): string[] {
-  if (!dataUrls?.length) return []
-  fs.mkdirSync(PHOTOS_DIR, { recursive: true })
-  return dataUrls.slice(0, 6).map((du, i) => {
-    const m = String(du).match(/^data:image\/(png|jpe?g|webp);base64,(.+)$/)
-    if (!m || m[2].length > 7_000_000) return ''
-    const ext = m[1] === 'jpeg' ? 'jpg' : m[1]
-    const fname = `complaint_${tag}_${Date.now()}_${i}.${ext}`
-    const b64 = m[2]
-    fs.writeFileSync(path.join(PHOTOS_DIR, fname), Buffer.from(b64, 'base64'))
-    // persist to DB so photos survive Render redeploys (ephemeral disk)
-    query(`INSERT INTO media_files (name, data, mime) VALUES ($1,$2,$3) ON CONFLICT (name) DO NOTHING`, [fname, b64, `image/${ext === 'jpg' ? 'jpeg' : ext}`]).catch(() => {})
-    return `/api/photo?file=${fname}`
-  }).filter(Boolean)
-}
+const savePhotos = (dataUrls: string[], tag: string) => uploadImages(dataUrls, 'bm360/complaints', tag)
 
 export async function GET(req: NextRequest) {
   if (!(await getSession())) return unauthorized()
@@ -57,10 +40,10 @@ export async function POST(req: NextRequest) {
   const source = String(b.source || b.reportedBy || b.reported_by || 'Citizen')
   const reporterRole = source === 'itpo' ? 'ITPO Official' : source === 'agency' ? 'Agency' : source === 'admin' ? 'Admin' : 'Citizen'
   const reporterName = b.name || b.reporter_name || (reporterRole === 'ITPO Official' ? 'ITPO Official' : reporterRole === 'Agency' ? 'Agency Staff' : reporterRole === 'Admin' ? 'System Admin' : 'Citizen')
-  // Save uploaded photos first so we can tag files with the complaint id
+  // Save uploaded photos (Cloudinary when configured, else local + media_files)
   let photoPaths: string[] = []
   try {
-    photoPaths = savePhotos(Array.isArray(b.photos) ? b.photos : (b.photo ? [b.photo] : []), 'pending')
+    photoPaths = await savePhotos(Array.isArray(b.photos) ? b.photos : (b.photo ? [b.photo] : []), 'pending')
   } catch { /* non-blocking — photos optional */ }
   const assignedOfficialId = b.assignedOfficialId || b.assigned_official_id || null
   let agencyId = b.agencyId || b.agency_id || null
@@ -138,17 +121,12 @@ export async function POST(req: NextRequest) {
       query(`UPDATE complaints SET due_date=$1 WHERE id=$2`, [due, c.id]).catch(() => {})
     })
   }
-  // Rename saved files with the real complaint id for traceability
+  // Store photo URLs — Cloudinary URLs are already final; local paths are
+  // served via /api/photo (DB-backed media_files fallback).
   if (photoPaths.length) {
-    const renamed = photoPaths.map((p) => {
-      const fname = p.split('file=')[1]
-      const next = fname.replace('complaint_pending_', `complaint_${c.id}_`)
-      try { fs.renameSync(path.join(PHOTOS_DIR, fname), path.join(PHOTOS_DIR, next)) } catch {}
-      return `/api/photo?file=${next}`
-    })
-    await query('UPDATE complaints SET photo_url=$2, photos=$3 WHERE id=$1', [c.id, renamed[0] || null, JSON.stringify(renamed)]).catch(() => {})
-    c.photo_url = renamed[0] || null
-    c.photos = renamed
+    await query('UPDATE complaints SET photo_url=$2, photos=$3 WHERE id=$1', [c.id, photoPaths[0] || null, JSON.stringify(photoPaths)]).catch(() => {})
+    c.photo_url = photoPaths[0] || null
+    c.photos = photoPaths
   }
   // Backfill agency fields — covers fallback inserts that dropped them,
   // and fills agency_name from the agencies table when client lookup missed
@@ -216,7 +194,7 @@ export async function PATCH(req: NextRequest) {
     const cur = await queryOne<any>('SELECT photos, photo_url FROM complaints WHERE id=$1', [complaintId])
     if (!cur) return NextResponse.json({ ok: false, error: 'Not found' }, { status: 404 })
     const existing: string[] = Array.isArray(cur.photos) ? cur.photos : (cur.photo_url ? [cur.photo_url] : [])
-    const added = savePhotos(b.addPhotos, String(complaintId))
+    const added = await savePhotos(b.addPhotos, String(complaintId))
     const merged = [...existing, ...added]
     await query('UPDATE complaints SET photos=$2, photo_url=COALESCE(photo_url,$3), updated_at=now() WHERE id=$1', [complaintId, JSON.stringify(merged), merged[0] || null]).catch(async () => {
       await query('UPDATE complaints SET photo_url=$2 WHERE id=$1', [complaintId, merged[0] || null]).catch(() => {})

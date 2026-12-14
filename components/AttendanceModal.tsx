@@ -148,7 +148,7 @@ export default function AttendanceModal({ open, onClose, staff, markedIds = [], 
   const detectedStaff = availableStaff.find((s) => s.id === selectedStaffId) ?? availableStaff[0] ?? null
 
   const handleMark = () => {
-    if (!detectedStaff) return
+    if (!detectedStaff || !photo) return
     onMark({
       staffId: detectedStaff.id,
       staffName: detectedStaff.name,
@@ -250,7 +250,7 @@ export default function AttendanceModal({ open, onClose, staff, markedIds = [], 
                 </>
               )}
             </div>
-            <p className="text-[11px] text-[#9ca3af] mt-1.5">Capture front-camera photo with automatic date &amp; time (GPS optional).</p>
+            <p className="text-[11px] text-[#9ca3af] mt-1.5">Photo is <span className="text-[#dc2626] font-semibold">mandatory</span> — capture front-camera photo with automatic date &amp; time (GPS optional).</p>
           </div>
 
           {/* Date/time + GPS */}
@@ -287,7 +287,8 @@ export default function AttendanceModal({ open, onClose, staff, markedIds = [], 
             </button>
             <button
               onClick={handleMark}
-              disabled={!detectedStaff}
+              disabled={!detectedStaff || !photo}
+              title={!photo ? 'Capture a photo first' : undefined}
               className="px-4 py-2 bg-[#0e4c5e] hover:bg-[#0b3c4a] disabled:bg-[#9ca3af] disabled:cursor-not-allowed text-white rounded-lg text-[13px] font-semibold transition-colors"
             >
               Mark Attendance

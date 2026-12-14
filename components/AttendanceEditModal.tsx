@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import { mediaUrl } from '@/lib/mediaUrl'
 
 export interface AttendanceRow {
   id: number
@@ -67,7 +68,7 @@ export default function AttendanceEditModal({ open, record, onClose, onSave }: P
         </div>
         <div className="px-5 py-4 space-y-4">
           {record.photoFile && (
-            <img src={`/api/photo?f=${encodeURIComponent(record.photoFile)}`} alt="Attendance" className="w-full h-36 object-cover rounded-xl border border-[#e8edf2]" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none' }} />
+            <img src={mediaUrl(record.photoFile)} alt="Attendance" className="w-full h-36 object-cover rounded-xl border border-[#e8edf2]" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none' }} />
           )}
           <div>
             <label className={labelCls}>Staff Name</label>

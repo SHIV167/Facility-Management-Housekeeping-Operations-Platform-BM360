@@ -10,6 +10,7 @@ import AddSupervisorModal, { SupervisorFormData } from '@/components/AddSupervis
 import AddFieldStaffModal, { FieldStaffFormData } from '@/components/AddFieldStaffModal'
 import StaffEditModal from '@/components/StaffEditModal'
 import { logActivity } from '@/lib/activity'
+import { mediaUrl } from '@/lib/mediaUrl'
 import { useLanguage } from '@/lib/LanguageContext'
 import DocumentTitle from '@/components/DocumentTitle'
 import { useToast } from '@/components/Toast'
@@ -218,7 +219,7 @@ const [fieldStaffFormOpen, setFieldStaffFormOpen] = useState(false)
         zone: r.zone || '',
         timestamp: r.dateTime,
         gps: r.gps || null,
-        photo: r.photoFile ? `/api/photo?f=${encodeURIComponent(r.photoFile)}` : null,
+        photo: mediaUrl(r.photoFile) || null,
       })))
     }).catch(() => {})
   }, [me.agency])

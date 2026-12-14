@@ -21,6 +21,7 @@ import QrCodeModal from '@/components/QrCodeModal'
 import QRCode from 'qrcode'
 import { QrRecord, buildQrPayload, loadQrRecords, saveQrRecords } from '@/lib/qrcodes'
 import { logActivity, ActivityRecord } from '@/lib/activity'
+import { mediaUrl } from '@/lib/mediaUrl'
 import { useEffect, useState } from 'react'
 import { useToast } from '@/components/Toast'
 import { useComplaints, useZones, useAgencies, useStaff, useOfficials, useAttendance, useCreateComplaint, useUpdateComplaint, useDeleteComplaint } from '@/lib/hooks'
@@ -134,6 +135,7 @@ const [zones, setZones] = useState<ZoneRecord[]>(defaultZones)
         reporterRole: c.reported_by || 'ITPO Official',
         publicId: c.public_id,
         photo: c.photo_url || null,
+        photos: (() => { try { const p = typeof c.photos === 'string' ? JSON.parse(c.photos) : c.photos; return Array.isArray(p) ? p.filter(Boolean) : [] } catch { return [] } })(),
         createdAt: c.created_at,
         resolvedAt: c.resolved_at,
       })))
@@ -819,11 +821,15 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
                 return (
                   <div key={c.id} className="bg-white rounded-xl border border-[#e8edf2] shadow-[0_1px_2px_rgba(16,24,40,0.04)] overflow-hidden">
                     <div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-start sm:gap-4">
-                      {c.photo && (
-                        <div className="w-16 h-16 rounded-lg overflow-hidden border border-[#e8edf2] shrink-0 hidden sm:block">
-                          <img src={c.photo} alt="" className="w-full h-full object-cover" />
+                      {(() => { const thumbs = (c.photos?.length ? c.photos : c.photo ? [c.photo] : []).slice(0, 3); return thumbs.length ? (
+                        <div className="flex gap-1.5 shrink-0 hidden sm:flex">
+                          {thumbs.map((p: string, i: number) => (
+                            <div key={i} className="w-14 h-14 rounded-lg overflow-hidden border border-[#e8edf2]">
+                              <img src={p.startsWith('http') || p.startsWith('/api/') ? p : `/api/photo?file=${encodeURIComponent(p)}`} alt="" className="w-full h-full object-cover" />
+                            </div>
+                          ))}
                         </div>
-                      )}
+                      ) : null })()}
                       <div className={"min-w-0 flex-1"}>
                         <div className="flex items-center gap-2 flex-wrap mb-1.5">
                           <span className="text-[13px] font-bold text-[#111827]">#{c.publicId || c.id}</span>
@@ -1809,7 +1815,7 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
                           <td className="px-4 py-3 text-[12.5px] text-[#374151] whitespace-nowrap">{r.zone || '—'}</td>
                           <td className="px-4 py-3 text-[12.5px] text-[#374151] whitespace-nowrap">{r.dateTime}</td>
                           <td className="px-4 py-3 text-[11.5px] text-[#6b7280] font-mono whitespace-nowrap">{r.gps || '—'}</td>
-                          <td className="px-4 py-3">{r.photoFile ? <img src={`/api/photo?f=${encodeURIComponent(r.photoFile)}`} alt="" className="w-9 h-9 rounded-lg object-cover border border-[#e8edf2]" /> : <span className="text-[11px] text-[#9ca3af]">—</span>}</td>
+                          <td className="px-4 py-3">{r.photoFile ? <img src={mediaUrl(r.photoFile)} alt="" className="w-9 h-9 rounded-lg object-cover border border-[#e8edf2]" /> : <span className="text-[11px] text-[#9ca3af]">—</span>}</td>
                           <td className="px-4 py-3 whitespace-nowrap">
                             <div className="flex items-center gap-1">
                               <button onClick={() => setEditingAtt(r)} title={t.editRecord} className="w-7 h-7 inline-flex items-center justify-center rounded-md border border-[#e5e7eb] bg-white text-[#0f766e] hover:bg-[#e6f7f4]"><svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg></button>
@@ -2333,15 +2339,15 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
                           <td className="px-4 py-3 text-[11.5px] text-[#6b7280] whitespace-nowrap">{(r as any).remarks || '—'}</td>
                           <td className="px-4 py-3">
                             {r.photoFile ? (
-                              <a href={`/api/photo?f=${encodeURIComponent(r.photoFile)}`} target="_blank" rel="noreferrer" title={t.viewPhoto}>
-                                <img src={`/api/photo?f=${encodeURIComponent(r.photoFile)}`} alt="" className="w-9 h-9 rounded-lg object-cover border border-[#e8edf2] hover:opacity-80" />
+                              <a href={mediaUrl(r.photoFile)} target="_blank" rel="noreferrer" title={t.viewPhoto}>
+                                <img src={mediaUrl(r.photoFile)} alt="" className="w-9 h-9 rounded-lg object-cover border border-[#e8edf2] hover:opacity-80" />
                               </a>
                             ) : <span className="text-[11px] text-[#9ca3af]">—</span>}
                           </td>
                           <td className="px-4 py-3 whitespace-nowrap">
                             <div className="flex items-center gap-1">
                               {r.photoFile && (
-                                <a href={`/api/photo?f=${encodeURIComponent(r.photoFile)}&download=1`} download title={t.downloadPhoto} className="w-7 h-7 inline-flex items-center justify-center rounded-md border border-[#b7e4d4] bg-white text-[#0f766e] hover:bg-[#e6f7f4]">
+                                <a href={mediaUrl(r.photoFile)} download title={t.downloadPhoto} className="w-7 h-7 inline-flex items-center justify-center rounded-md border border-[#b7e4d4] bg-white text-[#0f766e] hover:bg-[#e6f7f4]">
                                   <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" /></svg>
                                 </a>
                               )}
@@ -2483,7 +2489,7 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
           zone: r.zone || '',
           timestamp: r.dateTime,
           gps: r.gps || null,
-          photo: r.photoFile ? `/api/photo?f=${encodeURIComponent(r.photoFile)}` : null,
+          photo: mediaUrl(r.photoFile) || null,
         })))
       }
     }).catch(() => {})
