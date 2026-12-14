@@ -11,7 +11,8 @@ import { query } from '@/lib/db'
 const PHOTOS_DIR = path.join(process.cwd(), 'data', 'photos')
 
 const CLOUDINARY_URL = process.env.CLOUDINARY_URL
-const hasCloudinary = !!(CLOUDINARY_URL || (process.env.CLOUDINARY_CLOUD_NAME && process.env.CLOUDINARY_API_KEY && process.env.CLOUDINARY_API_SECRET))
+const cloudinaryEnabled = process.env.CLOUDINARY_ENABLED !== 'false'
+const hasCloudinary = cloudinaryEnabled && !!(CLOUDINARY_URL || (process.env.CLOUDINARY_CLOUD_NAME && process.env.CLOUDINARY_API_KEY && process.env.CLOUDINARY_API_SECRET))
 
 if (hasCloudinary) {
   cloudinary.config(CLOUDINARY_URL
