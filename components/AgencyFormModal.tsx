@@ -37,7 +37,7 @@ export default function AgencyFormModal({ open, onClose, onSave, agency }: Agenc
   const [serviceOptions, setServiceOptions] = useState<string[]>(SERVICE_OPTIONS)
 
   useEffect(() => {
-    fetch('/api/zones').then((r) => r.json()).then((d) => { const n = (d.zones || []).map((z: any) => z.name).filter(Boolean); if (n.length) setZoneOptions(n) }).catch(() => {})
+    fetch('/api/zones').then((r) => r.json()).then((d) => { const n = (d.zones || []).filter((z: any) => z.status !== 'Inactive').map((z: any) => z.name).filter(Boolean); if (n.length) setZoneOptions(n) }).catch(() => {})
     fetch('/api/categories').then((r) => r.json()).then((d) => { const n = (d.categories || []).map((c: any) => c.name).filter(Boolean); if (n.length) setServiceOptions(n) }).catch(() => {})
   }, [])
 

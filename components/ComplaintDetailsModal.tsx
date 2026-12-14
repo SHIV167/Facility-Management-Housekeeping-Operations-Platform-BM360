@@ -44,9 +44,49 @@ export default function ComplaintDetailsModal({ open, onClose, complaint, histor
   const [selAgencyId, setSelAgencyId] = useState('')
   const [assigning, setAssigning] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
-  const camRef = useRef<HTMLInputElement>(null)
   const [now, setNow] = useState(Date.now())
   const breachedRef = useRef(false)
+  // In-modal camera capture (getUserMedia) — more reliable than input[capture]
+  const [camOpen, setCamOpen] = useState(false)
+  const [camError, setCamError] = useState('')
+  const videoRef = useRef<HTMLVideoElement>(null)
+  const streamRef = useRef<MediaStream | null>(null)
+
+  useEffect(() => {
+    if (!camOpen) return
+    let cancelled = false
+    setCamError('')
+    navigator.mediaDevices
+      ?.getUserMedia({ video: { facingMode: 'environment' }, audio: false })
+      .then((stream) => {
+        if (cancelled) { stream.getTracks().forEach((t) => t.stop()); return }
+        streamRef.current = stream
+        if (videoRef.current) { videoRef.current.srcObject = stream; videoRef.current.play().catch(() => {}) }
+      })
+      .catch(() => { if (!cancelled) setCamError('Camera unavailable — check permission or use Upload Photo instead.') })
+    return () => {
+      cancelled = true
+      streamRef.current?.getTracks().forEach((t) => t.stop())
+      streamRef.current = null
+    }
+  }, [camOpen])
+
+  const closeCamera = () => { setCamOpen(false); setCamError('') }
+
+  const snapPhoto = () => {
+    const video = videoRef.current
+    if (!video || !video.videoWidth) return
+    const canvas = document.createElement('canvas')
+    canvas.width = video.videoWidth
+    canvas.height = video.videoHeight
+    canvas.getContext('2d')?.drawImage(video, 0, 0)
+    canvas.toBlob((blob) => {
+      if (!blob) return
+      const file = new File([blob], `capture_${Date.now()}.jpg`, { type: 'image/jpeg' })
+      closeCamera()
+      uploadPhoto([file])
+    }, 'image/jpeg', 0.85)
+  }
 
   const dueRaw = (complaint as any)?.dueDateIso || (complaint as any)?.due_date || (complaint as any)?.dueDate || ''
   const dueMs = dueRaw ? new Date(dueRaw).getTime() : NaN
@@ -116,7 +156,7 @@ export default function ComplaintDetailsModal({ open, onClose, complaint, histor
 
   const photo = photos[Math.min(selectedPhoto, photos.length - 1)]
 
-  const uploadPhoto = async (files: FileList | null) => {
+  const uploadPhoto = async (files: FileList | File[] | null) => {
     if (!files?.length) return
     const imageFiles = Array.from(files).filter((f) => f.type.startsWith('image/'))
     if (!imageFiles.length) { toast(t('selectImages'), 'error'); return }
@@ -283,10 +323,9 @@ export default function ComplaintDetailsModal({ open, onClose, complaint, histor
               <div className="mb-4">
                 <h4 className="text-[13px] font-semibold tracking-[0.05em] text-[#6b7280] uppercase mb-3">SITE EVIDENCE PHOTOS ({photos.length})</h4>
                 <input ref={fileRef} type="file" accept="image/*" multiple className="hidden" onChange={(e) => { uploadPhoto(e.target.files); e.target.value = '' }} />
-                <input ref={camRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => { uploadPhoto(e.target.files); e.target.value = '' }} />
                 <div className="flex gap-2">
                   <button
-                    onClick={() => camRef.current?.click()}
+                    onClick={() => setCamOpen(true)}
                     disabled={uploading}
                     className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 bg-white border border-[#b7e4d4] text-[#0f766e] hover:bg-[#e6f7f4] text-[12px] font-semibold rounded-lg transition-colors disabled:opacity-50"
                   >
@@ -444,6 +483,31 @@ export default function ComplaintDetailsModal({ open, onClose, complaint, histor
           </div>
         </div>
       </div>
+
+      {/* In-modal camera capture */}
+      {camOpen && (
+        <div className="fixed inset-0 z-[70] bg-black flex flex-col items-center justify-center p-4" onClick={closeCamera}>
+          <div className="w-full max-w-lg" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between mb-3">
+              <h3 className="text-white text-[15px] font-bold">Take Photo</h3>
+              <button onClick={closeCamera} className="text-white/80 hover:text-white text-[13px] font-semibold px-3 py-1.5 rounded-lg bg-white/10">Cancel</button>
+            </div>
+            <div className="relative bg-[#111] rounded-2xl overflow-hidden aspect-[4/3]">
+              <video ref={videoRef} playsInline muted className="w-full h-full object-cover" />
+              {camError && (
+                <div className="absolute inset-0 flex items-center justify-center text-white/90 text-[13px] px-6 text-center bg-black/60">{camError}</div>
+              )}
+            </div>
+            <button
+              onClick={snapPhoto}
+              disabled={!!camError}
+              className="mt-4 w-full py-3 bg-[#0e9f6e] hover:bg-[#0b8a5f] disabled:opacity-50 text-white rounded-xl text-[14px] font-bold transition-colors"
+            >
+              Capture Photo
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

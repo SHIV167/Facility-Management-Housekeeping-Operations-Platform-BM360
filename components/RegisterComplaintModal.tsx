@@ -184,7 +184,7 @@ export default function RegisterComplaintModal({ open, onClose, onSuccess, sourc
       fetch('/api/categories').then((r) => r.json()).catch(() => ({})),
       resolveAllowed(),
     ]).then(([zd, cd, allowed]) => {
-      const names = (zd.zones || []).map((z: any) => z.name).filter(Boolean)
+      const names = (zd.zones || []).filter((z: any) => z.status !== 'Inactive').map((z: any) => z.name).filter(Boolean)
       const cats = (cd.categories || []).map((c: any) => c.name).filter(Boolean)
       if (cats.length) setServiceOptions(cats)
       applyZones(names, allowed)

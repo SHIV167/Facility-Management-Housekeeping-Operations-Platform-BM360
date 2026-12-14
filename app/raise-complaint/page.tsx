@@ -26,7 +26,7 @@ function RaiseComplaintForm() {
   const [zoneNames, setZoneNames] = useState<string[]>([])
   const [complaintTypes, setComplaintTypes] = useState<string[]>(COMPLAINT_TYPES)
   useEffect(() => {
-    fetch('/api/zones').then((r) => r.json()).then((d) => setZoneNames((d.zones || []).map((z: any) => z.name))).catch(() => {})
+    fetch('/api/zones').then((r) => r.json()).then((d) => setZoneNames((d.zones || []).filter((z: any) => z.status !== 'Inactive').map((z: any) => z.name))).catch(() => {})
     fetch('/api/categories').then((r) => r.json()).then((d) => { const names = (d.categories || []).map((c: any) => c.name).filter(Boolean); if (names.length) setComplaintTypes(names) }).catch(() => {})
   }, [])
 

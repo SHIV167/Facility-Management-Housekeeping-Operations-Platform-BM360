@@ -9,9 +9,10 @@ interface ZoneSelectModalProps {
   onClose: () => void
   currentZone: string
   onConfirm: (zone: string) => void
+  allowedZones?: string[]
 }
 
-export default function ZoneSelectModal({ open, onClose, currentZone, onConfirm }: ZoneSelectModalProps) {
+export default function ZoneSelectModal({ open, onClose, currentZone, onConfirm, allowedZones }: ZoneSelectModalProps) {
   const [search, setSearch] = useState('')
   const [selected, setSelected] = useState<string | null>(null)
   const [zones, setZones] = useState<string[]>(FALLBACK_ZONES)
@@ -20,7 +21,7 @@ export default function ZoneSelectModal({ open, onClose, currentZone, onConfirm 
     if (!open) return
     fetch('/api/zones').then((r) => r.json()).then((d) => {
       if (d.ok && d.zones?.length) {
-        const names = d.zones.map((z: any) => z.name).filter(Boolean)
+        const names = d.zones.filter((z: any) => z.status !== 'Inactive').map((z: any) => z.name).filter(Boolean)
         if (names.length) setZones(names)
       }
     }).catch(() => {})
@@ -28,9 +29,20 @@ export default function ZoneSelectModal({ open, onClose, currentZone, onConfirm 
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase()
-    if (!q) return zones
-    return zones.filter((z) => z.toLowerCase().includes(q))
-  }, [search, zones])
+    const allAccess = allowedZones?.some((a) => /all\s*(zone|campus|complex|area)/i.test(a))
+    const scoped = allowedZones?.length && !allAccess
+      ? zones.filter((z) => {
+          const nz = z.trim().toLowerCase()
+          return allowedZones.some((a) => {
+            const na = a.trim().toLowerCase()
+            if (!na || /all\s*(zone|campus|complex|area)/i.test(a)) return false
+            return na === nz || na.includes(nz) || nz.includes(na)
+          })
+        })
+      : zones
+    if (!q) return scoped
+    return scoped.filter((z) => z.toLowerCase().includes(q))
+  }, [search, zones, allowedZones])
 
   if (!open) return null
 
@@ -106,7 +118,8 @@ export default function ZoneSelectModal({ open, onClose, currentZone, onConfirm 
 
         {/* Zone list */}
         <div className="flex-1 overflow-y-auto px-3 pb-3 min-h-0">
-          {/* Campus-wide option */}
+          {/* Campus-wide option — only when the user has all-zone access */}
+          {(!allowedZones?.length || allowedZones.some((z) => /all\s*(zone|campus|complex|area)/i.test(z))) && (
           <button
             onClick={() => setSelected(ALL_ZONES)}
             className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left transition-colors ${
@@ -121,6 +134,7 @@ export default function ZoneSelectModal({ open, onClose, currentZone, onConfirm 
               <p className="text-[11px] text-[#9ca3af]">Campus Wide</p>
             </div>
           </button>
+          )}
 
           {filtered.map((zone) => (
             <button

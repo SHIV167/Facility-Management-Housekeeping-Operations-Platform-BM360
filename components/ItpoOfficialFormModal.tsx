@@ -30,7 +30,7 @@ export default function ItpoOfficialFormModal({ open, onClose, editing, onSave }
   useEffect(() => {
     if (open) {
       fetch('/api/zones').then((r) => r.json()).then((d) => {
-        const names = (d.zones || []).map((z: any) => z.name).filter(Boolean)
+        const names = (d.zones || []).filter((z: any) => z.status !== 'Inactive').map((z: any) => z.name).filter(Boolean)
         if (names.length) setZoneOptions(['All Zones (Entire Complex)', ...names.filter((n: string) => n !== 'All Zones (Entire Complex)')])
       }).catch(() => {})
       const initZones = editing?.zonesList || (Array.isArray(editing?.zones) ? editing.zones : String(editing?.zones || '').split(',').map((z: string) => z.trim()).filter(Boolean))

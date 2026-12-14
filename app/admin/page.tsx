@@ -8,7 +8,7 @@ import ComplaintEditModal from '@/components/ComplaintEditModal'
 import RegisterComplaintModal from '@/components/RegisterComplaintModal'
 import ZoneSelectModal from '@/components/ZoneSelectModal'
 import ZoneFormModal from '@/components/ZoneFormModal'
-import { defaultZones, ZoneRecord } from '@/lib/zones'
+import { defaultZones, ZoneRecord, ALL_ZONES_LABEL } from '@/lib/zones'
 import AgencyFormModal from '@/components/AgencyFormModal'
 import AttendanceModal, { AttendanceRecord, StaffOption } from '@/components/AttendanceModal'
 import AttendanceEditModal, { AttendanceRow } from '@/components/AttendanceEditModal'
@@ -22,7 +22,7 @@ import QRCode from 'qrcode'
 import { QrRecord, buildQrPayload, loadQrRecords, saveQrRecords } from '@/lib/qrcodes'
 import { logActivity, ActivityRecord } from '@/lib/activity'
 import { mediaUrl } from '@/lib/mediaUrl'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useToast } from '@/components/Toast'
 import { useComplaints, useZones, useAgencies, useStaff, useOfficials, useAttendance, useCreateComplaint, useUpdateComplaint, useDeleteComplaint } from '@/lib/hooks'
 import { SkeletonPage } from '@/components/Skeleton'
@@ -78,6 +78,19 @@ const [navTip, setNavTip] = useState<{ label: string; top: number } | null>(null
     })
   }
 const [zones, setZones] = useState<ZoneRecord[]>(defaultZones)
+  // Ensure the campus-wide "All Zones" row exists as a real DB record so its
+  // access_mobiles restriction can persist (it was previously a frontend phantom).
+  const allZonesEnsured = useRef(false)
+  useEffect(() => {
+    if (allZonesEnsured.current || !dbZones.length) return
+    allZonesEnsured.current = true
+    if (!dbZones.some((z: any) => z.name === ALL_ZONES_LABEL)) {
+      fetch('/api/zones', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: ALL_ZONES_LABEL, area: 'Entire Complex', manager: 'ITPO HQ', status: 'Active' }),
+      }).then(() => refetchZones()).catch(() => {})
+    }
+  }, [dbZones, refetchZones])
   // Sync React Query data to local state for compatibility
   useEffect(() => {
     if (dbZones.length) {
@@ -271,10 +284,18 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
 
   const filteredZones = zones.filter((z) => z.name.toLowerCase().includes(zoneSearch.trim().toLowerCase()))
 
+  // Real people who can manage a zone — agency managers/supervisors + ITPO officials
+  const zoneManagers = Array.from(new Set([
+    ...dbStaff.filter((s: any) => /manager|supervisor/i.test(s.role || '')).map((s: any) => s.name),
+    ...dbOfficials.map((o: any) => o.name),
+  ].filter(Boolean))) as string[]
+
   const handleSaveZone = (data: Omit<ZoneRecord, 'id'> & { id?: number }) => {
     if (data.id) {
-      fetch('/api/zones', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) }).catch(() => {})
-      setZones(zones.map((z) => (z.id === data.id ? { ...z, ...data } : z)))
+      fetch('/api/zones', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) })
+        .then((r) => r.json().then((d) => { if (!r.ok || d.ok === false) throw new Error(d.error || 'Save failed') }))
+        .then(() => { setZones(zones.map((z) => (z.id === data.id ? { ...z, ...data } : z))); refetchZones(); refetchComplaints?.(); refetchStaff?.(); refetchAgencies?.() })
+        .catch((e) => toast(e.message || 'Failed to save zone', 'error'))
       logActivity('System Admin', 'Admin', 'Zone Updated', data.name)
       toast(t.zoneUpdated, 'success')
     } else {
@@ -285,11 +306,18 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
   }
 
   const handleDeleteZone = (id: number) => {
+    const zone = zones.find((z) => z.id === id)
     if (window.confirm(t.deleteZoneConfirm)) {
-      fetch('/api/zones', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) }).catch(() => {})
-      setZones(zones.filter((z) => z.id !== id))
-      logActivity('System Admin', 'Admin', 'Zone Deleted', 'Zone ID ' + id)
-      toast(t.zoneDeleted, 'success')
+      fetch('/api/zones', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) })
+        .then(async (r) => {
+          const d = await r.json().catch(() => ({}))
+          if (!r.ok || d.ok === false) { toast(d.error || 'Delete failed', 'error'); return }
+          setZones(zones.filter((z) => z.id !== id))
+          refetchZones()
+          logActivity('System Admin', 'Admin', 'Zone Deleted', zone?.name || 'Zone ID ' + id)
+          toast(t.zoneDeleted, 'success')
+        })
+        .catch(() => toast('Delete failed', 'error'))
     }
   }
 
@@ -2057,7 +2085,11 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
                               if (!zone) return
                               if (!window.confirm(t.deleteZoneQrConfirm)) return
                               fetch('/api/zones', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: zone.id }) })
-                                .then(() => { setZones((p) => p.filter((z) => z.id !== zone.id)); logActivity('System Admin', 'Admin', 'Zone Deleted', zone.name) })
+                                .then(async (r) => {
+                                  const d = await r.json().catch(() => ({}))
+                                  if (!r.ok || d.ok === false) { toast(d.error || 'Delete failed', 'error'); return }
+                                  setZones((p) => p.filter((z) => z.id !== zone.id)); refetchZones(); logActivity('System Admin', 'Admin', 'Zone Deleted', zone.name)
+                                })
                                 .catch(() => {})
                             }}
                             title={t.deleteZoneQr}
@@ -2800,6 +2832,7 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
         onClose={() => setZoneFormOpen(false)}
         zone={editingZone}
         onSave={handleSaveZone}
+        managers={zoneManagers}
       />
       <QrCodeModal
         open={qrFormOpen}

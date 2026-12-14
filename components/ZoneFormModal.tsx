@@ -8,12 +8,13 @@ interface ZoneFormModalProps {
   onClose: () => void
   onSave: (zone: Omit<ZoneRecord, 'id'> & { id?: number }) => void
   zone: ZoneRecord | null
+  managers?: string[]
 }
 
 const inputCls = 'w-full h-10 px-3 bg-white border border-[#e5e7eb] rounded-lg text-[13px] focus:outline-none focus:ring-2 focus:ring-[#1b8f84]/20 focus:border-[#1b8f84]'
 const labelCls = 'block text-[12.5px] font-semibold text-[#374151] mb-1.5'
 
-export default function ZoneFormModal({ open, onClose, onSave, zone }: ZoneFormModalProps) {
+export default function ZoneFormModal({ open, onClose, onSave, zone, managers = [] }: ZoneFormModalProps) {
   const [name, setName] = useState('')
   const [area, setArea] = useState('')
   const [manager, setManager] = useState('')
@@ -72,11 +73,15 @@ export default function ZoneFormModal({ open, onClose, onSave, zone }: ZoneFormM
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className={labelCls}>Area (sq ft)</label>
-              <input type="text" value={area} onChange={(e) => setArea(e.target.value)} placeholder="e.g. 12000 sq ft" className={inputCls} />
+              <input type="text" inputMode="numeric" value={area} onChange={(e) => setArea(e.target.value.replace(/[^\d]/g, ''))} placeholder="e.g. 12000" className={inputCls} />
             </div>
             <div>
               <label className={labelCls}>Manager</label>
-              <input type="text" value={manager} onChange={(e) => setManager(e.target.value)} placeholder="e.g. Mrs. Sunita Sharma" className={inputCls} />
+              <select value={manager} onChange={(e) => setManager(e.target.value)} className={inputCls}>
+                <option value="">Unassigned</option>
+                {manager && !managers.includes(manager) && manager !== 'Unassigned' && <option value={manager}>{manager}</option>}
+                {managers.map((m) => <option key={m} value={m}>{m}</option>)}
+              </select>
             </div>
           </div>
           {(zone?.id === 0 || zone?.name === 'All Campus Zones (Entire Complex)') && (

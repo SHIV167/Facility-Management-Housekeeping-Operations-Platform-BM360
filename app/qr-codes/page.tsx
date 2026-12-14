@@ -13,7 +13,7 @@ export default function QrCodesPage() {
 
   useEffect(() => {
     setOrigin(window.location.origin)
-    fetch('/api/zones').then((r) => r.json()).then((d) => setZoneNames((d.zones || []).map((z: any) => z.name))).catch(() => {})
+    fetch('/api/zones').then((r) => r.json()).then((d) => setZoneNames((d.zones || []).filter((z: any) => z.status !== 'Inactive').map((z: any) => z.name))).catch(() => {})
   }, [])
 
   const zones = zoneNames.filter((z) => z.toLowerCase().includes(search.toLowerCase()))
