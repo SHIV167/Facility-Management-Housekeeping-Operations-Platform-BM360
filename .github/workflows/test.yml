@@ -1,0 +1,68 @@
+name: Backend Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  unit:
+    name: Unit + typecheck
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npm test
+
+  api:
+    name: API integration tests
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: bm360
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: bm360_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U bm360"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      PGHOST: localhost
+      PGPORT: '5432'
+      PGUSER: bm360
+      PGPASSWORD: test
+      PGDATABASE: bm360_test
+      JWT_SECRET: ci-test-secret
+      OTP_DEV_ECHO: '1'
+      TEST_BASE_URL: http://localhost:3100
+      PORT: '3100'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - name: Apply schema + seed
+        run: |
+          psql "postgres://bm360:test@localhost:5432/bm360_test" -f db/migrations.sql
+          psql "postgres://bm360:test@localhost:5432/bm360_test" -f db/seed-test.sql
+      - name: Build
+        run: npm run build
+      - name: Start server and run API tests
+        run: |
+          npm run start &
+          for i in $(seq 1 60); do
+            curl -sf http://localhost:3100/ >/dev/null && break
+            sleep 2
+          done
+          npm test -- tests/api
