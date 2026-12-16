@@ -16,6 +16,18 @@ DELETE FROM activity_log WHERE actor LIKE 'test%' OR actor LIKE 'TEST%';
 DELETE FROM categories WHERE name LIKE 'TEST%';
 DELETE FROM areas WHERE name LIKE 'TEST%';
 
+-- Admins table (created by ops, not schema.sql) + test admin
+CREATE TABLE IF NOT EXISTS admins (
+  id SERIAL PRIMARY KEY,
+  username TEXT UNIQUE NOT NULL,
+  password_hash TEXT NOT NULL,
+  role TEXT DEFAULT 'Admin',
+  created_at TIMESTAMPTZ DEFAULT now()
+);
+DELETE FROM admins WHERE username = 'test_admin';
+INSERT INTO admins (username, password_hash, role) VALUES
+  ('test_admin', '$2b$10$bxIIRz4L5N8FmjT/fkut1.6Yaf9M6oFmkEDNwce7cZR0/56JiBIEu', 'Admin');
+
 -- Zones (idempotent — real zones table)
 INSERT INTO zones (name, area, manager, status) VALUES
   ('TEST Zone Alpha', '1000', 'Test Manager', 'Active'),
@@ -38,15 +50,16 @@ ON CONFLICT DO NOTHING;
 -- Staff across every role
 INSERT INTO staff (agency_id, name, role, designation, username, phone, email, employee_id, zones, shift, status)
 SELECT a.id, v.name, v.role, v.designation, v.username, v.phone, v.email, v.emp_id, v.zones::text[], v.shift, v.status
-FROM agencies a,
+FROM
 (VALUES
   ('TEST Agency Alpha','TEST Admin User','Manager','Agency Manager','test_admin','9000000301','admin@test.local','TEST-ADM-01','{TEST Zone Alpha,TEST Zone Gamma}','General','Active'),
   ('TEST Agency Alpha','TEST Supervisor One','Supervisor','Housekeeping Supervisor','test_sup1','9000000302','sup1@test.local','TEST-SUP-01','{TEST Zone Alpha}','Morning','Active'),
   ('TEST Agency Alpha','TEST Field One','Field Staff','Housekeeping Field Staff','test_field1','9000000303','field1@test.local','TEST-FLD-01','{TEST Zone Alpha,TEST Zone Gamma}','Morning','Active'),
   ('TEST Agency Beta','TEST Supervisor Two','Supervisor','Electrical Supervisor','test_sup2','9000000304','sup2@test.local','TEST-SUP-02','{TEST Zone Beta}','Evening','Active'),
   ('TEST Agency Beta','TEST Field Two','Field Staff','Electrical Field Staff','test_field2','9000000305','field2@test.local','TEST-FLD-02','{TEST Zone Beta}','Evening','Pending')
-) AS v(agency,v_name,v_role,v_designation,v_username,v_phone,v_email,v_emp_id,v_zones,v_shift,v_status)
-JOIN agencies a ON a.name = v.agency;
+) AS v(agency,name,role,designation,username,phone,email,emp_id,zones,shift,status)
+JOIN agencies a ON a.name = v.agency
+WHERE NOT EXISTS (SELECT 1 FROM staff s WHERE s.username = v.username);
 
 -- Complaints in every status
 INSERT INTO complaints (public_id, title, complaint_type, status, zone, sub_area, description, service, agency_id, reported_by, reporter_name, reporter_mobile, priority, sla_minutes, photos, created_at, resolved_at, resolved_by) VALUES

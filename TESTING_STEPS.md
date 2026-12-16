@@ -112,13 +112,13 @@ New terminal:
 
 ```bash
 cd E:\bm360-backend
-TEST_BASE_URL=http://localhost:3100 npm test -- tests/api
+TEST_BASE_URL=http://localhost:3100 npm test -- tests/api --runInBand
 ```
 
 Git Bash on Windows. PowerShell equivalent:
 
 ```powershell
-$env:TEST_BASE_URL='http://localhost:3100'; npm test -- tests/api
+$env:TEST_BASE_URL='http://localhost:3100'; npm test -- tests/api --runInBand
 ```
 
 Expected: `Tests: 7 passed` — verifies auth guards return 401, zones are public, and the citizen complaint POST works end-to-end (writes a `CMP-xxxx` row into `bm360_test`).
@@ -241,7 +241,7 @@ Check results: GitHub repo → **Actions** tab.
 cd E:\bm360-backend && npm test && npx tsc --noEmit
 
 # Backend API tests (needs test DB + server on :3100)
-TEST_BASE_URL=http://localhost:3100 npm test -- tests/api
+TEST_BASE_URL=http://localhost:3100 npm test -- tests/api --runInBand
 
 # App
 cd E:\360 && npm test && npx tsc --noEmit

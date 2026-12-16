@@ -95,6 +95,18 @@ export async function POST(req: NextRequest) {
       break
     } catch (e: any) {
       lastErr = e
+      // public_id race: another request took the same id — recompute and retry
+      if (e?.code === '23505' || /public_id/i.test(String(e?.message || ''))) {
+        const np = await queryOne<{ next: string }>(
+          `SELECT 'CMP-' || lpad((COALESCE(MAX(id),0)+1)::text, 4, '0') AS next FROM complaints`
+        ).catch(() => null)
+        if (np?.next && np.next !== pub?.next) {
+          if (pub) pub.next = np.next
+          const pi = fields.findIndex(([c]) => c === 'public_id')
+          if (pi >= 0) fields[pi][1] = np.next
+          continue
+        }
+      }
       const m = String(e?.message || '').match(/column "?(\w+)"? does not exist/i)
       if (m) {
         const idx = fields.findIndex(([c]) => c === m[1])

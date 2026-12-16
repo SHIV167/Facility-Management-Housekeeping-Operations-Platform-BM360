@@ -65,4 +65,4 @@ jobs:
             curl -sf http://localhost:3100/ >/dev/null && break
             sleep 2
           done
-          npm test -- tests/api
+          npm test -- tests/api --runInBand

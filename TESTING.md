@@ -110,10 +110,19 @@ set -a; . ./.env.test; set +a
 npm run dev -- -p 3100
 
 # Terminal 2 — run API tests
-TEST_BASE_URL=http://localhost:3100 npm test -- tests/api
+TEST_BASE_URL=http://localhost:3100 npm test -- tests/api --runInBand
 ```
 
-`tests/api/smoke.test.ts` verifies every guarded route returns `401` without a token and the public citizen complaint flow works. `tests/api/complaints.test.ts`, `attendance.test.ts`, `zones.test.ts`, `auth.test.ts` cover the critical business rules:
+`tests/api/` suites (run with `--runInBand` — serial, avoids public_id/OTP races):
+
+| File | Covers |
+|------|--------|
+| `smoke.test.ts` | Every guarded route returns `401` without a token; public zones + citizen complaint POST |
+| `auth.test.ts` | send-otp validation, admin login, OTP wrong/correct, agency-contact auto-provision, `/me` session, role-scoped access |
+| `complaints-flow.test.ts` | Complaint lifecycle: create (zone→agency auto-assign), list, status transitions, partial update, delete |
+| `uploads.test.ts` | Photo data-URL → stored + retrievable via `/api/photo`; attendance validation + save + JSON read |
+| `zones-flow.test.ts` | Zone create, rename cascade to staff, delete guard (409 in-use), unused delete, status filter |
+| `live.test.ts` | Opt-in production smoke (`LIVE_BASE_URL`) — site up, zones API, auth guards, input validation |
 
 - Complaint create → agency auto-assignment by zone → notification with OTP
 - Status → RESOLVED fires resolution notification exactly once

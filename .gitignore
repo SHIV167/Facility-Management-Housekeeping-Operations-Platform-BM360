@@ -111,3 +111,6 @@ db/add-test-email.sql
 DBBACKUP/
 *.backup
 SONI_HOUSEKEEPING_APP_DB.sql
+
+# Test env (contains DB credentials)
+.env.test

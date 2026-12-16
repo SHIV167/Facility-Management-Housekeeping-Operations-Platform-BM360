@@ -167,7 +167,7 @@ ON CONFLICT DO NOTHING;
 
 INSERT INTO staff (agency_id, name, role, designation, username, phone, email, employee_id, zones, shift, status)
 SELECT a.id, v.name, v.role, v.designation, v.username, v.phone, v.email, v.emp_id, v.zones::text[], v.shift, v.status
-FROM agencies a,
+FROM
 (VALUES
  ('Soni Facility Management','Ajender Dhaka','Supervisor','Operation Head','@soni_ajenderdhaka','8585981877','ajender@sonifacility.in','SFM-OH-01','{All Zones}','General','Active'),
  ('Soni Facility Management','Abhishek','Supervisor','Housekeeping Supervisor','@sup_abhishek_927','9953655078','abhishek@sonifacility.in','SFM-5078','{Admin Building}','No Shift','Active'),
@@ -176,9 +176,9 @@ FROM agencies a,
  ('Soni Facility Management','Arti','Supervisor','Supervisor','@soni_arti','7042963256','arti@sonifacility.in','SFM-SUP-03','{Admin Building}','No Shift','Active'),
  ('BLUSPRING ENTERPRISES LTD.','Vikas Rathore','Supervisor','Operations Supervisor','@sup_vikas_221','9000000001','vikas@bluspring.in','BLU-SUP-01','{Hall 11,Hall 12}','Morning','Active'),
  ('BLUSPRING ENTERPRISES LTD.','Sunil Yadav','Field Staff','Housekeeping Field Staff','@hk_sunily_114','9000000002','sunil@bluspring.in','BLU-FS-01','{Hall 14}','Morning','Pending')
-) AS v(agency,v_name,v_role,v_designation,v_username,v_phone,v_email,v_emp_id,v_zones,v_shift,v_status)
+) AS v(agency,name,role,designation,username,phone,email,emp_id,zones,shift,status)
 JOIN agencies a ON a.name = v.agency
-WHERE NOT EXISTS (SELECT 1 FROM staff s WHERE s.username = v.v_username);
+WHERE NOT EXISTS (SELECT 1 FROM staff s WHERE s.username = v.username);
 
 INSERT INTO itpo_officials (name, username, employee_id, designation, phone, email, zones, status) VALUES
 ('Mrs. Sunita Sharma','@itpo_sunita','ITPO-001','ITPO Officer','9811111111','sunita@bm360.in','{Hall 1-5,Admin Building}','Active'),
