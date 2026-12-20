@@ -60,7 +60,12 @@ export default function AgencyDashboardPage() {
               (x.email && String(x.email).trim().toLowerCase() === uidLower) ||
               x.phone === uid ||
               String(x.phone || '').replace(/\D/g, '').slice(-10) === String(phone || '').replace(/\D/g, '').slice(-10))
-            matches.sort((a: any, b: any) => (/manager/i.test(a.role || '') || /manager/i.test(a.designation || '') ? 0 : /supervisor/i.test(a.role || '') ? 1 : 2) - (/manager/i.test(b.role || '') || /manager/i.test(b.designation || '') ? 0 : /supervisor/i.test(b.role || '') ? 1 : 2))
+            const rank = (m: any) => {
+              if (/manager/i.test(m.role || '') || /manager/i.test(m.designation || '')) return 0
+              if (/supervisor/i.test(m.role || '')) return 1
+              return 2
+            }
+            matches.sort((a: any, b: any) => rank(a) - rank(b))
             s = matches[0]
           }
           if (s) {
@@ -95,7 +100,16 @@ export default function AgencyDashboardPage() {
         campus: 'Bharat Mandapam', service: c.service || c.complaint_type || 'General',
         agency: c.agency_name || me.agency || '—', dueDate: c.dueDate || c.due_date || '—',
         photo: c.photo_url || null,
-        photos: (() => { try { const p = typeof c.photos === 'string' ? JSON.parse(c.photos) : c.photos; return Array.isArray(p) && p.length ? p : (c.photo_url ? [c.photo_url] : []) } catch { return c.photo_url ? [c.photo_url] : [] } })(),
+        photos: (() => {
+          try {
+            const p = typeof c.photos === 'string' ? JSON.parse(c.photos) : c.photos
+            if (Array.isArray(p) && p.length) return p
+            if (c.photo_url) return [c.photo_url]
+            return []
+          } catch {
+            return c.photo_url ? [c.photo_url] : []
+          }
+        })(),
         priority: c.priority || 'HIGH', reportedBy: c.reporter_name || 'Citizen', reporterRole: c.reported_by || 'ITPO Official',
         publicId: c.public_id, agencyId: c.agency_id ?? null, resolvedAt: c.resolved_at, createdAt: c.created_at, zone: c.zone
       })))
@@ -151,7 +165,8 @@ const [fieldStaffFormOpen, setFieldStaffFormOpen] = useState(false)
     const by = displayName + ' (' + displayRole + ')'
     const action = status === 'COMPLETED' ? 'Complaint Closed / Completed' : 'Complaint Reopened'
     fetch('/api/complaints', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, status, actor: by, role: displayRole }) }).catch(() => {})
-    setComplaints((prev) => prev.map((c) => (c.id === id ? { ...c, status, completionTime: status === 'COMPLETED' ? `Completed on ${now}` : undefined } : c)))
+    const completionTime = status === 'COMPLETED' ? `Completed on ${now}` : undefined
+    setComplaints((prev) => prev.map((c) => (c.id === id ? { ...c, status, completionTime } : c)))
     setComplaintHistory((prev) => ({ ...prev, [id]: [...(prev[id] || []), { action, timestamp: now, by }] }))
     logActivity(displayName, displayRole, action, `Complaint #${id}`)
     toast(`Complaint #${id} ${status === 'COMPLETED' ? t('closedSuccessfully') : t('reopenedSuccessfully')}`, status === 'COMPLETED' ? 'success' : 'info')
@@ -160,15 +175,14 @@ const [fieldStaffFormOpen, setFieldStaffFormOpen] = useState(false)
   // Agency users see only their own agency's complaints; admin/ITPO see all.
   // When the staff record has no agency_id, fall back to agency-name matching
   // (or unassigned complaints only) so other agencies' complaints never leak.
-  const scopedComplaints = (() => {
-    if (me.agencyId != null) {
-      return complaints.filter((c) => c.agencyId === me.agencyId || (c.agencyId == null && c.agency === me.agency))
-    }
-    if (sessionRole === 'Admin') {
-      return complaints
-    }
-    return complaints.filter((c) => c.agencyId == null || (me.agency && c.agency === me.agency))
-  })()
+  let scopedComplaints: any[] = []
+  if (me.agencyId != null) {
+    scopedComplaints = complaints.filter((c) => c.agencyId === me.agencyId || (c.agencyId == null && c.agency === me.agency))
+  } else if (sessionRole === 'Admin') {
+    scopedComplaints = complaints
+  } else {
+    scopedComplaints = complaints.filter((c) => c.agencyId == null || (me.agency && c.agency === me.agency))
+  }
   const activeComplaint = selectedComplaintId != null ? scopedComplaints.find((c) => c.id === selectedComplaintId) || null : null
 
   const filteredComplaints = scopedComplaints.filter((c) =>
