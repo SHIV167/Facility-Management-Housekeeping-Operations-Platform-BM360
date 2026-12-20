@@ -107,12 +107,16 @@ export async function POST(req: NextRequest) {
 
     const role = staff ? (/manager/i.test(staff.role) ? 'Agency Manager' : /supervisor/i.test(staff.role) ? 'Agency Supervisor' : 'Field Staff') : null
     if (!role) {
+      // Email logins must map to a registered staff member or agency contact
+      if (isEmail) {
+        return NextResponse.json({ ok: false, error: 'Email not registered. Contact admin.' }, { status: 403 })
+      }
       // Only registered agency staff or All-Campus-authorized mobiles may log in
       const zoneAccess = await queryOne<{ access_mobiles: string }>(
         `SELECT access_mobiles FROM zones WHERE access_mobiles <> ''`
       ).catch(() => null)
       const allowed = (zoneAccess?.access_mobiles || '').split(',').map((m) => m.trim()).filter(Boolean)
-      if (!isEmail && !allowed.includes(digits)) {
+      if (!allowed.includes(digits)) {
         return NextResponse.json({ ok: false, error: 'Mobile number not registered. Contact admin.' }, { status: 403 })
       }
     }

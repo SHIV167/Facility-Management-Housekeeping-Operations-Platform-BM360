@@ -83,6 +83,17 @@ describeIfServer('Auth — OTP verification', () => {
     const res = await fetch(`${BASE}/api/auth/login`, j({ identifier: '9999999999', otp: code }))
     expect(res.status).toBe(403)
   })
+
+  it('unregistered email is rejected (403)', async () => {
+    const send = await fetch(`${BASE}/api/auth/send-otp`, j({ identifier: 'nobody@example.com', type: 'email' }))
+    const sd = await send.json().catch(() => ({}))
+    const code = sd.devOtp || (await latestOtp('nobody@example.com'))
+    if (!code) return // rate-limited on rapid rerun — nothing to verify against
+    const res = await fetch(`${BASE}/api/auth/login`, j({ identifier: 'nobody@example.com', otp: code }))
+    expect(res.status).toBe(403)
+    const d = await res.json()
+    expect(d.error).toMatch(/not registered/i)
+  })
 })
 
 describeIfServer('Auth — session & role permissions', () => {
