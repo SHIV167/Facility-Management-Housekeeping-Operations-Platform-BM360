@@ -160,11 +160,15 @@ const [fieldStaffFormOpen, setFieldStaffFormOpen] = useState(false)
   // Agency users see only their own agency's complaints; admin/ITPO see all.
   // When the staff record has no agency_id, fall back to agency-name matching
   // (or unassigned complaints only) so other agencies' complaints never leak.
-  const scopedComplaints = me.agencyId != null
-    ? complaints.filter((c) => c.agencyId === me.agencyId || (c.agencyId == null && c.agency === me.agency))
-    : sessionRole === 'Admin'
-      ? complaints
-      : complaints.filter((c) => c.agencyId == null || (me.agency && c.agency === me.agency))
+  const scopedComplaints = (() => {
+    if (me.agencyId != null) {
+      return complaints.filter((c) => c.agencyId === me.agencyId || (c.agencyId == null && c.agency === me.agency))
+    }
+    if (sessionRole === 'Admin') {
+      return complaints
+    }
+    return complaints.filter((c) => c.agencyId == null || (me.agency && c.agency === me.agency))
+  })()
   const activeComplaint = selectedComplaintId != null ? scopedComplaints.find((c) => c.id === selectedComplaintId) || null : null
 
   const filteredComplaints = scopedComplaints.filter((c) =>
