@@ -161,7 +161,7 @@ const [fieldStaffFormOpen, setFieldStaffFormOpen] = useState(false)
 
   const [complaints, setComplaints] = useState<any[]>([])
 
-  const [complaintHistory, setComplaintHistory] = useState<Record<number, { action: string; timestamp: string; by: string }[]>>({})
+  const [complaintHistory, setComplaintHistory] = useState<{ [key: number]: { action: string; timestamp: string; by: string }[] }>({})
   const [selectedComplaintId, setSelectedComplaintId] = useState<number | null>(null)
 
   const handleComplaintStatus = (id: number, status: 'PENDING' | 'COMPLETED') => {

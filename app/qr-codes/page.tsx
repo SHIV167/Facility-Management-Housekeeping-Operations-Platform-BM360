@@ -8,7 +8,7 @@ export default function QrCodesPage() {
   const { t } = useLanguage()
   const [origin, setOrigin] = useState('')
   const [search, setSearch] = useState('')
-  const [qrMap, setQrMap] = useState<Record<string, string>>({})
+  const [qrMap, setQrMap] = useState<{ [key: string]: string }>({})
   const [zoneNames, setZoneNames] = useState<string[]>([])
 
   useEffect(() => {

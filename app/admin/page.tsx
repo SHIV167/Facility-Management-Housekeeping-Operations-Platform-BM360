@@ -180,7 +180,7 @@ const [qrFormOpen, setQrFormOpen] = useState(false)
 const [editingQr, setEditingQr] = useState<QrRecord | null>(null)
 const [qrSearch, setQrSearch] = useState('')
 const [qrStatusFilter, setQrStatusFilter] = useState('All Status')
-const [qrThumbs, setQrThumbs] = useState<Record<string, string>>({})
+const [qrThumbs, setQrThumbs] = useState<{ [key: string]: string }>({})
 const [qrOrigin, setQrOrigin] = useState('')
 const [activityLogs, setActivityLogs] = useState<ActivityRecord[]>([])
 const [logPage, setLogPage] = useState(1)
@@ -298,7 +298,7 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
     ...dbOfficials.map((o: any) => o.name),
   ].filter(Boolean))) as string[]
 
-  const handleSaveZone = (data: Omit<ZoneRecord, 'id'> & { id?: number }) => {
+  const handleSaveZone = (data: any) => {
     if (data.id) {
       fetch('/api/zones', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) })
         .then((r) => r.json().then((d) => { if (!r.ok || d.ok === false) throw new Error(d.error || 'Save failed') }))
@@ -333,7 +333,7 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
     [a.name, a.contactPerson, a.phone, a.email].some((v) => v.toLowerCase().includes(agencySearch.trim().toLowerCase()))
   )
 
-  const handleSaveAgency = (data: Omit<AgencyRecord, 'id'> & { id?: number; staff?: { name: string; role: string; designation: string; phone: string; email?: string }[] }) => {
+  const handleSaveAgency = (data: any) => {
     const postStaff = async (agencyId: number) => {
       const items = data.staff || []
       if (!items.length) return
@@ -2210,9 +2210,9 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
         const repComplaints = complaints
         const repPending = repComplaints.filter((c) => c.status === 'PENDING').length
         const repDone = repComplaints.filter((c) => c.status === 'COMPLETED' || c.status === 'RESOLVED').length
-        const byService = repComplaints.reduce<Record<string, number>>((m, c) => { const k = c.service || 'General'; m[k] = (m[k] || 0) + 1; return m }, {})
-        const byZone = repComplaints.reduce<Record<string, number>>((m, c) => { const k = (c.zone || c.location || '—').split(' - ')[0]; m[k] = (m[k] || 0) + 1; return m }, {})
-        const byAgency = repComplaints.reduce<Record<string, number>>((m, c) => { const k = c.agency || 'Unassigned'; m[k] = (m[k] || 0) + 1; return m }, {})
+        const byService = repComplaints.reduce<{ [key: string]: number }>((m, c) => { const k = c.service || 'General'; m[k] = (m[k] || 0) + 1; return m }, {})
+        const byZone = repComplaints.reduce<{ [key: string]: number }>((m, c) => { const k = (c.zone || c.location || '—').split(' - ')[0]; m[k] = (m[k] || 0) + 1; return m }, {})
+        const byAgency = repComplaints.reduce<{ [key: string]: number }>((m, c) => { const k = c.agency || 'Unassigned'; m[k] = (m[k] || 0) + 1; return m }, {})
         const todayStr = new Date().toDateString()
         const attToday = attRecords.filter((r) => new Date(r.dateTime).toDateString() === todayStr).length
         const statCard = (label: string, value: string | number, sub: string, cls = 'text-[#111827]') => (
@@ -2622,7 +2622,7 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
     </style></head><body><h1>BM360 — QR Codes (${items.length})</h1><div class="grid">${cards.join('')}</div><script>window.onload=function(){setTimeout(function(){window.print()},300)}</script></body></html>`)
     w.document.close()
   }
-  const breadcrumbs: Record<ViewType, string> = {
+  const breadcrumbs: { [key in ViewType]: string } = {
     overview: t.overview,
     'complaint-register': t.complaintRegister,
     'housekeeping-ranking': t.housekeepingRanking,

@@ -67,7 +67,7 @@ export default function ITPODashboardPage() {
     { id: 'reports', label: t('reportsLabelButton'), icon: 'clipboard' },
   ]
 
-  const breadcrumbs: Record<ViewType, string> = {
+  const breadcrumbs: { [key in ViewType]: string } = {
     overview: t('itpoOverviewLabel'),
     officials: t('officialsDirectory'),
     performance: t('performanceAnalyticsLabel'),

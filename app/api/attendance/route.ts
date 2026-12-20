@@ -97,7 +97,7 @@ function readRecords() {
   }))
 }
 
-function writeRecords(records: ReturnType<typeof readRecords>) {
+function writeRecords(records: { id: number; staffId: string; staffName: string; zone: string; dateTime: string; gps: string; photoFile: string }[]) {
   const lines = records.map((r) => [
     r.staffId, csvEscape(r.staffName), csvEscape(r.zone), csvEscape(r.dateTime), csvEscape(r.gps), csvEscape(r.photoFile),
   ].join(','))
