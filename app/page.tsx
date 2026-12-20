@@ -34,14 +34,16 @@ export default function LoginPage() {
     setError('')
 
     if (!identifier.trim()) {
-      setError('Enter mobile number or email')
+      const m = 'Enter mobile number or email'
+      setError(m); toast(m, 'error')
       return
     }
 
     const isEmail = identifier.includes('@')
     const digits = identifier.replace(/\D/g, '')
     if (!isEmail && digits.length < 10) {
-      setError(t('validMobileSimple'))
+      const m = t('validMobileSimple')
+      setError(m); toast(m, 'error')
       return
     }
 
@@ -49,7 +51,8 @@ export default function LoginPage() {
     if (isEmail) {
       const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
       if (!emailRegex.test(identifier)) {
-        setError('Enter a valid email address')
+        const m = 'Enter a valid email address'
+        setError(m); toast(m, 'error')
         return
       }
     }
@@ -73,10 +76,12 @@ export default function LoginPage() {
       if (data.devOtp) {
         toast(`Dev OTP: ${data.devOtp}`, 'info')
       }
+      toast('OTP sent successfully', 'success')
       setStep(2)
       setCountdown(30) // Start 30-second countdown
     } catch {
-      setError('Failed to send OTP')
+      const m = 'Failed to send OTP'
+      setError(m); toast(m, 'error')
     }
     setLoading(false)
   }
@@ -86,7 +91,8 @@ export default function LoginPage() {
     setError('')
 
     if (otp.length !== 6) {
-      setError(t('otp6Err'))
+      const m = t('otp6Err')
+      setError(m); toast(m, 'error')
       return
     }
 
@@ -100,7 +106,8 @@ export default function LoginPage() {
       const d = await res.json().catch(() => ({}))
       if (!d?.ok) {
         localStorage.removeItem('isLoggedIn')
-        setError(d?.error || t('loginFailed'))
+        const m = d?.error || t('loginFailed')
+        setError(m); toast(m, 'error')
         setLoading(false)
         return
       }
@@ -110,7 +117,8 @@ export default function LoginPage() {
       localStorage.setItem('identifier', identifier)
       window.location.href = (role === 'Agency Manager' || role === 'Agency Supervisor' || role === 'Field Staff') ? '/agency-dashboard' : '/itpo-dashboard'
     } catch {
-      setError(t('serviceUnavailable'))
+      const m = t('serviceUnavailable')
+      setError(m); toast(m, 'error')
     }
     setLoading(false)
   }
@@ -119,7 +127,8 @@ export default function LoginPage() {
     e.preventDefault()
     setError('')
     if (!username.trim() || !password) {
-      setError(t('enterCredentials'))
+      const m = t('enterCredentials')
+      setError(m); toast(m, 'error')
       return
     }
     setLoading(true)
@@ -134,15 +143,18 @@ export default function LoginPage() {
         localStorage.setItem('userRole', d.role || 'Admin')
         localStorage.setItem('identifier', username.trim())
         localStorage.removeItem('bm360_assigned_zone')
+        toast('Login successful', 'success')
         window.location.href = d.role === 'ITPO Official'
           ? `/official-dashboard?id=${d.officialId}`
           : d.role === 'Admin' ? '/admin' : '/agency-dashboard'
       } else {
-        setError(d.error || t('invalidCredentials'))
+        const m = d.error || t('invalidCredentials')
+        setError(m); toast(m, 'error')
       }
     }).catch(() => {
       setLoading(false)
-      setError(t('serviceUnavailable'))
+      const m = t('serviceUnavailable')
+      setError(m); toast(m, 'error')
     })
   }
 
@@ -157,7 +169,8 @@ export default function LoginPage() {
     if (isEmail) {
       const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
       if (!emailRegex.test(identifier)) {
-        setError('Enter a valid email address')
+        const m = 'Enter a valid email address'
+        setError(m); toast(m, 'error')
         setResending(false)
         return
       }
@@ -165,7 +178,8 @@ export default function LoginPage() {
       // Validate mobile number
       const digits = identifier.replace(/\D/g, '')
       if (digits.length < 10) {
-        setError('Enter a valid 10-digit mobile number')
+        const m = 'Enter a valid 10-digit mobile number'
+        setError(m); toast(m, 'error')
         setResending(false)
         return
       }
@@ -192,7 +206,8 @@ export default function LoginPage() {
       toast(t('otpResent'), 'success')
       setCountdown(30) // Reset countdown
     } catch {
-      setError('Failed to resend OTP')
+      const m = 'Failed to resend OTP'
+      setError(m); toast(m, 'error')
     }
     setResending(false)
   }

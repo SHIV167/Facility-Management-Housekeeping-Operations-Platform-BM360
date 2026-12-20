@@ -3,45 +3,57 @@
 import { useState } from 'react'
 import DocumentTitle from '@/components/DocumentTitle'
 import { useLanguage } from '@/lib/LanguageContext'
+import { useToast } from '@/components/Toast'
 
 const STATIC_OTP = '123456'
 
 export default function AgencyLoginPage() {
   const { t } = useLanguage()
+  const { toast } = useToast()
   const [mobileNumber, setMobileNumber] = useState('')
   const [otp, setOtp] = useState(['', '', '', '', '', ''])
   const [step, setStep] = useState<'mobile' | 'otp'>('mobile')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
   const [identifier, setIdentifier] = useState('') // email or mobile
-  const [isEmail, setIsEmail] = useState(false)
 
   const otpValue = otp.join('')
 
   const handleMobileSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     setError('')
-    const input = identifier.trim()
-    if (!input) { setError('Enter mobile number or email'); return }
-    if (!isEmail && input.replace(/\D/g, '').length !== 10) {
-      setError(t('validMobileErr'))
+    const input = mobileNumber.trim()
+    const inputIsEmail = input.includes('@')
+    if (!input) { const m = 'Enter mobile number or email'; setError(m); toast(m, 'error'); return }
+    if (!inputIsEmail && input.replace(/\D/g, '').length !== 10) {
+      const m = t('validMobileErr')
+      setError(m); toast(m, 'error')
       return
     }
-    if (isEmail && !input.includes('@')) { setError('Enter a valid email'); return }
+    if (inputIsEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input)) {
+      const m = 'Enter a valid email address'
+      setError(m); toast(m, 'error')
+      return
+    }
     setLoading(true)
     try {
       const res = await fetch('/api/auth/send-otp', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ identifier: input, type: isEmail ? 'email' : 'mobile' }),
+        body: JSON.stringify({ identifier: input, type: inputIsEmail ? 'email' : 'mobile' }),
       })
       const data = await res.json().catch(() => ({}))
-      if (!data.ok) { setError(data.error || 'Failed to send OTP'); setLoading(false); return }
-      if (data.devOtp) { setError(`Dev OTP: ${data.devOtp}`) }
+      if (!data.ok) {
+        const m = data.error || 'Failed to send OTP'
+        setError(m); toast(m, 'error'); setLoading(false); return
+      }
+      if (data.devOtp) { toast(`Dev OTP: ${data.devOtp}`, 'info') }
+      toast('OTP sent successfully', 'success')
       setIdentifier(input)
       setStep('otp')
     } catch {
-      setError('Failed to send OTP')
+      const m = 'Failed to send OTP'
+      setError(m); toast(m, 'error')
     }
     setLoading(false)
   }
@@ -67,26 +79,35 @@ export default function AgencyLoginPage() {
     e.preventDefault()
     setError('')
     if (otpValue.length !== 6) {
-      setError(t('otpLengthErr'))
+      const m = t('otpLengthErr')
+      setError(m); toast(m, 'error')
       return
     }
     setLoading(true)
-    const res = await fetch('/api/auth/login', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ identifier, otp: otpValue }),
-    })
-    const data = await res.json().catch(() => ({}))
-    setLoading(false)
-    if (!data.ok) {
-      setError(data.error || t('invalidOtpErr'))
-      return
+    try {
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ identifier, otp: otpValue }),
+      })
+      const data = await res.json().catch(() => ({}))
+      setLoading(false)
+      if (!data.ok) {
+        const m = data.error || t('invalidOtpErr')
+        setError(m); toast(m, 'error')
+        return
+      }
+      const role = data.role || 'User'
+      localStorage.setItem('isLoggedIn', 'true')
+      localStorage.setItem('userRole', role)
+      localStorage.setItem('mobileNumber', mobileNumber)
+      toast('Login successful', 'success')
+      window.location.href = (role === 'Agency Supervisor' || role === 'Field Staff') ? '/agency-dashboard' : '/itpo-dashboard'
+    } catch {
+      setLoading(false)
+      const m = 'Service unavailable. Please try again.'
+      setError(m); toast(m, 'error')
     }
-    const role = data.role || 'User'
-    localStorage.setItem('isLoggedIn', 'true')
-    localStorage.setItem('userRole', role)
-    localStorage.setItem('mobileNumber', mobileNumber)
-    window.location.href = (role === 'Agency Supervisor' || role === 'Field Staff') ? '/agency-dashboard' : '/itpo-dashboard'
   }
 
   return (
@@ -110,12 +131,16 @@ export default function AgencyLoginPage() {
               <div className="flex items-center border border-[#e5e7eb] rounded-lg overflow-hidden mb-2">
                 <span className="px-3 py-2.5 bg-[#f8fafc] text-[13px] font-semibold text-[#374151] border-r border-[#e5e7eb]">+91</span>
                 <input
-                  type="tel"
-                  inputMode="numeric"
-                  maxLength={10}
+                  type="text"
+                  inputMode="text"
+                  maxLength={254}
                   value={mobileNumber}
-                  onChange={(e) => setMobileNumber(e.target.value.replace(/\D/g, '').slice(0, 10))}
-                  placeholder="98765 43210"
+                  onChange={(e) => {
+                    const v = e.target.value
+                    // Digit-filter only while the input looks like a mobile number; allow full text for emails
+                    setMobileNumber(v.includes('@') || mobileNumber.includes('@') || /[a-zA-Z]/.test(v) ? v : v.replace(/\D/g, '').slice(0, 10))
+                  }}
+                  placeholder="98765 43210 or email"
                   className="flex-1 px-3 py-2.5 text-[14px] outline-none"
                   autoFocus
                 />
@@ -131,7 +156,7 @@ export default function AgencyLoginPage() {
           ) : (
             <form onSubmit={handleOtpSubmit}>
               <h2 className="text-lg font-semibold text-[#111827] mb-1">{t('verifyOtpTitle')}</h2>
-              <p className="text-[13px] text-[#6b7280] mb-5">{t('otpSentTo')} {isEmail ? identifier : `+91 ${identifier}`}</p>
+              <p className="text-[13px] text-[#6b7280] mb-5">{t('otpSentTo')} {identifier.includes('@') ? identifier : `+91 ${identifier}`}</p>
               <div className="flex gap-2 justify-center mb-4">
                 {otp.map((digit, i) => (
                   <input
