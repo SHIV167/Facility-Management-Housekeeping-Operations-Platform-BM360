@@ -148,7 +148,15 @@ const [zones, setZones] = useState<ZoneRecord[]>(defaultZones)
         reporterRole: c.reported_by || 'ITPO Official',
         publicId: c.public_id,
         photo: c.photo_url || null,
-        photos: (() => { try { const p = typeof c.photos === 'string' ? JSON.parse(c.photos) : c.photos; return Array.isArray(p) ? p.filter(Boolean) : [] } catch { return [] } })(),
+        photos: (() => {
+          try {
+            const p = typeof c.photos === 'string' ? JSON.parse(c.photos) : c.photos
+            if (Array.isArray(p)) return p.filter(Boolean)
+            return []
+          } catch {
+            return []
+          }
+        })(),
         createdAt: c.created_at,
         resolvedAt: c.resolved_at,
       })))
@@ -2117,7 +2125,11 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
           const matchA = logActorFilter === 'All Users' || l.actor === logActorFilter
           return matchQ && matchA
         })
-        const actionColor = (a: string) => a.includes('Deleted') ? 'bg-[#fef2f2] text-[#dc2626]' : a.includes('Created') || a.includes('Marked') || a.includes('Imported') ? 'bg-[#e8f8ef] text-[#16a34a]' : 'bg-[#eef2ff] text-[#4f46e5]'
+        const actionColor = (a: string) => {
+          if (a.includes('Deleted')) return 'bg-[#fef2f2] text-[#dc2626]'
+          if (a.includes('Created') || a.includes('Marked') || a.includes('Imported')) return 'bg-[#e8f8ef] text-[#16a34a]'
+          return 'bg-[#eef2ff] text-[#4f46e5]'
+        }
         const totalPages = Math.max(1, Math.ceil(filteredLogs.length / logPageSize))
         const safePage = Math.min(logPage, totalPages)
         const pagedLogs = filteredLogs.slice((safePage - 1) * logPageSize, safePage * logPageSize)

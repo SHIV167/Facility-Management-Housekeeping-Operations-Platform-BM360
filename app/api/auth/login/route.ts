@@ -105,7 +105,12 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    const role = staff ? (/manager/i.test(staff.role) ? 'Agency Manager' : /supervisor/i.test(staff.role) ? 'Agency Supervisor' : 'Field Staff') : null
+    const role = (() => {
+      if (!staff) return null
+      if (/manager/i.test(staff.role)) return 'Agency Manager'
+      if (/supervisor/i.test(staff.role)) return 'Agency Supervisor'
+      return 'Field Staff'
+    })()
     if (!role) {
       // Email logins must map to a registered staff member or agency contact
       if (isEmail) {

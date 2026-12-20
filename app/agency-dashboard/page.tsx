@@ -78,7 +78,11 @@ export default function AgencyDashboardPage() {
                 if (ag?.contact_person && ag.contact_person.trim().toLowerCase() === (s.name || '').trim().toLowerCase()) isMgr = true
               } catch {}
             }
-            const roleLabel = isMgr ? 'Agency Manager' : /supervisor/i.test(s.role || '') || /supervisor/i.test(s.designation || '') ? 'Agency Supervisor' : 'Field Staff'
+            const roleLabel = (() => {
+              if (isMgr) return 'Agency Manager'
+              if (/supervisor/i.test(s.role || '') || /supervisor/i.test(s.designation || '')) return 'Agency Supervisor'
+              return 'Field Staff'
+            })()
             setMyZones(Array.isArray(s.zones) ? s.zones : String(s.zones || '').split(',').map((z: string) => z.trim()).filter(Boolean))
             setMe({ name: s.name, role: roleLabel, agency: s.agency_name || '', agencyId: s.agency_id ?? null })
           } else if (d?.user?.name) {
