@@ -56,7 +56,7 @@ export async function POST(req: NextRequest) {
 
     if (isEmail) {
       staff = await queryOne<{ id: number; name: string; username: string; role: string }>(
-        `SELECT id, name, username, role FROM staff WHERE lower(email)=lower($1) AND status='Active' LIMIT 1`,
+        `SELECT id, name, username, role FROM staff WHERE lower(email)=lower($1) AND status='Active' ORDER BY CASE WHEN role ILIKE '%manager%' THEN 0 WHEN role ILIKE '%supervisor%' THEN 1 ELSE 2 END, id LIMIT 1`,
         [identifier]
       ).catch(() => null)
     } else {

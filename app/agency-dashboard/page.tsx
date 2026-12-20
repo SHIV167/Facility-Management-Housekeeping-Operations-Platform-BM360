@@ -49,9 +49,20 @@ export default function AgencyDashboardPage() {
       const phone = localStorage.getItem('mobileNumber') || ''
       fetch('/api/staff').then((r) => r.json()).then(async (sd) => {
         if (sd.ok && sd.staff) {
-          const matches = sd.staff.filter((x: any) => x.username === uid || x.phone === uid || String(x.phone || '').replace(/\D/g, '').slice(-10) === String(phone || '').replace(/\D/g, '').slice(-10))
-          matches.sort((a: any, b: any) => (/manager/i.test(a.role || '') || /manager/i.test(a.designation || '') ? 0 : /supervisor/i.test(a.role || '') ? 1 : 2) - (/manager/i.test(b.role || '') || /manager/i.test(b.designation || '') ? 0 : /supervisor/i.test(b.role || '') ? 1 : 2))
-          const s = matches[0]
+          // Prefer the staffId embedded in the session token — it identifies the
+          // exact record the backend authenticated (email logins especially,
+          // where uid is an email that never matches username/phone).
+          let s = d?.user?.staffId != null ? sd.staff.find((x: any) => x.id === d.user.staffId) : null
+          if (!s) {
+            const uidLower = String(uid || '').trim().toLowerCase()
+            const matches = sd.staff.filter((x: any) =>
+              x.username === uid ||
+              (x.email && String(x.email).trim().toLowerCase() === uidLower) ||
+              x.phone === uid ||
+              String(x.phone || '').replace(/\D/g, '').slice(-10) === String(phone || '').replace(/\D/g, '').slice(-10))
+            matches.sort((a: any, b: any) => (/manager/i.test(a.role || '') || /manager/i.test(a.designation || '') ? 0 : /supervisor/i.test(a.role || '') ? 1 : 2) - (/manager/i.test(b.role || '') || /manager/i.test(b.designation || '') ? 0 : /supervisor/i.test(b.role || '') ? 1 : 2))
+            s = matches[0]
+          }
           if (s) {
             let isMgr = /manager/i.test(s.designation || '') || /^manager$/i.test(s.role || '')
             // Agency contact person is the manager even if staff role wasn't set
@@ -146,10 +157,14 @@ const [fieldStaffFormOpen, setFieldStaffFormOpen] = useState(false)
     toast(`Complaint #${id} ${status === 'COMPLETED' ? t('closedSuccessfully') : t('reopenedSuccessfully')}`, status === 'COMPLETED' ? 'success' : 'info')
   }
 
-  // Agency users see only their own agency's complaints; admin/ITPO see all
+  // Agency users see only their own agency's complaints; admin/ITPO see all.
+  // When the staff record has no agency_id, fall back to agency-name matching
+  // (or unassigned complaints only) so other agencies' complaints never leak.
   const scopedComplaints = me.agencyId != null
     ? complaints.filter((c) => c.agencyId === me.agencyId || (c.agencyId == null && c.agency === me.agency))
-    : complaints
+    : sessionRole === 'Admin'
+      ? complaints
+      : complaints.filter((c) => c.agencyId == null || (me.agency && c.agency === me.agency))
   const activeComplaint = selectedComplaintId != null ? scopedComplaints.find((c) => c.id === selectedComplaintId) || null : null
 
   const filteredComplaints = scopedComplaints.filter((c) =>
