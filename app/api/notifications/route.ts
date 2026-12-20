@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { query } from '@/lib/db'
+import { query, queryOne } from '@/lib/db'
 import { getSession, unauthorized } from '@/lib/auth'
 
 const DDL = `CREATE TABLE IF NOT EXISTS notifications (
@@ -25,15 +25,25 @@ export async function GET(req: NextRequest) {
   await ensure()
   const agencyId = new URL(req.url).searchParams.get('agency_id')
   const unreadOnly = new URL(req.url).searchParams.get('unread') === '1'
+  const search = new URL(req.url).searchParams.get('search') || ''
+  const page = Math.max(1, Number(new URL(req.url).searchParams.get('page') || '1'))
+  const limit = Math.min(100, Number(new URL(req.url).searchParams.get('limit') || '50'))
+  const offset = (page - 1) * limit
   const params: any[] = []
   let where = ''
   if (agencyId) { params.push(Number(agencyId)); where += ` AND (agency_id=$${params.length} OR agency_id IS NULL)` }
   if (unreadOnly) where += ' AND read=FALSE'
+  if (search) { params.push(`%${search}%`, `%${search}%`); where += ` AND (title ILIKE $${params.length - 1} OR message ILIKE $${params.length})` }
   const rows = await query(
-    `SELECT * FROM notifications WHERE 1=1 ${where} ORDER BY id DESC LIMIT 100`, params
+    `SELECT * FROM notifications WHERE 1=1 ${where} ORDER BY id DESC LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
+    [...params, limit, offset]
   ).catch(() => [])
+  const countRows = await queryOne<{ c: string }>(
+    `SELECT count(*)::text AS c FROM notifications WHERE 1=1 ${where}`,
+    params
+  ).catch(() => null)
   const unread = await queryOneCount(unreadOnly ? null : (agencyId ? Number(agencyId) : null))
-  return NextResponse.json({ ok: true, notifications: rows, unread })
+  return NextResponse.json({ ok: true, notifications: rows, unread, total: Number(countRows?.c || 0), page, limit })
 }
 
 async function queryOneCount(agencyId: number | null) {

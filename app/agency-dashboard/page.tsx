@@ -189,9 +189,14 @@ const [fieldStaffFormOpen, setFieldStaffFormOpen] = useState(false)
   }
   const activeComplaint = selectedComplaintId != null ? scopedComplaints.find((c) => c.id === selectedComplaintId) || null : null
 
-  const filteredComplaints = scopedComplaints.filter((c) =>
-    overviewTab === 'all' ? true : overviewTab === 'pending' ? c.status === 'PENDING' : c.status === 'COMPLETED'
-  )
+  const filteredComplaints = scopedComplaints.filter((c) => {
+    const q = headerSearch.trim().toLowerCase()
+    const matchSearch = !q || [c.title, c.description, c.zone, c.service, c.agency, c.reportedBy].some((v) =>
+      String(v || '').toLowerCase().includes(q)
+    )
+    const matchTab = overviewTab === 'all' ? true : overviewTab === 'pending' ? c.status === 'PENDING' : c.status === 'COMPLETED'
+    return matchSearch && matchTab
+  })
 
   const pendingBadge = scopedComplaints.filter((c) => c.status !== 'COMPLETED' && c.status !== 'RESOLVED').length
   const navItems = [

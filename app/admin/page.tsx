@@ -51,6 +51,7 @@ export default function DashboardPage() {
   const [statusFilter, setStatusFilter] = useState('Active Only')
   const [opsOpen, setOpsOpen] = useState(true)
   const [headerSearch, setHeaderSearch] = useState('')
+  const [notifSearch, setNotifSearch] = useState('')
   const [rowsPerPage, setRowsPerPage] = useState(10)
   const [zoneModalOpen, setZoneModalOpen] = useState(false)
   const [inspectComplaint, setInspectComplaint] = useState<any>(null)
@@ -187,15 +188,18 @@ const [logPage, setLogPage] = useState(1)
 const [logPageSize, setLogPageSize] = useState(10)
 const [attRecords, setAttRecords] = useState<AttendanceRow[]>([])
 const [notifications, setNotifications] = useState<any[]>([])
+const [notifTotal, setNotifTotal] = useState(0)
 const [unreadNotifs, setUnreadNotifs] = useState(0)
 const [notifPage, setNotifPage] = useState(1)
-const NOTIF_PAGE_SIZE = 10
+const NOTIF_PAGE_SIZE = 20
 const loadNotifications = () => {
-  fetch('/api/notifications').then((r) => r.json()).then((d) => {
-    if (d.ok) { setNotifications(d.notifications || []); setUnreadNotifs(d.unread || 0) }
+  const params = new URLSearchParams({ page: String(notifPage), limit: String(NOTIF_PAGE_SIZE) })
+  if (notifSearch.trim()) params.set('search', notifSearch.trim())
+  fetch(`/api/notifications?${params}`).then((r) => r.json()).then((d) => {
+    if (d.ok) { setNotifications(d.notifications || []); setUnreadNotifs(d.unread || 0); setNotifTotal(d.total || 0) }
   }).catch(() => {})
 }
-useEffect(() => { loadNotifications(); const t = setInterval(loadNotifications, 30000); return () => clearInterval(t) }, [])
+useEffect(() => { loadNotifications(); const t = setInterval(loadNotifications, 30000); return () => clearInterval(t) }, [notifPage, notifSearch])
 const [attSearch, setAttSearch] = useState('')
 const [editingAtt, setEditingAtt] = useState<AttendanceRow | null>(null)
 const [editingEmployee, setEditingEmployee] = useState<any>(null)
@@ -262,6 +266,14 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
 
   const [complaints, setComplaints] = useState<any[]>([])
 
+  // Header search filters complaints in all-complaints view
+  const filteredComplaints = headerSearch.trim()
+    ? complaints.filter((c) =>
+        [c.title, c.description, c.zone, c.service, c.agency, c.reportedBy].some((v) =>
+          String(v || '').toLowerCase().includes(headerSearch.trim().toLowerCase())
+        )
+      )
+    : complaints
 
   const areas = [
     { id: 1, name: 'Main Entrance', zone: 'Hall 1-5', type: 'Common Area', status: 'Active' },
@@ -802,9 +814,13 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
         const activeCount = complaints.filter((c) => c.status === 'PENDING' || c.status === 'IN_PROGRESS').length
         const completedCount = complaints.filter((c) => c.status === 'COMPLETED' || c.status === 'RESOLVED').length
         const filteredComplaints = complaints.filter((c) => {
-          if (complaintTab === 'pending') return c.status === 'PENDING' || c.status === 'IN_PROGRESS'
-          if (complaintTab === 'completed') return c.status === 'COMPLETED' || c.status === 'RESOLVED'
-          return true
+          const q = headerSearch.trim().toLowerCase()
+          const matchSearch = !q || [c.title, c.description, c.zone, c.service, c.agency, c.reportedBy].some((v) =>
+            String(v || '').toLowerCase().includes(q)
+          )
+          if (complaintTab === 'pending') return matchSearch && (c.status === 'PENDING' || c.status === 'IN_PROGRESS')
+          if (complaintTab === 'completed') return matchSearch && (c.status === 'COMPLETED' || c.status === 'RESOLVED')
+          return matchSearch
         })
         const listTotal = filteredComplaints.length
         const PAGE_SIZE = 5
@@ -1214,7 +1230,7 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#f3f4f6]">
-                  {complaints.map((complaint) => (
+                  {filteredComplaints.map((complaint) => (
                     <tr key={complaint.id} className="hover:bg-[#fafbfc]">
                       <td className="px-6 py-4 text-sm font-medium text-gray-900">#{complaint.id}</td>
                       <td className="px-6 py-4 text-sm text-gray-900">{complaint.title}</td>
