@@ -63,7 +63,9 @@ export default function LoginPage() {
       })
       const data = await res.json().catch(() => ({}))
       if (!data.ok) {
-        setError(data.error || 'Failed to send OTP')
+        const msg = data.error || 'Failed to send OTP'
+        setError(msg)
+        toast(msg, 'error')
         setLoading(false)
         return
       }
@@ -177,7 +179,9 @@ export default function LoginPage() {
       })
       const data = await res.json().catch(() => ({}))
       if (!data.ok) {
-        setError(data.error || 'Failed to resend OTP')
+        const msg = data.error || 'Failed to resend OTP'
+        setError(msg)
+        toast(msg, 'error')
         setResending(false)
         return
       }

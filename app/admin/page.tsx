@@ -26,6 +26,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useToast } from '@/components/Toast'
 import { useComplaints, useZones, useAgencies, useStaff, useOfficials, useAttendance, useCreateComplaint, useUpdateComplaint, useDeleteComplaint } from '@/lib/hooks'
 import { SkeletonPage } from '@/components/Skeleton'
+import HousekeepingRanking from '@/components/HousekeepingRanking'
 
 type ViewType = 'overview' | 'complaint-register' | 'housekeeping-ranking' | 'itpo-performance' | 'master-data-hub' | 'zones-areas' | 'agencies' | 'itpo-officials' | 'field-staff' | 'escalation-settings' | 'all-complaints' | 'resolved' | 'pending' | 'qr-manager' | 'activity-logs' | 'zones' | 'areas' | 'categories' | 'reports' | 'attendance' | 'notifications'
 
@@ -1147,34 +1148,7 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
         )
 
       case 'housekeeping-ranking':
-        return (
-          <div>
-            <h1 className="text-[20px] font-semibold text-[#1f2937] mb-1">{t.housekeepingWorkerRanking}</h1>
-            <p className="text-[13px] text-[#6b7280] mb-4">{t.workerRankingDesc}</p>
-            <div className="bg-white rounded-xl border border-[#e8edf2] overflow-x-auto">
-              <table className="w-full">
-                <thead>
-                  <tr className="border-b border-[#eef1f4]">
-                    {[t.rank.toUpperCase(), t.worker.toUpperCase(), t.agency.toUpperCase(), t.tasksClosed.toUpperCase(), t.score.toUpperCase()].map((heading) => (
-                      <th key={heading} className="px-4 py-3 text-left text-[11px] font-semibold tracking-[0.04em] text-[#9ca3af]">{heading}</th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {[
-                    ['1', 'Ramesh Yadav', 'Soni Facility Management', '186', '98'],
-                    ['2', 'Kavita Devi', 'BLUSPRING ENTERPRISES LTD.', '164', '95'],
-                    ['3', 'Imran Khan', 'Soni Facility Management', '151', '93'],
-                  ].map((row) => (
-                    <tr key={row[0]} className="border-b border-[#f3f4f6] last:border-0">
-                      {row.map((cell) => <td key={cell} className="px-4 py-3 text-[13px] text-[#374151]">{cell}</td>)}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        )
+        return <HousekeepingRanking />
 
       case 'itpo-performance':
         return (

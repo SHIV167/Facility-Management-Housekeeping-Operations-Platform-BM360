@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { generateOtp } from '@/lib/otp'
+import { queryOne } from '@/lib/db'
 
 // Twilio configuration (env vars required for production)
 const TWILIO_ACCOUNT_SID = process.env.TWILIO_ACCOUNT_SID
@@ -26,6 +27,45 @@ export async function POST(req: NextRequest) {
 
   const isEmail = identifier.includes('@')
   const otpType = isEmail ? 'email' : 'mobile'
+
+  // Reject unregistered identifiers up front so users get immediate feedback
+  const registered = await (async () => {
+    if (isEmail) {
+      const staff = await queryOne(
+        `SELECT id FROM staff WHERE lower(email)=lower($1) AND status='Active' LIMIT 1`,
+        [identifier]
+      ).catch(() => null)
+      if (staff) return true
+      const ag = await queryOne(
+        `SELECT id FROM agencies WHERE lower(email)=lower($1) LIMIT 1`,
+        [identifier]
+      ).catch(() => null)
+      return !!ag
+    }
+    const digits = identifier.replace(/\D/g, '')
+    const staff = await queryOne(
+      `SELECT id FROM staff WHERE regexp_replace(COALESCE(phone,''),'\\D','','g') LIKE '%' || $1 AND status='Active' LIMIT 1`,
+      [digits]
+    ).catch(() => null)
+    if (staff) return true
+    const ag = await queryOne(
+      `SELECT id FROM agencies WHERE regexp_replace(COALESCE(phone,''),'\\D','','g') LIKE '%' || $1 LIMIT 1`,
+      [digits]
+    ).catch(() => null)
+    if (ag) return true
+    const zoneAccess = await queryOne<{ access_mobiles: string }>(
+      `SELECT access_mobiles FROM zones WHERE access_mobiles <> ''`
+    ).catch(() => null)
+    const allowed = (zoneAccess?.access_mobiles || '').split(',').map((m) => m.trim()).filter(Boolean)
+    return allowed.includes(digits)
+  })()
+
+  if (!registered) {
+    return NextResponse.json(
+      { ok: false, error: isEmail ? 'Email not registered. Contact admin.' : 'Mobile number not registered. Contact admin.' },
+      { status: 403 }
+    )
+  }
 
   if (type === 'mobile' && isEmail) {
     return NextResponse.json({ ok: false, error: 'Invalid mobile number' }, { status: 400 })
