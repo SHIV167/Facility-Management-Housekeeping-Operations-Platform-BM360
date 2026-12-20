@@ -27,6 +27,7 @@ import { useToast } from '@/components/Toast'
 import { useComplaints, useZones, useAgencies, useStaff, useOfficials, useAttendance, useCreateComplaint, useUpdateComplaint, useDeleteComplaint } from '@/lib/hooks'
 import { SkeletonPage } from '@/components/Skeleton'
 import HousekeepingRanking from '@/components/HousekeepingRanking'
+import SlaSettings from '@/components/SlaSettings'
 
 type ViewType = 'overview' | 'complaint-register' | 'housekeeping-ranking' | 'itpo-performance' | 'master-data-hub' | 'zones-areas' | 'agencies' | 'itpo-officials' | 'field-staff' | 'escalation-settings' | 'all-complaints' | 'resolved' | 'pending' | 'qr-manager' | 'activity-logs' | 'zones' | 'areas' | 'categories' | 'reports' | 'attendance' | 'notifications'
 
@@ -1917,64 +1918,7 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
               <h1 className="text-[20px] font-semibold text-[#1f2937] mb-2">{t.escalationSettings}</h1>
               <p className="text-[13px] text-[#6b7280]">{t.escalationRulesDesc}</p>
             </div>
-            <div className="flex items-center gap-3 mb-6">
-              <button className="flex items-center gap-2 px-4 py-2 bg-[#0e4c5e] text-white rounded-lg text-[13px] font-semibold hover:bg-[#0b3c4a]">
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-                </svg>
-                {t.addRule}
-              </button>
-            </div>
-            <div className="space-y-4">
-              <div className="bg-white rounded-xl border border-[#e8edf2] shadow-[0_1px_2px_rgba(16,24,40,0.04)] p-6">
-                <div className="flex items-center justify-between mb-4">
-                  <div>
-                    <h3 className="text-lg font-semibold text-gray-900">{t.level1Escalation}</h3>
-                    <p className="text-sm text-[#6b7280]">{t.autoEscalate30Min}</p>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-                    <span className="px-3 py-1 rounded-full text-xs font-medium bg-[#e8f8ef] text-[#16a34a]">{t.active}</span>
-                    <button className="text-[#0f766e] hover:text-[#0b3c4a] text-[12px] font-semibold">{t.edit}</button>
-                  </div>
-                </div>
-                <div className="bg-[#f8fafc] rounded-lg p-4">
-                  <p className="text-sm text-gray-600"><strong>{t.escalateTo}</strong> {t.zoneSupervisor}</p>
-                  <p className="text-sm text-gray-600"><strong>{t.priority}:</strong> {t.medium}</p>
-                </div>
-              </div>
-              <div className="bg-white rounded-xl border border-[#e8edf2] shadow-[0_1px_2px_rgba(16,24,40,0.04)] p-6">
-                <div className="flex items-center justify-between mb-4">
-                  <div>
-                    <h3 className="text-lg font-semibold text-gray-900">{t.level2Escalation}</h3>
-                    <p className="text-sm text-[#6b7280]">{t.autoEscalate1Hour}</p>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-                    <span className="px-3 py-1 rounded-full text-xs font-medium bg-[#e8f8ef] text-[#16a34a]">{t.active}</span>
-                    <button className="text-[#0f766e] hover:text-[#0b3c4a] text-[12px] font-semibold">{t.edit}</button>
-                  </div>
-                </div>
-                <div className="bg-[#f8fafc] rounded-lg p-4">
-                  <p className="text-sm text-gray-600"><strong>{t.escalateTo}</strong> {t.itpoManager}</p>
-                  <p className="text-sm text-gray-600"><strong>{t.priority}:</strong> {t.high}</p>
-                </div>
-              </div>
-              <div className="bg-white rounded-xl border border-[#e8edf2] shadow-[0_1px_2px_rgba(16,24,40,0.04)] p-6">
-                <div className="flex items-center justify-between mb-4">
-                  <div>
-                    <h3 className="text-lg font-semibold text-gray-900">{t.level3Escalation}</h3>
-                    <p className="text-sm text-[#6b7280]">{t.autoEscalate2Hours}</p>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-                    <span className="px-3 py-1 rounded-full text-xs font-medium bg-[#e8f8ef] text-[#16a34a]">{t.active}</span>
-                    <button className="text-[#0f766e] hover:text-[#0b3c4a] text-[12px] font-semibold">{t.edit}</button>
-                  </div>
-                </div>
-                <div className="bg-[#f8fafc] rounded-lg p-4">
-                  <p className="text-sm text-gray-600"><strong>{t.escalateTo}</strong> {t.itpoDirector}</p>
-                  <p className="text-sm text-gray-600"><strong>{t.priority}:</strong> {t.urgent}</p>
-                </div>
-              </div>
-            </div>
+            <SlaSettings />
           </div>
         )
 

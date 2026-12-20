@@ -55,7 +55,13 @@ export default function ComplaintEditModal({ open, onClose, complaint, zones = [
           edit: true,
           title, zone, subArea, description,
           complaintType: complaint.type || complaint.service || service,
-          service, status, dueDate,
+          service, status,
+          // Send ISO due date — the input shows a formatted string that would
+          // corrupt the TIMESTAMPTZ column if submitted unchanged.
+          dueDate: dueDate === (complaint.dueDate || '')
+            ? (complaint.dueDateIso || complaint.due_date || '')
+            : dueDate,
+          slaMinutes: complaint.sla_minutes ?? complaint.slaMinutes ?? undefined,
           agencyId: agencyId || null,
           agencyName: agencies.find((a) => a.id === agencyId)?.name || '',
           actor: 'Admin', role: 'Admin',

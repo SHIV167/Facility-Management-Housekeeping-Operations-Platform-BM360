@@ -3,6 +3,7 @@ import { notifyComplaint } from '@/lib/notify'
 import { uploadImages } from '@/lib/media'
 import { query, queryOne } from '@/lib/db'
 import { getSession, unauthorized } from '@/lib/auth'
+import { getSlaConfig, slaMinutesFor, addSlaMinutes, escalateBreachedComplaints } from '@/lib/sla'
 
 const savePhotos = (dataUrls: string[], tag: string) => uploadImages(dataUrls, 'bm360/complaints', tag)
 
@@ -18,6 +19,8 @@ export async function GET(req: NextRequest) {
   if (conds.length) sql += ' WHERE ' + conds.join(' AND ')
   sql += ' ORDER BY c.id DESC'
   const rows = await query(sql, params)
+  // Fire-and-forget: escalate overdue complaints (notifications + audit trail)
+  escalateBreachedComplaints().catch(() => {})
   const complaints = rows.map((c: any) => ({
     ...c,
     dueDate: c.due_date ? new Date(c.due_date).toLocaleString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true }) : '—',
@@ -31,9 +34,9 @@ export async function POST(req: NextRequest) {
   const pub = await queryOne<{ next: string }>(
     `SELECT 'CMP-' || lpad((COALESCE(MAX(id),0)+1)::text, 4, '0') AS next FROM complaints`
   )
-  const prio = String(b.priority || '').toLowerCase()
-  const slaMin = /urgent|high|p1|immediate/.test(prio) ? 30 : 60
-  const dueTs = new Date(Date.now() + slaMin * 60000)
+  const slaCfg = await getSlaConfig().catch(() => null)
+  const slaMin = slaMinutesFor(b.priority || b.slaPriority, slaCfg || undefined)
+  const dueTs = addSlaMinutes(new Date(), slaMin, slaCfg || undefined)
   const dueIso = dueTs.toISOString()
   // Store as ISO string for TIMESTAMPTZ column
   const due = dueIso
@@ -217,14 +220,16 @@ export async function PATCH(req: NextRequest) {
   }
   // Full edit mode — update any provided fields
   if (b.edit) {
-    const prevSt = await queryOne<{ status: string }>('SELECT status FROM complaints WHERE id=$1', [complaintId]).catch(() => null)
+    const prevSt = await queryOne<{ status: string; sla_minutes: number; due_date: string }>('SELECT status, sla_minutes, due_date FROM complaints WHERE id=$1', [complaintId]).catch(() => null)
+    const editSlaMin = b.slaMinutes ?? b.sla_minutes ?? prevSt?.sla_minutes ?? null
+    const editDue = b.dueDate ?? b.due_date ?? prevSt?.due_date ?? ''
     const rows = await query(
       `UPDATE complaints SET title=$2, complaint_type=$3, zone=$4, sub_area=$5, description=$6, service=$7, due_date=$8, status=$9, priority=$10, sla_minutes=$11, agency_id=$12, agency_name=$13, updated_at=now() WHERE id=$1 RETURNING *`,
-      [complaintId, b.title ?? '', b.complaintType ?? b.complaint_type ?? 'General', b.zone ?? '', b.subArea ?? b.sub_area ?? '', b.description ?? '', b.service ?? '', b.dueDate ?? b.due_date ?? '', b.status ?? 'PENDING', b.priority ?? 'MEDIUM', b.slaMinutes ?? 60, b.agencyId ?? b.agency_id ?? null, b.agencyName ?? b.agency_name ?? '']
+      [complaintId, b.title ?? '', b.complaintType ?? b.complaint_type ?? 'General', b.zone ?? '', b.subArea ?? b.sub_area ?? '', b.description ?? '', b.service ?? '', editDue, b.status ?? 'PENDING', editSlaMin ?? 60, b.agencyId ?? b.agency_id ?? null, b.agencyName ?? b.agency_name ?? '']
     ).catch(async () => {
       return query(
         `UPDATE complaints SET title=$2, complaint_type=$3, zone=$4, sub_area=$5, description=$6, service=$7, due_date=$8, status=$9 WHERE id=$1 RETURNING *`,
-        [complaintId, b.title ?? '', b.complaintType ?? b.complaint_type ?? 'General', b.zone ?? '', b.subArea ?? b.sub_area ?? '', b.description ?? '', b.service ?? '', b.dueDate ?? b.due_date ?? '', b.status ?? 'PENDING']
+        [complaintId, b.title ?? '', b.complaintType ?? b.complaint_type ?? 'General', b.zone ?? '', b.subArea ?? b.sub_area ?? '', b.description ?? '', b.service ?? '', editDue, b.status ?? 'PENDING']
       )
     })
     if (!rows[0]) return NextResponse.json({ ok: false, error: 'Not found' }, { status: 404 })
