@@ -9,7 +9,7 @@ import RegisterComplaintModal from '@/components/RegisterComplaintModal'
 import ZoneSelectModal from '@/components/ZoneSelectModal'
 import ZoneFormModal from '@/components/ZoneFormModal'
 import AreaFormModal, { AreaRecord } from '@/components/AreaFormModal'
-import { defaultZones, ZoneRecord, ALL_ZONES_LABEL } from '@/lib/zones'
+import { ZoneRecord, ALL_ZONES_LABEL } from '@/lib/zones'
 import AgencyFormModal from '@/components/AgencyFormModal'
 import AttendanceModal, { AttendanceRecord, StaffOption } from '@/components/AttendanceModal'
 import AttendanceEditModal, { AttendanceRow } from '@/components/AttendanceEditModal'
@@ -81,7 +81,7 @@ const [navTip, setNavTip] = useState<{ label: string; top: number } | null>(null
       },
     })
   }
-const [zones, setZones] = useState<ZoneRecord[]>(defaultZones)
+const [zones, setZones] = useState<ZoneRecord[]>([])
   // Ensure the campus-wide "All Zones" row exists as a real DB record so its
   // access_mobiles restriction can persist (it was previously a frontend phantom).
   const allZonesEnsured = useRef(false)

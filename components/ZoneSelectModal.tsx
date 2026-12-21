@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useMemo, useEffect } from 'react'
-import { ZONE_NAMES as FALLBACK_ZONES, ALL_ZONES_LABEL as ALL_ZONES } from '@/lib/zones'
+import { ALL_ZONES_LABEL as ALL_ZONES } from '@/lib/zones'
 
 
 interface ZoneSelectModalProps {
@@ -15,7 +15,7 @@ interface ZoneSelectModalProps {
 export default function ZoneSelectModal({ open, onClose, currentZone, onConfirm, allowedZones }: ZoneSelectModalProps) {
   const [search, setSearch] = useState('')
   const [selected, setSelected] = useState<string | null>(null)
-  const [zones, setZones] = useState<string[]>(FALLBACK_ZONES)
+  const [zones, setZones] = useState<string[]>([])
 
   useEffect(() => {
     if (!open) return

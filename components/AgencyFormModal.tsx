@@ -3,7 +3,6 @@
 import { useState, useEffect } from 'react'
 import type { AgencyRecord } from '@/lib/agencies'
 import { SERVICE_OPTIONS } from '@/lib/agencies'
-import { ZONE_NAMES } from '@/lib/zones'
 
 interface StaffEntry { name: string; phone: string; email: string }
 
@@ -33,7 +32,7 @@ export default function AgencyFormModal({ open, onClose, onSave, agency }: Agenc
   const [fieldStaff, setFieldStaff] = useState<StaffEntry[]>([{ name: '', phone: '', email: '' }])
   const [errors, setErrors] = useState<string[]>([])
   const [takenPhones, setTakenPhones] = useState<Set<string>>(new Set())
-  const [zoneOptions, setZoneOptions] = useState<string[]>(ZONE_NAMES)
+  const [zoneOptions, setZoneOptions] = useState<string[]>([])
   const [serviceOptions, setServiceOptions] = useState<string[]>(SERVICE_OPTIONS)
 
   useEffect(() => {
