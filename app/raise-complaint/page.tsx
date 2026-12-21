@@ -26,7 +26,19 @@ function RaiseComplaintForm() {
   const [zoneNames, setZoneNames] = useState<string[]>([])
   const [complaintTypes, setComplaintTypes] = useState<string[]>(COMPLAINT_TYPES)
   useEffect(() => {
-    fetch('/api/zones').then((r) => r.json()).then((d) => setZoneNames((d.zones || []).filter((z: any) => z.status !== 'Inactive').map((z: any) => z.name))).catch(() => {})
+    fetch('/api/zones').then((r) => r.json()).then((d) => {
+      const names = (d.zones || []).filter((z: any) => z.status !== 'Inactive').map((z: any) => z.name)
+      setZoneNames(names)
+      // Canonicalize the QR ?zone= param to an exact zone name so the
+      // dropdown selection, agency auto-assign and zone filters all match.
+      setZone((prev) => {
+        if (!prev || names.includes(prev)) return prev
+        const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '')
+        const np = norm(prev)
+        const m = names.find((n) => norm(n) === np) || names.find((n) => { const nn = norm(n); return nn.includes(np) || np.includes(nn) })
+        return m || prev
+      })
+    }).catch(() => {})
     fetch('/api/categories').then((r) => r.json()).then((d) => { const names = (d.categories || []).map((c: any) => c.name).filter(Boolean); if (names.length) setComplaintTypes(names) }).catch(() => {})
   }, [])
 
