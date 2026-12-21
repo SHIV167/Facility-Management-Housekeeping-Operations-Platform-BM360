@@ -271,6 +271,7 @@ export default function ComplaintDetailsModal({ open, onClose, complaint, histor
               <div className="space-y-4">
                 {[
                   { label: 'ASSIGNED AGENCY', value: complaint.agency && complaint.agency !== '—' ? complaint.agency : 'Unassigned' },
+                  { label: 'ASSIGNED ITPO OFFICIAL', value: (complaint as any).official_name || (complaint as any).officialName || 'Unassigned' },
                   { label: 'REPORTED / CREATED BY', value: (complaint as any).reportedBy || 'Brij Lal', sub: (complaint as any).reporterRole || 'ITPO Official' },
                   { label: 'SERVICE CLASSIFICATION', value: complaint.service || 'Housekeeping Operations' },
                   { label: 'FACILITY / CAMPUS', value: complaint.campus || 'Bharat Mandapam' },

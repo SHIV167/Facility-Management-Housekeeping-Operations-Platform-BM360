@@ -8,6 +8,7 @@ import ComplaintEditModal from '@/components/ComplaintEditModal'
 import RegisterComplaintModal from '@/components/RegisterComplaintModal'
 import ZoneSelectModal from '@/components/ZoneSelectModal'
 import ZoneFormModal from '@/components/ZoneFormModal'
+import AreaFormModal, { AreaRecord } from '@/components/AreaFormModal'
 import { defaultZones, ZoneRecord, ALL_ZONES_LABEL } from '@/lib/zones'
 import AgencyFormModal from '@/components/AgencyFormModal'
 import AttendanceModal, { AttendanceRecord, StaffOption } from '@/components/AttendanceModal'
@@ -147,6 +148,7 @@ const [zones, setZones] = useState<ZoneRecord[]>(defaultZones)
         dueDate: c.dueDate || c.due_date || '—',
         dueDateIso: c.dueDateIso || (c.due_date ? new Date(c.due_date).toISOString() : null),
         assignedTo: c.official_name || c.reporter_name || '—',
+        officialName: c.official_name || '',
         reportedBy: c.reporter_name || 'Citizen',
         reporterRole: c.reported_by || 'ITPO Official',
         publicId: c.public_id,
@@ -277,12 +279,42 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
       )
     : complaints
 
-  const areas = [
-    { id: 1, name: 'Main Entrance', zone: 'Hall 1-5', type: 'Common Area', status: 'Active' },
-    { id: 2, name: 'Conference Room A', zone: 'Hall 6-10', type: 'Meeting Space', status: 'Active' },
-    { id: 3, name: 'Exhibition Hall', zone: 'Hall 11-14', type: 'Event Space', status: 'Active' },
-    { id: 4, name: 'Food Court', zone: 'Hall 1-5', type: 'Dining Area', status: 'Active' }
-  ]
+  const [areas, setAreas] = useState<AreaRecord[]>([])
+  const [areaFormOpen, setAreaFormOpen] = useState(false)
+  const [editingArea, setEditingArea] = useState<AreaRecord | null>(null)
+
+  const loadAreas = () => {
+    fetch('/api/areas').then((r) => r.json()).then((d) => {
+      if (d.ok && d.areas) setAreas(d.areas.map((a: any) => ({ id: a.id, name: a.name, zone: a.zone || '', type: a.type || '', status: a.status === 'Inactive' ? 'Inactive' : 'Active' })))
+    }).catch(() => {})
+  }
+  useEffect(() => { loadAreas() }, [])
+
+  const handleSaveArea = (data: Omit<AreaRecord, 'id'> & { id?: number }) => {
+    const req = data.id
+      ? fetch('/api/areas', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) })
+      : fetch('/api/areas', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) })
+    req.then((r) => r.json().then((d) => { if (!r.ok || d.ok === false) throw new Error(d.error || 'Save failed') }))
+      .then(() => {
+        logActivity('System Admin', 'Admin', data.id ? 'Area Updated' : 'Area Created', data.name)
+        toast(data.id ? 'Area updated' : 'Area created', 'success')
+        loadAreas()
+      })
+      .catch(() => toast('Failed to save area', 'error'))
+  }
+
+  const handleDeleteArea = (id: number) => {
+    const area = areas.find((a) => a.id === id)
+    if (!window.confirm(`Delete area "${area?.name || id}"?`)) return
+    fetch('/api/areas', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) })
+      .then((r) => r.json().then((d) => { if (!r.ok || d.ok === false) throw new Error(d.error || 'Delete failed') }))
+      .then(() => {
+        setAreas(areas.filter((a) => a.id !== id))
+        logActivity('System Admin', 'Admin', 'Area Deleted', area?.name || 'Area ID ' + id)
+        toast('Area deleted', 'success')
+      })
+      .catch(() => toast('Delete failed', 'error'))
+  }
 
   const categories = [
     { id: 1, name: 'Housekeeping', description: 'Cleaning and maintenance services', complaints: 45, status: 'Active' },
@@ -456,6 +488,8 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
         setOfficials((prev) => isEdit ? prev.map((x) => (x.id === mapped.id ? mapped : x)) : [...prev, mapped])
         toast(isEdit ? t.itpoOfficialUpdated : t.itpoOfficialCreated, 'success')
         logActivity('System Admin', 'Admin', isEdit ? 'ITPO Official Updated' : 'ITPO Official Created', data.name)
+      } else {
+        toast(d.error || t.failedToSaveOfficial, 'error')
       }
     }).catch(() => toast(t.failedToSaveOfficial, 'error'))
     setEditingOfficial(null)
@@ -1323,7 +1357,7 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
               <p className="text-[13px] text-[#6b7280]">{t.zonesDescription}</p>
             </div>
             <div className="flex items-center gap-3 mb-6">
-              <button onClick={() => window.location.href = '/admin/zones/form'} className="flex items-center gap-2 px-4 py-2 bg-[#0e4c5e] text-white rounded-lg text-[13px] font-semibold hover:bg-[#0b3c4a]">
+              <button onClick={() => { setEditingZone(null); setZoneFormOpen(true) }} className="flex items-center gap-2 px-4 py-2 bg-[#0e4c5e] text-white rounded-lg text-[13px] font-semibold hover:bg-[#0b3c4a]">
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
                 </svg>
@@ -1337,6 +1371,7 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
                     <th className="px-6 py-3 text-left text-[11px] font-semibold tracking-[0.04em] text-[#9ca3af] uppercase">{t.zoneName}</th>
                     <th className="px-6 py-3 text-left text-[11px] font-semibold tracking-[0.04em] text-[#9ca3af] uppercase">{t.area}</th>
                     <th className="px-6 py-3 text-left text-[11px] font-semibold tracking-[0.04em] text-[#9ca3af] uppercase">{t.manager}</th>
+                    <th className="px-6 py-3 text-left text-[11px] font-semibold tracking-[0.04em] text-[#9ca3af] uppercase">{t.zoneAccess}</th>
                     <th className="px-6 py-3 text-left text-[11px] font-semibold tracking-[0.04em] text-[#9ca3af] uppercase">{t.status}</th>
                     <th className="px-6 py-3 text-left text-[11px] font-semibold tracking-[0.04em] text-[#9ca3af] uppercase">{t.actions}</th>
                   </tr>
@@ -1347,6 +1382,7 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
                       <td className="px-6 py-4 text-sm font-medium text-gray-900">{zone.name}</td>
                       <td className="px-6 py-4 text-sm text-gray-900">{zone.area}</td>
                       <td className="px-6 py-4 text-sm text-gray-900">{zone.manager}</td>
+                      <td className="px-6 py-4"><span className="text-[12px] font-mono text-[#0f766e]">{zone.accessMobile || '—'}</span></td>
                       <td className="px-6 py-4">
                         <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
                           zone.status === 'Active' ? 'bg-[#e8f8ef] text-[#16a34a]' : 'bg-[#f3f4f6] text-[#6b7280]'
@@ -1356,8 +1392,8 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
                       </td>
                       <td className="px-6 py-4">
                         <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-                          <button className="text-[#0f766e] hover:text-[#0b3c4a] text-[12px] font-semibold">{t.edit}</button>
-                          <button className="text-red-600 hover:text-red-700 text-sm font-medium">{t.delete}</button>
+                          <button onClick={() => { setEditingZone(zone); setZoneFormOpen(true) }} className="text-[#0f766e] hover:text-[#0b3c4a] text-[12px] font-semibold">{t.edit}</button>
+                          <button onClick={() => handleDeleteZone(zone.id)} className="text-red-600 hover:text-red-700 text-sm font-medium">{t.delete}</button>
                         </div>
                       </td>
                     </tr>
@@ -1376,7 +1412,7 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
               <p className="text-[13px] text-[#6b7280]">{t.areasDescription}</p>
             </div>
             <div className="flex items-center gap-3 mb-6">
-              <button onClick={() => window.location.href = '/admin/areas/form'} className="flex items-center gap-2 px-4 py-2 bg-[#0e4c5e] text-white rounded-lg text-[13px] font-semibold hover:bg-[#0b3c4a]">
+              <button onClick={() => { setEditingArea(null); setAreaFormOpen(true) }} className="flex items-center gap-2 px-4 py-2 bg-[#0e4c5e] text-white rounded-lg text-[13px] font-semibold hover:bg-[#0b3c4a]">
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
                 </svg>
@@ -1398,21 +1434,26 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
                   {areas.map((area) => (
                     <tr key={area.id} className="hover:bg-[#fafbfc]">
                       <td className="px-6 py-4 text-sm font-medium text-gray-900">{area.name}</td>
-                      <td className="px-6 py-4 text-sm text-gray-900">{area.zone}</td>
-                      <td className="px-6 py-4 text-sm text-gray-900">{area.type}</td>
+                      <td className="px-6 py-4 text-sm text-gray-900">{area.zone || '—'}</td>
+                      <td className="px-6 py-4 text-sm text-gray-900">{area.type || '—'}</td>
                       <td className="px-6 py-4">
-                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-[#e8f8ef] text-[#16a34a]">
+                        <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
+                          area.status === 'Active' ? 'bg-[#e8f8ef] text-[#16a34a]' : 'bg-[#f3f4f6] text-[#6b7280]'
+                        }`}>
                           {area.status}
                         </span>
                       </td>
                       <td className="px-6 py-4">
                         <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-                          <button className="text-[#0f766e] hover:text-[#0b3c4a] text-[12px] font-semibold">{t.edit}</button>
-                          <button className="text-red-600 hover:text-red-700 text-sm font-medium">{t.delete}</button>
+                          <button onClick={() => { setEditingArea(area); setAreaFormOpen(true) }} className="text-[#0f766e] hover:text-[#0b3c4a] text-[12px] font-semibold">{t.edit}</button>
+                          <button onClick={() => handleDeleteArea(area.id)} className="text-red-600 hover:text-red-700 text-sm font-medium">{t.delete}</button>
                         </div>
                       </td>
                     </tr>
                   ))}
+                  {!areas.length && (
+                    <tr><td colSpan={5} className="px-6 py-10 text-center text-[13px] text-[#9ca3af]">No areas defined yet — add areas under a zone to enable sub-area selection on complaints.</td></tr>
+                  )}
                 </tbody>
               </table>
             </div>
@@ -1628,7 +1669,7 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
               <div className="bg-white rounded-xl border border-[#e8edf2] shadow-[0_1px_2px_rgba(16,24,40,0.04)] p-6">
                 <div className="flex items-center justify-between mb-4">
                   <h3 className="text-lg font-semibold text-gray-900">{t.areas}</h3>
-                  <button onClick={() => window.location.href = '/admin/areas/form'} className="text-[#0f766e] hover:text-[#0b3c4a] text-[12px] font-semibold">+ {t.addArea}</button>
+                  <button onClick={() => { setEditingArea(null); setAreaFormOpen(true) }} className="text-[#0f766e] hover:text-[#0b3c4a] text-[12px] font-semibold">+ {t.addArea}</button>
                 </div>
                 <div className="space-y-3">
                   {areas.map((area) => (
@@ -1637,11 +1678,16 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
                         <p className="font-medium text-gray-900">{area.name}</p>
                         <p className="text-sm text-[#6b7280]">{area.zone} • {area.type}</p>
                       </div>
-                      <span className="px-2 py-1 rounded text-xs font-medium bg-[#e8f8ef] text-[#16a34a]">
-                        {area.status}
-                      </span>
+                      <div className="flex items-center gap-2">
+                        <button onClick={() => { setEditingArea(area); setAreaFormOpen(true) }} className="px-2 py-1 text-[11px] font-medium text-[#0f766e] bg-[#e6f7f4] rounded-md hover:bg-[#d7f0ea]">{t.edit}</button>
+                        <button onClick={() => handleDeleteArea(area.id)} className="px-2 py-1 text-[11px] font-medium text-[#dc2626] bg-[#fef2f2] rounded-md hover:bg-[#fee2e2]">{t.delete}</button>
+                        <span className={`px-2 py-1 rounded text-xs font-medium ${area.status === 'Active' ? 'bg-[#e8f8ef] text-[#16a34a]' : 'bg-[#f3f4f6] text-[#6b7280]'}`}>
+                          {area.status}
+                        </span>
+                      </div>
                     </div>
                   ))}
+                  {!areas.length && <p className="text-[12.5px] text-[#9ca3af] text-center py-4">No areas defined yet</p>}
                 </div>
               </div>
             </div>
@@ -2779,6 +2825,13 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
         zone={editingZone}
         onSave={handleSaveZone}
         managers={zoneManagers}
+      />
+      <AreaFormModal
+        open={areaFormOpen}
+        onClose={() => setAreaFormOpen(false)}
+        area={editingArea}
+        onSave={handleSaveArea}
+        zones={zones.filter((z) => z.status !== 'Inactive').map((z) => ({ id: z.id, name: z.name }))}
       />
       <QrCodeModal
         open={qrFormOpen}

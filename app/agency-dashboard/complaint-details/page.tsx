@@ -27,6 +27,7 @@ function ComplaintDetails() {
           campus: 'Bharat Mandapam',
           service: c.service || c.complaint_type || 'General',
           agency: c.agency_name || 'Unassigned',
+          officialName: c.official_name || '',
           dueDate: c.due_date || c.dueDate || '—',
           date: c.created_at ? new Date(c.created_at).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—',
           photo: c.photo_url || null,

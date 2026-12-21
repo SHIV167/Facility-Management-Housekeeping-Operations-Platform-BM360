@@ -100,7 +100,8 @@ const [navTip, setNavTip] = useState<{ label: string; top: number } | null>(null
         photo: c.photo_url || null,
         photos: (() => { try { const p = typeof c.photos === 'string' ? JSON.parse(c.photos) : c.photos; return Array.isArray(p) && p.length ? p : (c.photo_url ? [c.photo_url] : []) } catch { return c.photo_url ? [c.photo_url] : [] } })(),
         priority: c.priority || 'HIGH', reportedBy: c.reporter_name || 'Citizen', reporterRole: c.reported_by || 'ITPO Official',
-        publicId: c.public_id, agencyId: c.agency_id ?? null, resolvedAt: c.resolved_at, createdAt: c.created_at, zone: c.zone
+        publicId: c.public_id, agencyId: c.agency_id ?? null, resolvedAt: c.resolved_at, createdAt: c.created_at, zone: c.zone,
+        officialName: c.official_name || '', assignedOfficialId: c.assigned_official_id ?? null
       })))
     }
   }, [dbComplaints])

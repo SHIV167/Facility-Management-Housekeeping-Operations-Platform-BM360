@@ -17,13 +17,7 @@ type Props = {
   allowedZones?: string[]
 }
 
-const ZONE_OPTIONS = [
-  { label: 'Hall 1-5', value: 'hall1-5' },
-  { label: 'Hall 6-10', value: 'hall6-10' },
-  { label: 'Hall 11-14', value: 'hall11-14' },
-  { label: 'Parking Area', value: 'parking' },
-  { label: 'Admin Building', value: 'admin' },
-]
+// Zone options are loaded live from /api/zones — no hardcoded fallback.
 
 const SERVICE_OPTIONS = ['housekeeping', 'electrical', 'plumbing', 'hvac']
 
@@ -74,8 +68,9 @@ export default function RegisterComplaintModal({ open, onClose, onSuccess, sourc
   const [selectedAgencyId, setSelectedAgencyId] = useState<number | ''>('')
   const [scannerOpen, setScannerOpen] = useState(false)
   const [submitting, setSubmitting] = useState(false)
-  const [zoneOptions, setZoneOptions] = useState<{ label: string; value: string }[]>(ZONE_OPTIONS)
+  const [zoneOptions, setZoneOptions] = useState<{ label: string; value: string }[]>([])
   const [serviceOptions, setServiceOptions] = useState<string[]>(SERVICE_OPTIONS)
+  const [areaRecords, setAreaRecords] = useState<{ name: string; zone: string }[]>([])
   const [allZonesAllowed, setAllZonesAllowed] = useState(true)
   const [scannerError, setScannerError] = useState('')
   const [scanMessage, setScanMessage] = useState('')
@@ -143,7 +138,7 @@ export default function RegisterComplaintModal({ open, onClose, onSuccess, sourc
 
     const applyZones = (dbNames: string[], allowed: string[] | null) => {
       if (cancelled) return
-      const base = dbNames.length ? dbNames.map((n) => ({ label: n, value: n })) : ZONE_OPTIONS
+      const base = dbNames.map((n) => ({ label: n, value: n }))
       let opts = base
       if (allowed && allowed.length) {
         opts = base.filter((o) => zoneMatches(o.label, allowed) || zoneMatches(o.value, allowed))
@@ -153,7 +148,7 @@ export default function RegisterComplaintModal({ open, onClose, onSuccess, sourc
         })
         if (!opts.length) opts = allowed.filter((a) => !isAllZoneName(a)).map((a) => ({ label: a, value: a }))
       }
-      setZoneOptions(opts.length ? opts : ZONE_OPTIONS)
+      setZoneOptions(opts)
       setAllZonesAllowed(!allowed || allowed.length === 0 || allowed.some(isAllZoneName))
       if (!allowed || !allowed.length || allowed.some(isAllZoneName)) {
         // keep default
@@ -182,11 +177,13 @@ export default function RegisterComplaintModal({ open, onClose, onSuccess, sourc
     Promise.all([
       fetch('/api/zones').then((r) => r.json()).catch(() => ({})),
       fetch('/api/categories').then((r) => r.json()).catch(() => ({})),
+      fetch('/api/areas').then((r) => r.json()).catch(() => ({})),
       resolveAllowed(),
-    ]).then(([zd, cd, allowed]) => {
+    ]).then(([zd, cd, ad, allowed]) => {
       const names = (zd.zones || []).filter((z: any) => z.status !== 'Inactive').map((z: any) => z.name).filter(Boolean)
       const cats = (cd.categories || []).map((c: any) => c.name).filter(Boolean)
       if (cats.length) setServiceOptions(cats)
+      setAreaRecords((ad.areas || []).filter((a: any) => a.status !== 'Inactive' && a.name).map((a: any) => ({ name: a.name, zone: a.zone || '' })))
       applyZones(names, allowed)
     })
     return () => { cancelled = true }
@@ -228,6 +225,19 @@ export default function RegisterComplaintModal({ open, onClose, onSuccess, sourc
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [scannerOpen])
+
+  // Master-data areas for the selected zone power the sub-area picker;
+  // free text remains as fallback when a zone has no areas defined.
+  const subAreaOptions = (() => {
+    if (!selectedZone || allZones) return [] as string[]
+    const sz = selectedZone.trim().toLowerCase()
+    return areaRecords
+      .filter((a) => {
+        const az = (a.zone || '').trim().toLowerCase()
+        return !!az && (az === sz || az.includes(sz) || sz.includes(az))
+      })
+      .map((a) => a.name)
+  })()
 
   if (!open) return null
 
@@ -466,14 +476,26 @@ export default function RegisterComplaintModal({ open, onClose, onSuccess, sourc
                   {/* Sub-Area / Specific Location */}
                   <div>
                     <label className={labelCls}>Sub-Area / Specific Location</label>
-                    <input
-                      type="text"
-                      value={subArea}
-                      onChange={(e) => setSubArea(e.target.value)}
-                      disabled={allZones}
-                      placeholder={allZones ? "Select a Target Location / Zone first.." : "Enter specific location"}
-                      className={`${inputCls} ${allZones ? 'bg-[#f8fafc] text-[#9ca3af] cursor-not-allowed' : ''}`}
-                    />
+                    {subAreaOptions.length > 0 ? (
+                      <select
+                        value={subArea}
+                        onChange={(e) => setSubArea(e.target.value)}
+                        disabled={allZones}
+                        className={`${inputCls} appearance-none ${allZones ? 'bg-[#f8fafc] text-[#9ca3af] cursor-not-allowed' : ''}`}
+                      >
+                        <option value="">Choose sub-area...</option>
+                        {subAreaOptions.map((sa) => <option key={sa} value={sa}>{sa}</option>)}
+                      </select>
+                    ) : (
+                      <input
+                        type="text"
+                        value={subArea}
+                        onChange={(e) => setSubArea(e.target.value)}
+                        disabled={allZones}
+                        placeholder={allZones ? "Select a Target Location / Zone first.." : "Enter specific location"}
+                        className={`${inputCls} ${allZones ? 'bg-[#f8fafc] text-[#9ca3af] cursor-not-allowed' : ''}`}
+                      />
+                    )}
                   </div>
                 </div>
               </div>

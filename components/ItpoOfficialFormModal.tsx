@@ -17,7 +17,9 @@ const emptyForm = {
   phone: '', email: '', password: '', zones: '', zonesList: [] as string[], status: 'Active',
 }
 
-const FALLBACK_ZONES = ['All Zones (Entire Complex)', 'Hall 1-5', 'Hall 6-10', 'Hall 11-14', 'Parking Area', 'Admin Building']
+// Zone options come only from /api/zones (admin-managed master data).
+// "All Zones (Entire Complex)" is a functional sentinel, not fake data.
+const ALL_ZONES_OPTION = 'All Zones (Entire Complex)'
 
 export default function ItpoOfficialFormModal({ open, onClose, editing, onSave }: Props) {
   const { toast } = useToast()
@@ -25,15 +27,20 @@ export default function ItpoOfficialFormModal({ open, onClose, editing, onSave }
   const t = translations[language]
 
   const [formData, setFormData] = useState(emptyForm)
-  const [zoneOptions, setZoneOptions] = useState<string[]>(FALLBACK_ZONES)
+  const [zoneOptions, setZoneOptions] = useState<string[]>([ALL_ZONES_OPTION])
 
   useEffect(() => {
     if (open) {
+      const initZones = editing?.zonesList || (Array.isArray(editing?.zones) ? editing.zones : String(editing?.zones || '').split(',').map((z: string) => z.trim()).filter(Boolean))
+      const savedZones: string[] = Array.isArray(initZones) ? initZones : []
       fetch('/api/zones').then((r) => r.json()).then((d) => {
         const names = (d.zones || []).filter((z: any) => z.status !== 'Inactive').map((z: any) => z.name).filter(Boolean)
-        if (names.length) setZoneOptions(['All Zones (Entire Complex)', ...names.filter((n: string) => n !== 'All Zones (Entire Complex)')])
-      }).catch(() => {})
-      const initZones = editing?.zonesList || (Array.isArray(editing?.zones) ? editing.zones : String(editing?.zones || '').split(',').map((z: string) => z.trim()).filter(Boolean))
+        // Keep already-assigned zones visible even if removed from master data
+        const merged = [...names.filter((n: string) => !/all\s*(zone|campus|complex)/i.test(n)), ...savedZones.filter((z) => !names.includes(z))]
+        setZoneOptions([ALL_ZONES_OPTION, ...merged])
+      }).catch(() => {
+        setZoneOptions([ALL_ZONES_OPTION, ...savedZones])
+      })
       setFormData(editing ? {
         name: editing.name || '', username: editing.username || '', employeeId: editing.employeeId || editing.employee_id || '',
         designation: editing.designation || '', phone: editing.phone || '', email: editing.email || '', password: '',

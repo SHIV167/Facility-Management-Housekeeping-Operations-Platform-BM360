@@ -102,7 +102,7 @@ export default function AgencyDashboardPage() {
         completionTime: c.resolved_at ? 'Resolved' : undefined,
         location: c.sub_area ? c.zone + ' - ' + c.sub_area : c.zone || '—', subArea: c.sub_area || '',
         campus: 'Bharat Mandapam', service: c.service || c.complaint_type || 'General',
-        agency: c.agency_name || me.agency || '—', dueDate: c.dueDate || c.due_date || '—',
+        agency: c.agency_name || me.agency || '—', dueDate: c.dueDate || c.due_date || '—', officialName: c.official_name || '',
         photo: c.photo_url || null,
         photos: (() => {
           try {
