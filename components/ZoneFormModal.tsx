@@ -3,39 +3,90 @@
 import { useState, useEffect } from 'react'
 import type { ZoneRecord } from '@/lib/zones'
 
+interface MappableRecord {
+  id: number
+  name: string
+  zones: string[]
+}
+
 interface ZoneFormModalProps {
   open: boolean
   onClose: () => void
-  onSave: (zone: Omit<ZoneRecord, 'id'> & { id?: number }) => void
+  onSave: (zone: Omit<ZoneRecord, 'id'> & { id?: number; agencyIds?: number[]; officialId?: number | null }) => void
   zone: ZoneRecord | null
   managers?: string[]
+  agencies?: MappableRecord[]
+  officials?: MappableRecord[]
 }
 
 const inputCls = 'w-full h-10 px-3 bg-white border border-[#e5e7eb] rounded-lg text-[13px] focus:outline-none focus:ring-2 focus:ring-[#1b8f84]/20 focus:border-[#1b8f84]'
 const labelCls = 'block text-[12.5px] font-semibold text-[#374151] mb-1.5'
 
-export default function ZoneFormModal({ open, onClose, onSave, zone, managers = [] }: ZoneFormModalProps) {
+const norm = (s: string) => s.trim().toLowerCase().replace(/[^a-z0-9]/g, '')
+const hasZone = (zs: string[], zoneName: string) => {
+  const nz = norm(zoneName)
+  return zs.some((z) => { const a = norm(z); return a === nz || a.includes(nz) || nz.includes(a) })
+}
+
+function CheckList({ options, selected, onToggle, emptyText }: { options: { id: number | string; name: string }[]; selected: (number | string)[]; onToggle: (id: number | string) => void; emptyText: string }) {
+  if (!options.length) return <p className="text-[12px] text-[#9ca3af] py-2">{emptyText}</p>
+  return (
+    <div className="max-h-36 overflow-y-auto border border-[#e5e7eb] rounded-lg bg-white divide-y divide-[#f3f4f6]">
+      {options.map((o) => {
+        const checked = selected.includes(o.id)
+        return (
+          <label key={o.id} className={`flex items-center gap-2.5 px-3 py-2 cursor-pointer text-[13px] ${checked ? 'bg-[#e6f7f4]' : 'hover:bg-[#f8fafc]'}`}>
+            <input type="checkbox" checked={checked} onChange={() => onToggle(o.id)} className="w-4 h-4 accent-[#1b8f84]" />
+            <span className={checked ? 'font-medium text-[#0f766e]' : 'text-[#374151]'}>{o.name}</span>
+          </label>
+        )
+      })}
+    </div>
+  )
+}
+
+export default function ZoneFormModal({ open, onClose, onSave, zone, managers = [], agencies = [], officials = [] }: ZoneFormModalProps) {
   const [name, setName] = useState('')
   const [area, setArea] = useState('')
-  const [manager, setManager] = useState('')
+  const [selManagers, setSelManagers] = useState<string[]>([])
+  const [selAgencyIds, setSelAgencyIds] = useState<number[]>([])
+  const [selOfficialId, setSelOfficialId] = useState<number | null>(null)
   const [accessMobile, setAccessMobile] = useState('')
   const [status, setStatus] = useState<'Active' | 'Inactive'>('Active')
+
+  const managerOptions = Array.from(new Set([...managers, ...selManagers])).map((m) => ({ id: m, name: m }))
 
   useEffect(() => {
     if (open) {
       setName(zone?.name ?? '')
       setArea(zone?.area ?? '')
-      setManager(zone?.manager ?? '')
+      setSelManagers((zone?.manager || '').split(',').map((m) => m.trim()).filter((m) => m && m !== 'Unassigned'))
+      setSelAgencyIds((agencies || []).filter((a) => hasZone(a.zones || [], zone?.name || '')).map((a) => a.id))
+      const off = (officials || []).find((o) => hasZone(o.zones || [], zone?.name || ''))
+      setSelOfficialId(off?.id ?? null)
       setAccessMobile(zone?.accessMobile ?? '')
       setStatus(zone?.status ?? 'Active')
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, zone])
 
   if (!open) return null
 
+  const toggle = (list: any[], set: (v: any[]) => void, id: any) =>
+    set(list.includes(id) ? list.filter((x) => x !== id) : [...list, id])
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
-    onSave({ id: zone?.id, name: name.trim() || 'Unnamed Zone', area: area.trim() || '—', manager: manager.trim() || 'Unassigned', status, accessMobile: accessMobile.trim() || undefined })
+    onSave({
+      id: zone?.id,
+      name: name.trim() || 'Unnamed Zone',
+      area: area.trim() || '—',
+      manager: selManagers.length ? selManagers.join(', ') : 'Unassigned',
+      status,
+      accessMobile: accessMobile.trim() || undefined,
+      agencyIds: selAgencyIds,
+      officialId: selOfficialId,
+    })
     onClose()
   }
 
@@ -75,15 +126,39 @@ export default function ZoneFormModal({ open, onClose, onSave, zone, managers = 
               <label className={labelCls}>Area (sq ft)</label>
               <input type="text" inputMode="numeric" value={area} onChange={(e) => setArea(e.target.value.replace(/[^\d]/g, ''))} placeholder="e.g. 12000" className={inputCls} />
             </div>
-            <div>
-              <label className={labelCls}>Manager</label>
-              <select value={manager} onChange={(e) => setManager(e.target.value)} className={inputCls}>
-                <option value="">Unassigned</option>
-                {manager && !managers.includes(manager) && manager !== 'Unassigned' && <option value={manager}>{manager}</option>}
-                {managers.map((m) => <option key={m} value={m}>{m}</option>)}
-              </select>
-            </div>
           </div>
+
+          <div>
+            <label className={labelCls}>Managers (select one or more)</label>
+            <CheckList options={managerOptions} selected={selManagers} onToggle={(id) => toggle(selManagers, setSelManagers, id)} emptyText="No managers available — add staff/officials first" />
+            {selManagers.length > 0 && <p className="text-[11.5px] text-[#0f766e] mt-1.5 font-medium">{selManagers.length} manager{selManagers.length > 1 ? 's' : ''} assigned</p>}
+          </div>
+
+          <div>
+            <label className={labelCls}>Assigned Agencies</label>
+            <CheckList options={agencies.map((a) => ({ id: a.id, name: a.name }))} selected={selAgencyIds} onToggle={(id) => toggle(selAgencyIds, setSelAgencyIds, id)} emptyText="No agencies available" />
+          </div>
+
+          <div>
+            <label className={labelCls}>Assigned ITPO Official</label>
+            <div className="max-h-36 overflow-y-auto border border-[#e5e7eb] rounded-lg bg-white divide-y divide-[#f3f4f6]">
+              <label className={`flex items-center gap-2.5 px-3 py-2 cursor-pointer text-[13px] ${selOfficialId == null ? 'bg-[#e6f7f4]' : 'hover:bg-[#f8fafc]'}`}>
+                <input type="radio" name="zone-official" checked={selOfficialId == null} onChange={() => setSelOfficialId(null)} className="w-4 h-4 accent-[#1b8f84]" />
+                <span className={selOfficialId == null ? 'font-medium text-[#0f766e]' : 'text-[#374151]'}>Unassigned</span>
+              </label>
+              {officials.map((o) => {
+                const checked = selOfficialId === o.id
+                return (
+                  <label key={o.id} className={`flex items-center gap-2.5 px-3 py-2 cursor-pointer text-[13px] ${checked ? 'bg-[#e6f7f4]' : 'hover:bg-[#f8fafc]'}`}>
+                    <input type="radio" name="zone-official" checked={checked} onChange={() => setSelOfficialId(o.id)} className="w-4 h-4 accent-[#1b8f84]" />
+                    <span className={checked ? 'font-medium text-[#0f766e]' : 'text-[#374151]'}>{o.name}</span>
+                  </label>
+                )
+              })}
+            </div>
+            <p className="text-[10.5px] text-[#9ca3af] mt-1">One zone maps to one ITPO official — a zone already assigned to another official will be rejected on save.</p>
+          </div>
+
           {(zone?.id === 0 || zone?.name === 'All Campus Zones (Entire Complex)') && (
           <div>
             <label className={labelCls}>Authorized Mobile (All-Area Restriction)</label>

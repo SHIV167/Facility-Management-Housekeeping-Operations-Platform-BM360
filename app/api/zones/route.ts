@@ -29,6 +29,9 @@ async function cascadeRename(oldName: string, newName: string) {
       // fallback for TEXT-typed zones columns
       await query(`UPDATE agencies SET zones = replace(zones::text, $1, $2) WHERE zones::text LIKE $3`, [oldName, newName, `%${oldName}%`]).catch(() => {})
     }),
+    query(`UPDATE itpo_officials SET zones = array_replace(zones, $1, $2) WHERE $1 = ANY(zones)`, [oldName, newName]).catch(async () => {
+      await query(`UPDATE itpo_officials SET zones = replace(zones::text, $1, $2) WHERE zones::text LIKE $3`, [oldName, newName, `%${oldName}%`]).catch(() => {})
+    }),
     query(`UPDATE complaints SET zone=$2, updated_at=now() WHERE zone=$1`, [oldName, newName]).catch(() => {}),
     query(`UPDATE attendance SET zone=$2 WHERE zone=$1`, [oldName, newName]).catch(() => {}),
     query(`UPDATE qr_codes SET zone=$2, updated_at=now() WHERE zone=$1`, [oldName, newName]).catch(() => {}),
@@ -62,6 +65,7 @@ export async function DELETE(req: NextRequest) {
     `SELECT
       (SELECT count(*) FROM staff WHERE $1 = ANY(zones)) +
       (SELECT count(*) FROM agencies WHERE $1 = ANY(zones)) +
+      (SELECT count(*) FROM itpo_officials WHERE $1 = ANY(zones)) +
       (SELECT count(*) FROM complaints WHERE zone=$1) +
       (SELECT count(*) FROM attendance WHERE zone=$1) +
       (SELECT count(*) FROM qr_codes WHERE zone=$1) AS c`,

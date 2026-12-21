@@ -344,16 +344,56 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
     ...dbOfficials.map((o: any) => o.name),
   ].filter(Boolean))) as string[]
 
+  // Zone name matching + record zone-list normalization (arrays or '{a,b}' literals)
+  const zn = (s: string) => String(s || '').trim().toLowerCase().replace(/[^a-z0-9]/g, '')
+  const sameZone = (a: string, b: string) => !!zn(a) && zn(a) === zn(b)
+  const recordZoneList = (z: any): string[] => (Array.isArray(z) ? z : String(z || '').split(',')).map((s: string) => s.trim()).filter(Boolean)
+  const zoneMappingsFor = (zoneName: string) => ({
+    agencies: dbAgencies.filter((a: any) => recordZoneList(a.zones).some((z: string) => sameZone(z, zoneName))).map((a: any) => a.name),
+    officials: dbOfficials.filter((o: any) => recordZoneList(o.zones).some((z: string) => sameZone(z, zoneName))).map((o: any) => o.name),
+  })
+
+  // Keep agencies'/officials' zone tags in sync with the zone record:
+  // agencies map many-to-many; a zone maps to at most one ITPO official.
+  const syncZoneAssignments = async (zoneName: string, prevName: string | null, agencyIds: number[] = [], officialId: number | null = null) => {
+    const stripZone = (zs: string[]) => zs.filter((z) => !sameZone(z, zoneName) && !(prevName && sameZone(z, prevName)))
+    const hasRef = (zs: string[]) => zs.some((z) => sameZone(z, zoneName) || (prevName && sameZone(z, prevName)))
+    try {
+      const [agD, ofD] = await Promise.all([
+        fetch('/api/agencies').then((r) => r.json()).catch(() => ({})),
+        fetch('/api/officials').then((r) => r.json()).catch(() => ({})),
+      ])
+      for (const ag of agD.agencies || []) {
+        const zs = recordZoneList(ag.zones)
+        const want = agencyIds.includes(ag.id)
+        if (hasRef(zs) !== want) {
+          const d = await fetch('/api/agencies', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...ag, zones: want ? [...stripZone(zs), zoneName] : stripZone(zs) }) }).then((r) => r.json()).catch(() => null)
+          if (d && d.ok === false) toast(d.error || 'Agency zone sync failed', 'error')
+        }
+      }
+      for (const o of ofD.officials || []) {
+        const zs = recordZoneList(o.zones)
+        const want = officialId != null && o.id === officialId
+        if (hasRef(zs) !== want) {
+          const d = await fetch('/api/officials', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...o, zones: want ? [...stripZone(zs), zoneName] : stripZone(zs) }) }).then((r) => r.json()).catch(() => null)
+          if (d && d.ok === false) toast(d.error || 'Official zone sync failed', 'error')
+        }
+      }
+      refetchAgencies?.(); refetchOfficials?.()
+    } catch {}
+  }
+
   const handleSaveZone = (data: any) => {
     if (data.id) {
+      const prevName = zones.find((z) => z.id === data.id)?.name || null
       fetch('/api/zones', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) })
         .then((r) => r.json().then((d) => { if (!r.ok || d.ok === false) throw new Error(d.error || 'Save failed') }))
-        .then(() => { setZones(zones.map((z) => (z.id === data.id ? { ...z, ...data } : z))); refetchZones(); refetchComplaints?.(); refetchStaff?.(); refetchAgencies?.() })
+        .then(() => { setZones(zones.map((z) => (z.id === data.id ? { ...z, ...data } : z))); refetchZones(); refetchComplaints?.(); refetchStaff?.(); refetchAgencies?.(); void syncZoneAssignments(data.name, prevName, data.agencyIds, data.officialId ?? null) })
         .catch((e) => toast(e.message || 'Failed to save zone', 'error'))
       logActivity('System Admin', 'Admin', 'Zone Updated', data.name)
       toast(t.zoneUpdated, 'success')
     } else {
-      fetch('/api/zones', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) }).then((r) => r.json()).then((d) => { if (d.ok) setZones((prev) => [...prev, { ...data, id: d.zone.id, accessMobile: d.zone.access_mobiles || data.accessMobile }]) }).catch(() => setZones([...zones, { ...data, id: Math.max(...zones.map((z) => z.id), 0) + 1 }]))
+      fetch('/api/zones', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) }).then((r) => r.json()).then((d) => { if (d.ok) { setZones((prev) => [...prev, { ...data, id: d.zone.id, accessMobile: d.zone.access_mobiles || data.accessMobile }]); void syncZoneAssignments(data.name, null, data.agencyIds, data.officialId ?? null) } }).catch(() => setZones([...zones, { ...data, id: Math.max(...zones.map((z) => z.id), 0) + 1 }]))
       logActivity('System Admin', 'Admin', 'Zone Created', data.name)
       toast(t.zoneCreated, 'success')
     }
@@ -1371,6 +1411,7 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
                     <th className="px-6 py-3 text-left text-[11px] font-semibold tracking-[0.04em] text-[#9ca3af] uppercase">{t.zoneName}</th>
                     <th className="px-6 py-3 text-left text-[11px] font-semibold tracking-[0.04em] text-[#9ca3af] uppercase">{t.area}</th>
                     <th className="px-6 py-3 text-left text-[11px] font-semibold tracking-[0.04em] text-[#9ca3af] uppercase">{t.manager}</th>
+                    <th className="px-6 py-3 text-left text-[11px] font-semibold tracking-[0.04em] text-[#9ca3af] uppercase">Associated</th>
                     <th className="px-6 py-3 text-left text-[11px] font-semibold tracking-[0.04em] text-[#9ca3af] uppercase">{t.zoneAccess}</th>
                     <th className="px-6 py-3 text-left text-[11px] font-semibold tracking-[0.04em] text-[#9ca3af] uppercase">{t.status}</th>
                     <th className="px-6 py-3 text-left text-[11px] font-semibold tracking-[0.04em] text-[#9ca3af] uppercase">{t.actions}</th>
@@ -1382,6 +1423,14 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
                       <td className="px-6 py-4 text-sm font-medium text-gray-900">{zone.name}</td>
                       <td className="px-6 py-4 text-sm text-gray-900">{zone.area}</td>
                       <td className="px-6 py-4 text-sm text-gray-900">{zone.manager}</td>
+                      <td className="px-6 py-4">
+                        {(() => { const m = zoneMappingsFor(zone.name); return (m.agencies.length || m.officials.length) ? (
+                          <div className="text-[12px] leading-snug">
+                            {m.agencies.length > 0 && <div className="text-[#0f766e]">{m.agencies.join(', ')}</div>}
+                            {m.officials.length > 0 && <div className="text-[#7c3aed]">{m.officials.join(', ')}</div>}
+                          </div>
+                        ) : <span className="text-[#9ca3af]">—</span> })()}
+                      </td>
                       <td className="px-6 py-4"><span className="text-[12px] font-mono text-[#0f766e]">{zone.accessMobile || '—'}</span></td>
                       <td className="px-6 py-4">
                         <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
@@ -1629,7 +1678,7 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
                   <table className="w-full">
                     <thead className="sticky top-0 bg-white">
                       <tr className="border-b border-[#eef1f4]">
-                        {[t.zoneName.toUpperCase(), t.area.toUpperCase(), t.manager.toUpperCase(), t.zoneAccess.toUpperCase(), t.status.toUpperCase(), t.actions.toUpperCase()].map((h) => (
+                        {[t.zoneName.toUpperCase(), t.area.toUpperCase(), t.manager.toUpperCase(), 'ASSOCIATED', t.zoneAccess.toUpperCase(), t.status.toUpperCase(), t.actions.toUpperCase()].map((h) => (
                           <th key={h} className="px-4 py-3 text-left text-[11px] font-semibold tracking-[0.04em] text-[#9ca3af]">{h}</th>
                         ))}
                       </tr>
@@ -1647,6 +1696,14 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
                           </td>
                           <td className="px-4 py-3 text-[13px] text-[#374151]">{zone.area}</td>
                           <td className="px-4 py-3 text-[13px] text-[#374151]">{zone.manager}</td>
+                          <td className="px-4 py-3">
+                            {(() => { const m = zoneMappingsFor(zone.name); return (m.agencies.length || m.officials.length) ? (
+                              <div className="text-[11.5px] leading-snug">
+                                {m.agencies.length > 0 && <div className="text-[#0f766e]">{m.agencies.join(', ')}</div>}
+                                {m.officials.length > 0 && <div className="text-[#7c3aed]">{m.officials.join(', ')}</div>}
+                              </div>
+                            ) : <span className="text-[#9ca3af]">—</span> })()}
+                          </td>
                           <td className="px-4 py-3"><span className="text-[12px] font-mono text-[#0f766e]">{zone.accessMobile || '—'}</span></td>
                           <td className="px-4 py-3">
                             <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${zone.status === 'Active' ? 'bg-[#e8f8ef] text-[#16a34a]' : 'bg-[#f3f4f6] text-[#6b7280]'}`}>{zone.status}</span>
@@ -1660,7 +1717,7 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
                         </tr>
                       ))}
                       {filteredZones.length === 0 && (
-                        <tr><td colSpan={5} className="px-4 py-10 text-center text-[13px] text-[#9ca3af]">{t.noZonesMatch}</td></tr>
+                        <tr><td colSpan={7} className="px-4 py-10 text-center text-[13px] text-[#9ca3af]">{t.noZonesMatch}</td></tr>
                       )}
                     </tbody>
                   </table>
@@ -2825,6 +2882,8 @@ const [attendanceRecords, setAttendanceRecords] = useState<AttendanceRecord[]>([
         zone={editingZone}
         onSave={handleSaveZone}
         managers={zoneManagers}
+        agencies={dbAgencies.map((a: any) => ({ id: a.id, name: a.name, zones: recordZoneList(a.zones) }))}
+        officials={dbOfficials.map((o: any) => ({ id: o.id, name: o.name, zones: recordZoneList(o.zones) }))}
       />
       <AreaFormModal
         open={areaFormOpen}
