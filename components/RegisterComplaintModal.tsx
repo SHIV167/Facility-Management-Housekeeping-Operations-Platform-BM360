@@ -138,7 +138,7 @@ export default function RegisterComplaintModal({ open, onClose, onSuccess, sourc
 
     const applyZones = (dbNames: string[], allowed: string[] | null) => {
       if (cancelled) return
-      const base = dbNames.map((n) => ({ label: n, value: n }))
+      const base = dbNames.filter((n) => !isAllZoneName(n)).map((n) => ({ label: n, value: n }))
       let opts = base
       if (allowed && allowed.length) {
         opts = base.filter((o) => zoneMatches(o.label, allowed) || zoneMatches(o.value, allowed))

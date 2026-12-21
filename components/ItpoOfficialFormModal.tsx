@@ -35,8 +35,9 @@ export default function ItpoOfficialFormModal({ open, onClose, editing, onSave }
       const savedZones: string[] = Array.isArray(initZones) ? initZones : []
       fetch('/api/zones').then((r) => r.json()).then((d) => {
         const names = (d.zones || []).filter((z: any) => z.status !== 'Inactive').map((z: any) => z.name).filter(Boolean)
-        // Keep already-assigned zones visible even if removed from master data
-        const merged = [...names.filter((n: string) => !/all\s*(zone|campus|complex)/i.test(n)), ...savedZones.filter((z) => !names.includes(z))]
+        // Keep already-assigned zones visible even if removed from master data.
+        // All-zone-like names are covered by the ALL_ZONES_OPTION sentinel — never list them twice.
+        const merged = [...names.filter((n: string) => !/all\s*(zone|campus|complex)/i.test(n)), ...savedZones.filter((z) => !names.includes(z) && !/all\s*(zone|campus|complex)/i.test(z) && z !== ALL_ZONES_OPTION)]
         setZoneOptions([ALL_ZONES_OPTION, ...merged])
       }).catch(() => {
         setZoneOptions([ALL_ZONES_OPTION, ...savedZones])
