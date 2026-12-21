@@ -36,6 +36,7 @@ export default function AgencyDashboardPage() {
   const [unreadNotifs, setUnreadNotifs] = useState(0)
   const [notifOpen, setNotifOpen] = useState(false)
   const [myZones, setMyZones] = useState<string[]>([])
+  const [staffZoneOptions, setStaffZoneOptions] = useState<string[]>([])
   const [headerSearch, setHeaderSearch] = useState('')
   const [operationalZone, setOperationalZone] = useState('All Campus')
   useEffect(() => {
@@ -92,6 +93,18 @@ export default function AgencyDashboardPage() {
       }).catch(() => {})
     }).catch(() => {})
   }, [])
+  // Zone options for staff assignment: agency's zones, else all active zones
+  useEffect(() => {
+    fetch('/api/zones').then((r) => r.json()).then((d) => {
+      const all = (d.zones || []).filter((z: any) => z.status !== 'Inactive').map((z: any) => z.name).filter(Boolean)
+      if (me.agencyId == null) { setStaffZoneOptions(all); return }
+      fetch('/api/agencies').then((r) => r.json()).then((ad) => {
+        const ag = (ad.agencies || []).find((a: any) => a.id === me.agencyId)
+        const az = Array.isArray(ag?.zones) ? ag.zones : String(ag?.zones || '').split(',').map((z: string) => z.trim()).filter(Boolean)
+        setStaffZoneOptions(az.length ? az : all)
+      }).catch(() => setStaffZoneOptions(all))
+    }).catch(() => {})
+  }, [me.agencyId])
   // Sync React Query data to local state
   useEffect(() => {
     if (dbComplaints.length) {
@@ -239,12 +252,7 @@ const [fieldStaffFormOpen, setFieldStaffFormOpen] = useState(false)
         phone: m.phone || '',
         agency: m.agency || agencyName,
       }))
-    : [
-        { id: 1, name: 'Ramesh Singh', zone: 'Hall 1-5' },
-        { id: 2, name: 'Suresh Gupta', zone: 'Hall 6-10' },
-        { id: 3, name: 'Mahesh Verma', zone: 'Hall 11-14' },
-        { id: 4, name: 'Anil Sharma', zone: 'Parking Area' },
-      ]
+    : []
 
   // Load today's attendance from DB (survives refresh)
   useEffect(() => {
@@ -320,6 +328,34 @@ const [fieldStaffFormOpen, setFieldStaffFormOpen] = useState(false)
   const fieldCount = agencyStaff.length - supCount
   const activeCount = agencyStaff.filter((m) => m.status === 'Active').length
   const pendingCount = agencyStaff.filter((m) => m.status === 'Pending').length
+
+  // Real zone distribution + resolution stats from loaded complaints
+  const zoneColorPalette = ['#0e4c5e', '#0f766e', '#1b8f84', '#12786f', '#0d9488', '#14b8a6']
+  const zoneCounts = (() => {
+    const m = new Map<string, number>()
+    filteredComplaints.forEach((c: any) => { const z = c.zone || 'Unassigned'; m.set(z, (m.get(z) || 0) + 1) })
+    return [...m.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6)
+      .map(([z, v], i) => ({ zone: z, count: v, color: zoneColorPalette[i % zoneColorPalette.length] }))
+  })()
+  const zoneMax = Math.max(1, ...zoneCounts.map((z) => z.count))
+  const resolvedComplaints = filteredComplaints.filter((c: any) => c.status === 'COMPLETED' || c.status === 'RESOLVED')
+  const avgResolutionHours = (() => {
+    const times = resolvedComplaints.map((c: any) => {
+      const cr = c.createdAt ? new Date(c.createdAt).getTime() : NaN
+      const rs = c.resolvedAt ? new Date(c.resolvedAt).getTime() : NaN
+      return isFinite(cr) && isFinite(rs) && rs >= cr ? (rs - cr) / 3600000 : NaN
+    }).filter((n) => isFinite(n))
+    return times.length ? times.reduce((a, b) => a + b, 0) / times.length : null
+  })()
+  const slaCompliance = (() => {
+    let onTime = 0, total = 0
+    resolvedComplaints.forEach((c: any) => {
+      const due = c.dueDate && c.dueDate !== '—' ? new Date(c.dueDate).getTime() : NaN
+      const res = c.resolvedAt ? new Date(c.resolvedAt).getTime() : NaN
+      if (isFinite(due) && isFinite(res)) { total++; if (res <= due) onTime++ }
+    })
+    return total ? Math.round((onTime / total) * 100) : null
+  })()
   return (
     
       <div className="admin-shell min-h-screen flex bg-[#f3f5f8]">
@@ -960,7 +996,7 @@ const [fieldStaffFormOpen, setFieldStaffFormOpen] = useState(false)
               <p className="text-[13px] text-[#6b7280] mt-1">{t('complaintStaffPerformance')}</p>
             </div>
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-3">
-              {[{ l: t('totalComplaints'), v: '54', c: 'text-[#111827]' }, { l: t('resolved'), v: '51', c: 'text-[#16a34a]' }, { l: t('avgResolution'), v: '2.4h', c: 'text-[#111827]' }, { l: t('slaCompliance'), v: '94%', c: 'text-[#0f766e]' }].map((c) => (
+              {[{ l: t('totalComplaints'), v: String(filteredComplaints.length), c: 'text-[#111827]' }, { l: t('resolved'), v: String(resolvedComplaints.length), c: 'text-[#16a34a]' }, { l: t('avgResolution'), v: avgResolutionHours != null ? `${avgResolutionHours.toFixed(1)}h` : '—', c: 'text-[#111827]' }, { l: t('slaCompliance'), v: slaCompliance != null ? `${slaCompliance}%` : '—', c: 'text-[#0f766e]' }].map((c) => (
                 <div key={c.l} className="bg-white rounded-xl border border-[#e8edf2] px-4 py-3.5 shadow-[0_1px_2px_rgba(16,24,40,0.04)]">
                   <p className="text-[11px] font-semibold tracking-[0.04em] text-[#6b7280]">{c.l}</p>
                   <p className={`text-[28px] font-semibold leading-none mt-1.5 ${c.c}`}>{c.v}</p>
@@ -970,12 +1006,12 @@ const [fieldStaffFormOpen, setFieldStaffFormOpen] = useState(false)
             <div className="grid lg:grid-cols-2 gap-3">
               <div className="bg-white rounded-xl border border-[#e8edf2] shadow-[0_1px_2px_rgba(16,24,40,0.04)] p-5">
                 <h3 className="text-[14px] font-semibold text-[#111827] mb-4">{t('complaintsByZone')}</h3>
-                {[['Hall 1-5', 14, '#0e4c5e'], ['Hall 6-10', 11, '#0f766e'], ['Hall 11-14', 9, '#1b8f84'], ['Admin Building', 8, '#12786f'], ['Parking & Open Areas', 7, '#0d9488'], ['Other Zones', 5, '#14b8a6']].map(([z, v, col]) => (
-                  <div key={z as string} className="mb-3">
+                {zoneCounts.length ? zoneCounts.map(({ zone: z, count: v, color: col }) => (
+                  <div key={z} className="mb-3">
                     <div className="flex justify-between text-[12px] mb-1"><span className="text-[#374151] font-medium">{z}</span><span className="text-[#6b7280]">{v}</span></div>
-                    <div className="h-2 rounded-full bg-[#f3f4f6]"><div className="h-2 rounded-full" style={{ width: `${(v as number) / 14 * 100}%`, background: col as string }} /></div>
+                    <div className="h-2 rounded-full bg-[#f3f4f6]"><div className="h-2 rounded-full" style={{ width: `${(v / zoneMax) * 100}%`, background: col }} /></div>
                   </div>
-                ))}
+                )) : <p className="text-[12.5px] text-[#9ca3af] text-center py-6">No complaints yet</p>}
               </div>
               <div className="bg-white rounded-xl border border-[#e8edf2] shadow-[0_1px_2px_rgba(16,24,40,0.04)] p-5">
                 <h3 className="text-[14px] font-semibold text-[#111827] mb-4">{t('staffSummary')}</h3>
@@ -1035,7 +1071,7 @@ const [fieldStaffFormOpen, setFieldStaffFormOpen] = useState(false)
       <StaffEditModal
         open={editingStaff != null}
         staff={editingStaff ? { id: editingStaff.dbId, name: editingStaff.name, role: editingStaff.role, designation: editingStaff.designation, phone: editingStaff.phone, email: editingStaff.email, username: editingStaff.username, zones: editingStaff.zones, shift: editingStaff.shift, status: editingStaff.status, agencyId: me.agencyId } : null}
-        zones={['Admin Building', 'Hall 1', 'Hall 2-4', 'Hall 5', 'Hall 6', 'Hall 2-5 First Floors', 'Hall 11', 'Hall 12', 'Hall 14', 'Grand Canopy', 'All Zones']}
+        zones={staffZoneOptions}
         onClose={() => setEditingStaff(null)}
         onSaved={() => window.location.reload()}
       />

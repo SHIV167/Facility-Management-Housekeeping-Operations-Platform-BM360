@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import QRCode from 'qrcode'
-import { ZONE_NAMES } from '@/lib/zones'
+import { useZones } from '@/lib/hooks'
 import { QrRecord, QR_SIZE_OPTIONS, buildQrPayload } from '@/lib/qrcodes'
 
 interface Props {
@@ -16,6 +16,8 @@ const inputCls = 'w-full h-10 px-3 rounded-lg border border-[#e5e7eb] text-[13px
 const labelCls = 'block text-[12px] font-semibold text-[#374151] mb-1.5'
 
 export default function QrCodeModal({ open, onClose, editing, onSave }: Props) {
+  const { data: zoneRows = [] } = useZones()
+  const zoneNames = (zoneRows as any[]).filter((z) => z.status !== 'Inactive').map((z) => z.name).filter(Boolean)
   const [title, setTitle] = useState('')
   const [type, setType] = useState<'complaint' | 'custom'>('complaint')
   const [zone, setZone] = useState('')
@@ -134,7 +136,7 @@ export default function QrCodeModal({ open, onClose, editing, onSave }: Props) {
                     <label className={labelCls}>Zone</label>
                     <select value={zone} onChange={(e) => setZone(e.target.value)} className={inputCls}>
                       <option value="">All Zones / General</option>
-                      {ZONE_NAMES.map((z) => <option key={z} value={z}>{z}</option>)}
+                      {zoneNames.map((z) => <option key={z} value={z}>{z}</option>)}
                     </select>
                     <p className="text-[10.5px] text-[#9ca3af] mt-1 font-mono break-all">{origin}/raise-complaint{zone || agencyId ? '?' : ''}{[zone && `zone=${encodeURIComponent(zone)}`, agencyId && `agencyId=${agencyId}`].filter(Boolean).join('&')}</p>
                   </div>

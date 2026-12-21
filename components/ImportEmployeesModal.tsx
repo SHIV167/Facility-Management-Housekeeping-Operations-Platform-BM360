@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useRef } from 'react'
-import { ZONE_NAMES } from '@/lib/zones'
+import { useZones } from '@/lib/hooks'
 
 export interface ImportedEmployee {
   name: string
@@ -24,6 +24,8 @@ const SHIFTS = ['Morning (6AM - 2PM)', 'Evening (2PM - 10PM)', 'Night (10PM - 6A
 const ROLES = ['Supervisor', 'Cleaner', 'Electrician', 'Plumber', 'HVAC Technician', 'Security']
 
 export default function ImportEmployeesModal({ open, onClose, onImport }: ImportEmployeesModalProps) {
+  const { data: zoneRows = [] } = useZones()
+  const zoneNames = (zoneRows as any[]).filter((z) => z.status !== 'Inactive').map((z) => z.name).filter(Boolean)
   const [tab, setTab] = useState<'csv' | 'manual'>('csv')
   const [parsed, setParsed] = useState<ImportedEmployee[]>([])
   const [parseError, setParseError] = useState('')
@@ -31,7 +33,7 @@ export default function ImportEmployeesModal({ open, onClose, onImport }: Import
   const [role, setRole] = useState(ROLES[0])
   const [phone, setPhone] = useState('')
   const [email, setEmail] = useState('')
-  const [zone, setZone] = useState(ZONE_NAMES[0])
+  const [zone, setZone] = useState('')
   const [shift, setShift] = useState(SHIFTS[0])
   const fileRef = useRef<HTMLInputElement>(null)
 
@@ -50,7 +52,7 @@ export default function ImportEmployeesModal({ open, onClose, onImport }: Import
         name: cols[0],
         role: cols[1] || 'Cleaner',
         phone: cols[2] || '—',
-        zone: cols[3] || ZONE_NAMES[0],
+        zone: cols[3] || zoneNames[0] || '',
         shift: cols[4] || SHIFTS[0],
         email: cols[5] || '',
       })
@@ -69,7 +71,7 @@ export default function ImportEmployeesModal({ open, onClose, onImport }: Import
 
   const handleManual = () => {
     if (!name.trim()) return
-    onImport([{ name: name.trim(), role, phone: phone.trim() || '—', zone, shift, email: email.trim() }])
+    onImport([{ name: name.trim(), role, phone: phone.trim() || '—', zone: zone || zoneNames[0] || '', shift, email: email.trim() }])
     setName(''); setPhone(''); setEmail('')
     onClose()
   }
@@ -163,7 +165,8 @@ export default function ImportEmployeesModal({ open, onClose, onImport }: Import
                 <div>
                   <label className={labelCls}>Zone</label>
                   <select value={zone} onChange={(e) => setZone(e.target.value)} className={inputCls}>
-                    {ZONE_NAMES.map((z) => <option key={z}>{z}</option>)}
+                    <option value="">Select zone...</option>
+                    {zoneNames.map((z) => <option key={z}>{z}</option>)}
                   </select>
                 </div>
                 <div>

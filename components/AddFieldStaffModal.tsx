@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { ZONE_NAMES } from '@/lib/zones'
+import { useZones } from '@/lib/hooks'
 
 export interface FieldStaffFormData {
   fullName: string
@@ -31,6 +31,8 @@ interface Props {
 }
 
 export default function AddFieldStaffModal({ open, onClose, agencyName = 'Soni Facility Management', supervisors = [], onSubmit }: Props) {
+  const { data: zoneRows = [] } = useZones()
+  const zoneNames = (zoneRows as any[]).filter((z) => z.status !== 'Inactive').map((z) => z.name).filter(Boolean)
   const [fullName, setFullName] = useState('')
   const [mobile, setMobile] = useState('')
   const [email, setEmail] = useState('')
@@ -138,7 +140,7 @@ export default function AddFieldStaffModal({ open, onClose, agencyName = 'Soni F
               <label className={labelCls}>Mapped Operational Zone <span className="text-[#dc2626]">*</span></label>
               <select value={zone} onChange={(e) => setZone(e.target.value)} className={inputCls}>
                 <option value="">Select zone...</option>
-                {ZONE_NAMES.map((z) => <option key={z} value={z}>{z}</option>)}
+                {zoneNames.map((z) => <option key={z} value={z}>{z}</option>)}
               </select>
               <p className="text-[11px] text-[#9ca3af] mt-1">Assigned campus location across Bharat Mandapam</p>
             </div>
