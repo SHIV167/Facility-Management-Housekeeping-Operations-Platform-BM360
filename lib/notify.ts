@@ -14,7 +14,7 @@ const SMTP_USER = process.env.SMTP_USER
 const SMTP_PASS = process.env.SMTP_PASS
 const SMTP_FROM = process.env.SMTP_FROM || 'noreply@bm360.com'
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://facility-management-housekeeping.onrender.com'
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://facility-management-housekeeping-d404.onrender.com'
 
 export async function sendSms(to: string, body: string): Promise<boolean> {
   const phone = String(to || '').replace(/\D/g, '')

@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react'
 import { View, Text, ScrollView, TouchableOpacity, TextInput, RefreshControl, StyleSheet, Alert } from 'react-native'
 import { DashboardShell } from '../components/DashboardShell'
 import { Card, Button, Input, Badge, StatCard, EmptyState, AppModal, Toast } from '../components/ui'
-import { api, photoUrl } from '../lib/api'
+import { api, photoUrl, API_BASE } from '../lib/api'
 import { useServiceOptions } from '../lib/useServices'
 import { colors, spacing } from '../lib/theme'
 import { useAuth } from '../lib/auth'
@@ -387,7 +387,7 @@ function ComplaintDetailModal({ complaint, visible, onClose, showToast, onStatus
 
 import { Image } from 'react-native'
 function ComplaintPhoto({ uri }: { uri: string }) {
-  const full = uri.startsWith('/') ? `https://facility-management-housekeeping.onrender.com${uri}` : uri
+  const full = uri.startsWith('/') ? `${API_BASE}${uri}` : uri
   return <Image source={{ uri: full }} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
 }
 function DetailRow({ label, value }: { label: string; value?: string }) {

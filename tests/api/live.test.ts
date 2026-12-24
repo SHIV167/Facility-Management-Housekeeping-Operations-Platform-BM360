@@ -2,7 +2,7 @@ import { describe, it, expect } from '@jest/globals'
 
 // Live deployment smoke test — read-only checks against the production URL.
 // Opt-in: set LIVE_BASE_URL (defaults to the Render deployment).
-//   LIVE_BASE_URL=https://facility-management-housekeeping.onrender.com npm test -- tests/api/live
+//   LIVE_BASE_URL=https://facility-management-housekeeping-d404.onrender.com npm test -- tests/api/live
 const LIVE = process.env.LIVE_BASE_URL || ''
 const live = LIVE ? describe : describe.skip
 

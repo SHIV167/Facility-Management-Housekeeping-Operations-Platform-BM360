@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react'
 import { View, Text, ScrollView, TouchableOpacity, TextInput, RefreshControl, StyleSheet, Image } from 'react-native'
 import { DashboardShell } from '../components/DashboardShell'
 import { Card, Button, Input, Badge, StatCard, EmptyState, AppModal, Toast } from '../components/ui'
-import { api, photoUrl } from '../lib/api'
+import { api, photoUrl, API_BASE } from '../lib/api'
 import { colors, spacing } from '../lib/theme'
 import { useAuth } from '../lib/auth'
 import { Ionicons } from '@expo/vector-icons'
@@ -226,7 +226,7 @@ function ComplaintDetailModal({ complaint, visible, onClose, showToast, onStatus
           <ScrollView horizontal showsHorizontalScrollIndicator={false}>
             {photos.map((p: string, i: number) => {
               const uri = photoUrl(p) || p
-              return <Image key={i} source={{ uri: uri.startsWith('/') ? `https://facility-management-housekeeping.onrender.com${uri}` : uri }} style={styles.photo} resizeMode="cover" />
+              return <Image key={i} source={{ uri: uri.startsWith('/') ? `${API_BASE}${uri}` : uri }} style={styles.photo} resizeMode="cover" />
             })}
           </ScrollView>
         </>

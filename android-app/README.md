@@ -42,7 +42,7 @@ The app connects to the production API by default:
 ```json
 // app.json
 "extra": {
-  "apiBase": "https://facility-management-housekeeping.onrender.com"
+  "apiBase": "https://facility-management-housekeeping-d404.onrender.com"
 }
 ```
 
