@@ -6,7 +6,14 @@ export default {
     '^@/(.*)$': '<rootDir>/$1',
   },
   transform: {
-    '^.+\\.tsx?$': 'babel-jest',
+    // babel options are passed inline — a root babel.config.* file would be
+    // picked up by the Next.js build, whose Babel loader rejects .mjs/.cjs.
+    '^.+\\.tsx?$': ['babel-jest', {
+      presets: [
+        ['@babel/preset-env', { targets: { node: 'current' } }],
+        '@babel/preset-typescript',
+      ],
+    }],
   },
   testTimeout: 30000,
 }
