@@ -16,6 +16,11 @@ const SMTP_FROM = process.env.SMTP_FROM || 'noreply@bm360.com'
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://facility-management-housekeeping-d404.onrender.com'
 
+// Admin copies — every complaint SMS/email is also sent to these contacts.
+// Comma-separated for multiple admins. Set on Render env vars.
+const ADMIN_EMAILS = String(process.env.ADMIN_NOTIFY_EMAIL || '').split(',').map((s) => s.trim()).filter((s) => s.includes('@'))
+const ADMIN_PHONES = String(process.env.ADMIN_NOTIFY_PHONE || process.env.ADMIN_NOTIFY_MOBILE || '').split(',').map((s) => s.replace(/\D/g, '')).filter((s) => s.length >= 10)
+
 export async function sendSms(to: string, body: string): Promise<boolean> {
   const phone = String(to || '').replace(/\D/g, '')
   if (!phone || phone.length < 10 || !TWILIO_ACCOUNT_SID || !TWILIO_AUTH_TOKEN || !TWILIO_PHONE) return false
@@ -116,10 +121,13 @@ async function agencyContact(c: any): Promise<{ mobile: string; email: string; n
   return { mobile: ag.phone || '', email: ag.email || '', name: ag.contact_person || ag.name || '' }
 }
 
-async function dispatch(mobile: string, email: string, subject: string, text: string, html: string) {
+async function dispatch(mobile: string, email: string, subject: string, smsBody: string, emailText: string, emailHtml: string) {
   const jobs: Promise<boolean>[] = []
-  if (mobile) jobs.push(sendSms(mobile, text))
-  if (email) jobs.push(sendEmail(email, subject, text, html))
+  if (mobile) jobs.push(sendSms(mobile, smsBody))
+  if (email) jobs.push(sendEmail(email, subject, emailText, emailHtml))
+  // Admin gets a copy of every notification on both channels
+  for (const p of ADMIN_PHONES) jobs.push(sendSms(p, smsBody))
+  for (const e of ADMIN_EMAILS) jobs.push(sendEmail(e, subject, emailText, emailHtml))
   await Promise.all(jobs)
 }
 
@@ -154,7 +162,7 @@ export async function notifyComplaint(c: any, kind: 'created' | 'resolved', acto
         ['Reported By', reporter.name || c.reporter_name || 'Citizen'],
         ...(otpCode ? [['Verification OTP', otpCode + ' (valid 5 min)']] : []),
       ].filter(([, v]) => v).map(([k, v]) => `<tr><td style="border:1px solid #e5e7eb;padding:6px 8px;background:#f8fafc;font-weight:600">${esc(k)}</td><td style="border:1px solid #e5e7eb;padding:6px 8px">${esc(v)}</td></tr>`).join('')}</table><p style="color:#6b7280;font-size:12px">You will be notified once it is resolved.<br>— BM360 Bharat Mandapam</p></div>`
-      await dispatch(reporter.mobile, reporter.email, `BM360 Complaint ${id} Registered`, emailText, emailHtml)
+      await dispatch(reporter.mobile, reporter.email, `BM360 Complaint ${id} Registered`, sms, emailText, emailHtml)
       // Agency contact gets an assignment alert too
       if (agency.mobile || agency.email) {
         const aSms = `BM360: New complaint ${id} assigned to ${agency.name || 'your agency'}. ${c.title || ''} · ${c.zone || '—'} · ${c.service || 'General'} · ${c.priority || 'MEDIUM'}. Reporter: ${c.reporter_name || 'Citizen'}.`
@@ -166,7 +174,7 @@ export async function notifyComplaint(c: any, kind: 'created' | 'resolved', acto
           ['Due', c.due_date ? new Date(c.due_date).toLocaleString('en-IN') : ''],
           ['Reported By', c.reporter_name || 'Citizen'],
         ].filter(([, v]) => v).map(([k, v]) => `<tr><td style="border:1px solid #e5e7eb;padding:6px 8px;background:#f8fafc;font-weight:600">${esc(k)}</td><td style="border:1px solid #e5e7eb;padding:6px 8px">${esc(v)}</td></tr>`).join('')}</table><p style="color:#6b7280;font-size:12px">Please action it at earliest.<br>— BM360 Bharat Mandapam</p></div>`
-        await dispatch(agency.mobile, agency.email, `BM360 Complaint ${id} Assigned`, aText, aHtml)
+        await dispatch(agency.mobile, agency.email, `BM360 Complaint ${id} Assigned`, aSms, aText, aHtml)
       }
     } else {
       const status = c.status === 'RESOLVED' ? 'Resolved' : 'Completed'
@@ -179,7 +187,7 @@ export async function notifyComplaint(c: any, kind: 'created' | 'resolved', acto
         ['Resolved By', actor || c.resolved_by || 'Team'],
         ['Resolved On', new Date(c.resolved_at || Date.now()).toLocaleString('en-IN')],
       ].filter(([, v]) => v).map(([k, v]) => `<tr><td style="border:1px solid #e5e7eb;padding:6px 8px;background:#f8fafc;font-weight:600">${esc(k)}</td><td style="border:1px solid #e5e7eb;padding:6px 8px">${esc(v)}</td></tr>`).join('')}</table><p style="color:#6b7280;font-size:12px">Thank you for using BM360.<br>— BM360 Bharat Mandapam</p></div>`
-      await dispatch(reporter.mobile, reporter.email, `BM360 Complaint ${id} ${status}`, emailText, emailHtml)
+      await dispatch(reporter.mobile, reporter.email, `BM360 Complaint ${id} ${status}`, sms, emailText, emailHtml)
     }
   } catch (e: any) {
     console.error('Complaint notify failed:', e?.message)
