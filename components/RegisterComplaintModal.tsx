@@ -229,6 +229,27 @@ export default function RegisterComplaintModal({ open, onClose, onSuccess, sourc
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [scannerOpen])
 
+  // In-modal camera capture via getUserMedia — the capture= file input
+  // opens a folder picker on many browsers, so we use a real camera view.
+  useEffect(() => {
+    if (!camOpen) return
+    let cancelled = false
+    setCamError('')
+    navigator.mediaDevices
+      ?.getUserMedia({ video: { facingMode: 'environment' }, audio: false })
+      .then((stream) => {
+        if (cancelled) { stream.getTracks().forEach((t) => t.stop()); return }
+        streamRef.current = stream
+        if (videoRef.current) { videoRef.current.srcObject = stream; videoRef.current.play().catch(() => {}) }
+      })
+      .catch(() => { if (!cancelled) setCamError('Camera unavailable — check permission or use Attach Photo instead.') })
+    return () => {
+      cancelled = true
+      streamRef.current?.getTracks().forEach((t) => t.stop())
+      streamRef.current = null
+    }
+  }, [camOpen])
+
   // Master-data areas for the selected zone power the sub-area picker;
   // free text remains as fallback when a zone has no areas defined.
   const subAreaOptions = (() => {
@@ -314,27 +335,6 @@ export default function RegisterComplaintModal({ open, onClose, onSuccess, sourc
 
   const handleAttachPhoto = () => fileInputRef.current?.click()
   const handleTakePhoto = () => setCamOpen(true)
-
-  // In-modal camera capture via getUserMedia — the capture= file input
-  // opens a folder picker on many browsers, so we use a real camera view.
-  useEffect(() => {
-    if (!camOpen) return
-    let cancelled = false
-    setCamError('')
-    navigator.mediaDevices
-      ?.getUserMedia({ video: { facingMode: 'environment' }, audio: false })
-      .then((stream) => {
-        if (cancelled) { stream.getTracks().forEach((t) => t.stop()); return }
-        streamRef.current = stream
-        if (videoRef.current) { videoRef.current.srcObject = stream; videoRef.current.play().catch(() => {}) }
-      })
-      .catch(() => { if (!cancelled) setCamError('Camera unavailable — check permission or use Attach Photo instead.') })
-    return () => {
-      cancelled = true
-      streamRef.current?.getTracks().forEach((t) => t.stop())
-      streamRef.current = null
-    }
-  }, [camOpen])
 
   const closeCamera = () => { setCamOpen(false); setCamError('') }
 
