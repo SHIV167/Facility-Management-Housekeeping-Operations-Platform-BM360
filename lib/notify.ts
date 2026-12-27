@@ -132,10 +132,12 @@ export async function notifyComplaint(c: any, kind: 'created' | 'resolved', acto
     const agency = await agencyContact(c)
 
     if (kind === 'created') {
-      // Generate a verification OTP for the reporter (email preferred, else mobile)
+      // Verification OTP is only meaningful for citizen (public) reporters —
+      // portal staff (agency/ITPO/admin) already authenticated to file it.
+      const isCitizen = String(c.reported_by || 'Citizen') === 'Citizen'
       let otpCode = ''
       try {
-        const otpId = reporter.email || reporter.mobile
+        const otpId = isCitizen ? (reporter.email || reporter.mobile) : ''
         if (otpId) {
           const gen = await generateOtp(otpId, reporter.email ? 'email' : 'mobile')
           if (gen.ok) otpCode = gen.code
@@ -157,7 +159,13 @@ export async function notifyComplaint(c: any, kind: 'created' | 'resolved', acto
       if (agency.mobile || agency.email) {
         const aSms = `BM360: New complaint ${id} assigned to ${agency.name || 'your agency'}. ${c.title || ''} · ${c.zone || '—'} · ${c.service || 'General'} · ${c.priority || 'MEDIUM'}. Reporter: ${c.reporter_name || 'Citizen'}.`
         const aText = `Dear ${agency.name || 'Agency'},\n\nA new complaint has been assigned to your agency.\n\n${complaintSummary(c)}\nReporter: ${c.reporter_name || 'Citizen'}\n\nPlease action it at earliest.\n— BM360 Bharat Mandapam`
-        const aHtml = emailHtml.replace('Your complaint has been registered successfully.', `A new complaint has been assigned to ${esc(agency.name || 'your agency')}.`).replace('You will be notified once it is resolved.', 'Please action it at earliest.')
+        const aHtml = `<div style="font-family:Arial,sans-serif;max-width:560px"><h2 style="color:#0b3c4a">New Complaint Assigned — ${esc(id)}</h2><p>Dear ${esc(agency.name || 'Agency')},</p><p>A new complaint has been assigned to your agency.</p><table style="border-collapse:collapse;width:100%;font-size:13px">${[
+          ['Complaint', id], ['Title', c.title], ['Details', String(c.description || '').slice(0, 300)],
+          ['Location', `${c.zone || '—'}${c.sub_area ? ' / ' + c.sub_area : ''}`],
+          ['Service', c.service || c.complaint_type || 'General'], ['Priority', c.priority || 'MEDIUM'],
+          ['Due', c.due_date ? new Date(c.due_date).toLocaleString('en-IN') : ''],
+          ['Reported By', c.reporter_name || 'Citizen'],
+        ].filter(([, v]) => v).map(([k, v]) => `<tr><td style="border:1px solid #e5e7eb;padding:6px 8px;background:#f8fafc;font-weight:600">${esc(k)}</td><td style="border:1px solid #e5e7eb;padding:6px 8px">${esc(v)}</td></tr>`).join('')}</table><p style="color:#6b7280;font-size:12px">Please action it at earliest.<br>— BM360 Bharat Mandapam</p></div>`
         await dispatch(agency.mobile, agency.email, `BM360 Complaint ${id} Assigned`, aText, aHtml)
       }
     } else {

@@ -142,6 +142,21 @@ describe('notifyComplaint', () => {
     expect(subjects.some((s) => s.includes('Assigned'))).toBe(true)
   })
 
+  it('created: staff reporters get no OTP and agency email never contains one', async () => {
+    const smsCreate = jest.fn().mockImplementation(() => Promise.resolve({ sid: 'x' }))
+    const emailSend = jest.fn().mockImplementation(() => Promise.resolve({ id: 'x' }))
+    mockTwilio.mockReturnValue({ messages: { create: smsCreate } } as any)
+    mockResend.mockReturnValue({ emails: { send: emailSend } })
+
+    await notify.notifyComplaint({ ...complaint, reported_by: 'Agency' }, 'created')
+
+    expect(mockGenerateOtp).not.toHaveBeenCalled()
+    for (const call of emailSend.mock.calls) {
+      expect(JSON.stringify(call[0])).not.toContain('654321')
+      expect(JSON.stringify(call[0])).not.toContain('Verification OTP')
+    }
+  })
+
   it('resolved: notifies reporter of resolution', async () => {
     const smsCreate = jest.fn().mockImplementation(() => Promise.resolve({ sid: 'x' }))
     const emailSend = jest.fn().mockImplementation(() => Promise.resolve({ id: 'x' }))
