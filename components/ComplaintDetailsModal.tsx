@@ -48,6 +48,7 @@ export default function ComplaintDetailsModal({ open, onClose, complaint, histor
   const breachedRef = useRef(false)
   // In-modal camera capture (getUserMedia) — more reliable than input[capture]
   const [camOpen, setCamOpen] = useState(false)
+  const [lightboxOpen, setLightboxOpen] = useState(false)
   const [camError, setCamError] = useState('')
   const videoRef = useRef<HTMLVideoElement>(null)
   const streamRef = useRef<MediaStream | null>(null)
@@ -149,7 +150,26 @@ export default function ComplaintDetailsModal({ open, onClose, complaint, histor
     ? 'bg-[#fff7ed] text-[#ea580c]'
     : 'bg-[#f3f4f6] text-[#6b7280]'
 
-  const dbPhotos: string[] = [...(((complaint as any).photos && Array.isArray((complaint as any).photos) ? (complaint as any).photos : [])), ...extraPhotos, (complaint as any).photo].filter(Boolean)
+  // Dedupe by image identity — photo_url is often also present inside the
+  // photos array (sometimes as a different URL form for the same file),
+  // which previously rendered the same image twice (ITPO + Agency labels).
+  const photoKey = (src: any) => {
+    const s = String(src || '')
+    const fileParam = s.match(/[?&]file=([^&]+)/)?.[1]
+    if (fileParam) return decodeURIComponent(fileParam)
+    return s.split('?')[0].split('/').filter(Boolean).pop() || s
+  }
+  const seenPhotos = new Set<string>()
+  const dbPhotos: string[] = [
+    ...(((complaint as any).photos && Array.isArray((complaint as any).photos) ? (complaint as any).photos : [])),
+    ...extraPhotos,
+    (complaint as any).photo,
+  ].filter(Boolean).filter((src: any) => {
+    const k = photoKey(src)
+    if (seenPhotos.has(k)) return false
+    seenPhotos.add(k)
+    return true
+  })
   const photos = dbPhotos.length
     ? dbPhotos.map((src, i) => ({ id: i + 1, src, label: i === 0 ? 'ITPO Official (Before)' : 'Agency Evidence', shortLabel: i === 0 ? 'ITPO' : 'AGENCY', filename: String(src).split('file=')[1] || `photo_${i + 1}`, uploadedBy: i === 0 ? 'ITPO Official' : 'Agency Staff', uploadedAt: complaint.date || '—', size: '—' }))
     : [{ id: 1, src: '', label: 'ITPO Official (Before)', shortLabel: 'ITPO', filename: `complaint_${complaint.id}_before.jpg`, uploadedBy: 'Brij Lal (ITPO Official)', uploadedAt: complaint.date || '—', size: '—' }]
@@ -350,7 +370,7 @@ export default function ComplaintDetailsModal({ open, onClose, complaint, histor
 
               {/* Photo viewer with slider */}
               <div className="bg-white border border-[#e8edf2] rounded-xl p-4 mb-4">
-                <div className="relative aspect-video bg-[#f3f4f6] rounded-lg flex items-center justify-center border border-[#e8edf2] overflow-hidden mb-3">
+                <div className="relative aspect-video bg-[#f3f4f6] rounded-lg flex items-center justify-center border border-[#e8edf2] overflow-hidden mb-3 cursor-zoom-in" onClick={() => photo.src && setLightboxOpen(true)}>
                   {photo.src ? (
                     <img src={photo.src} alt={photo.label} className="w-full h-full object-cover" />
                   ) : (
@@ -384,10 +404,10 @@ export default function ComplaintDetailsModal({ open, onClose, complaint, histor
                   <p className="text-[12px] text-[#9ca3af] truncate">{photo.filename} · {photo.uploadedBy} · {photo.uploadedAt}</p>
                 </div>
                 {photo.src && (
-                  <a href={photo.src} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex items-center gap-1 text-[12px] font-semibold text-[#0f766e] hover:underline">
+                  <button onClick={() => setLightboxOpen(true)} className="mt-3 inline-flex items-center gap-1 text-[12px] font-semibold text-[#0f766e] hover:underline">
                     <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" /></svg>
                     Open full size
-                  </a>
+                  </button>
                 )}
               </div>
 
@@ -484,6 +504,59 @@ export default function ComplaintDetailsModal({ open, onClose, complaint, histor
           </div>
         </div>
       </div>
+
+      {/* Photo lightbox — fullscreen slider */}
+      {lightboxOpen && photo.src && (
+        <div className="fixed inset-0 z-[80] bg-black/95 flex flex-col" onClick={() => setLightboxOpen(false)}>
+          <div className="flex items-center justify-between px-4 py-3 shrink-0" onClick={(e) => e.stopPropagation()}>
+            <p className="text-white text-[13px] font-semibold">{photo.shortLabel} · {selectedPhoto + 1}/{photos.length}</p>
+            <button onClick={() => setLightboxOpen(false)} className="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center transition-colors" aria-label="Close">
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
+            </button>
+          </div>
+          <div className="relative flex-1 flex items-center justify-center min-h-0 px-4" onClick={(e) => e.stopPropagation()}>
+            {photos.length > 1 && (
+              <>
+                <button
+                  onClick={() => setSelectedPhoto((prev) => (prev - 1 + photos.length) % photos.length)}
+                  className="absolute left-3 top-1/2 -translate-y-1/2 z-10 w-10 h-10 rounded-full bg-white/10 hover:bg-white/25 text-white flex items-center justify-center transition-colors"
+                  aria-label="Previous photo"
+                >
+                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg>
+                </button>
+                <button
+                  onClick={() => setSelectedPhoto((prev) => (prev + 1) % photos.length)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 z-10 w-10 h-10 rounded-full bg-white/10 hover:bg-white/25 text-white flex items-center justify-center transition-colors"
+                  aria-label="Next photo"
+                >
+                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
+                </button>
+              </>
+            )}
+            <img src={photo.src} alt={photo.label} className="max-w-full max-h-full object-contain rounded-lg" />
+          </div>
+          {photos.length > 1 && (
+            <div className="shrink-0 px-4 pb-5 pt-2 flex gap-2 overflow-x-auto justify-center" onClick={(e) => e.stopPropagation()}>
+              {photos.map((p, idx) => (
+                <button
+                  key={p.id}
+                  onClick={() => setSelectedPhoto(idx)}
+                  className={`shrink-0 w-14 h-14 rounded-lg border-2 overflow-hidden transition-colors ${
+                    selectedPhoto === idx ? 'border-[#1b8f84]' : 'border-white/25 hover:border-white/60'
+                  }`}
+                  aria-label={`Photo ${idx + 1}`}
+                >
+                  {p.src ? (
+                    <img src={p.src} alt={p.label} className="w-full h-full object-cover" />
+                  ) : (
+                    <div className="w-full h-full bg-white/10" />
+                  )}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
 
       {/* In-modal camera capture */}
       {camOpen && (

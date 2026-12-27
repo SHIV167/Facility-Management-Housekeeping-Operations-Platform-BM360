@@ -20,7 +20,10 @@ function RaiseComplaintForm() {
   const [submitting, setSubmitting] = useState(false)
   const [photos, setPhotos] = useState<string[]>([])
   const fileRef = useRef<HTMLInputElement>(null)
-  const camRef = useRef<HTMLInputElement>(null)
+  const [camOpen, setCamOpen] = useState(false)
+  const [camError, setCamError] = useState('')
+  const videoRef = useRef<HTMLVideoElement>(null)
+  const streamRef = useRef<MediaStream | null>(null)
   const [submitted, setSubmitted] = useState<{ id: string } | null>(null)
   const [error, setError] = useState('')
   const [zoneNames, setZoneNames] = useState<string[]>([])
@@ -84,6 +87,41 @@ function RaiseComplaintForm() {
 
   const inputCls = 'w-full h-11 px-3.5 rounded-xl border border-[#e5e7eb] text-[14px] text-[#111827] bg-white focus:outline-none focus:ring-2 focus:ring-[#1b8f84]/40 focus:border-[#1b8f84]'
   const labelCls = 'block text-[12.5px] font-semibold text-[#374151] mb-1.5'
+
+  // In-modal camera capture via getUserMedia — the capture= file input
+  // opens a folder picker on many browsers, so we use a real camera view.
+  useEffect(() => {
+    if (!camOpen) return
+    let cancelled = false
+    setCamError('')
+    navigator.mediaDevices
+      ?.getUserMedia({ video: { facingMode: 'environment' }, audio: false })
+      .then((stream) => {
+        if (cancelled) { stream.getTracks().forEach((t) => t.stop()); return }
+        streamRef.current = stream
+        if (videoRef.current) { videoRef.current.srcObject = stream; videoRef.current.play().catch(() => {}) }
+      })
+      .catch(() => { if (!cancelled) setCamError('Camera unavailable — please allow camera access or use Upload instead.') })
+    return () => {
+      cancelled = true
+      streamRef.current?.getTracks().forEach((t) => t.stop())
+      streamRef.current = null
+    }
+  }, [camOpen])
+
+  const closeCamera = () => { setCamOpen(false); setCamError('') }
+
+  const snapPhoto = () => {
+    const video = videoRef.current
+    if (!video || !video.videoWidth) return
+    const canvas = document.createElement('canvas')
+    canvas.width = video.videoWidth
+    canvas.height = video.videoHeight
+    canvas.getContext('2d')?.drawImage(video, 0, 0)
+    const dataUrl = canvas.toDataURL('image/jpeg', 0.85)
+    closeCamera()
+    setPhotos((prev) => [...prev, dataUrl].slice(0, 6))
+  }
 
   return (
     <div className="min-h-screen bg-[#f3f5f8]">
@@ -149,7 +187,7 @@ function RaiseComplaintForm() {
               e.target.value = ''
             }} />
             <div className="flex gap-2">
-              <button type="button" onClick={() => camRef.current?.click()} className="flex-1 py-2.5 text-[13px] font-semibold text-[#0f766e] bg-[#e6f7f4] border border-[#b7e4d4] rounded-xl hover:bg-[#d7f0ea] flex items-center justify-center gap-1.5">
+              <button type="button" onClick={() => setCamOpen(true)} className="flex-1 py-2.5 text-[13px] font-semibold text-[#0f766e] bg-[#e6f7f4] border border-[#b7e4d4] rounded-xl hover:bg-[#d7f0ea] flex items-center justify-center gap-1.5">
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
                 {t('takePhoto')}
               </button>
@@ -158,15 +196,6 @@ function RaiseComplaintForm() {
                 {t('upload')}
               </button>
             </div>
-            <input ref={camRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => {
-              const f = e.target.files?.[0]
-              if (f) {
-                const reader = new FileReader()
-                reader.onload = () => setPhotos((p) => [...p, String(reader.result)].slice(0, 6))
-                reader.readAsDataURL(f)
-              }
-              e.target.value = ''
-            }} />
             {photos.length > 0 && (
               <div className="flex flex-wrap gap-2 mt-2">
                 {photos.map((p, i) => (
@@ -198,6 +227,31 @@ function RaiseComplaintForm() {
           <p className="text-[11px] text-[#9ca3af] text-center">{t('footerNote')}</p>
         </div>
       </main>
+
+      {/* Camera Capture Modal */}
+      {camOpen && (
+        <div className="fixed inset-0 z-[80] bg-black flex flex-col items-center justify-center p-4" onClick={closeCamera}>
+          <div className="w-full max-w-lg" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between mb-3">
+              <h3 className="text-white text-[15px] font-bold">{t('takePhoto')}</h3>
+              <button onClick={closeCamera} className="text-white/80 hover:text-white text-[13px] font-semibold px-3 py-1.5 rounded-lg bg-white/10">Cancel</button>
+            </div>
+            <div className="relative bg-[#111] rounded-2xl overflow-hidden aspect-[4/3]">
+              <video ref={videoRef} playsInline muted className="w-full h-full object-cover" />
+              {camError && (
+                <div className="absolute inset-0 flex items-center justify-center text-white/90 text-[13px] px-6 text-center bg-black/60">{camError}</div>
+              )}
+            </div>
+            <button
+              onClick={snapPhoto}
+              disabled={!!camError}
+              className="mt-4 w-full py-3 bg-[#0e9f6e] hover:bg-[#0b8a5f] disabled:opacity-50 text-white rounded-xl text-[14px] font-bold transition-colors"
+            >
+              {t('capturePhoto')}
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

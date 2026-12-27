@@ -57,7 +57,6 @@ export default function RegisterComplaintModal({ open, onClose, onSuccess, sourc
   const { t } = useLanguage()
   const [photos, setPhotos] = useState<string[]>([])
   const fileInputRef = useRef<HTMLInputElement>(null)
-  const cameraInputRef = useRef<HTMLInputElement>(null)
   const [allZones, setAllZones] = useState(true)
   const [selectedZone, setSelectedZone] = useState('')
   const [subArea, setSubArea] = useState('')
@@ -67,6 +66,10 @@ export default function RegisterComplaintModal({ open, onClose, onSuccess, sourc
   const [agencies, setAgencies] = useState<{ id: number; name: string }[]>([])
   const [selectedAgencyId, setSelectedAgencyId] = useState<number | ''>('')
   const [scannerOpen, setScannerOpen] = useState(false)
+  const [camOpen, setCamOpen] = useState(false)
+  const [camError, setCamError] = useState('')
+  const videoRef = useRef<HTMLVideoElement>(null)
+  const streamRef = useRef<MediaStream | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const [zoneOptions, setZoneOptions] = useState<{ label: string; value: string }[]>([])
   const [serviceOptions, setServiceOptions] = useState<string[]>(SERVICE_OPTIONS)
@@ -310,7 +313,43 @@ export default function RegisterComplaintModal({ open, onClose, onSuccess, sourc
   }
 
   const handleAttachPhoto = () => fileInputRef.current?.click()
-  const handleTakePhoto = () => cameraInputRef.current?.click()
+  const handleTakePhoto = () => setCamOpen(true)
+
+  // In-modal camera capture via getUserMedia — the capture= file input
+  // opens a folder picker on many browsers, so we use a real camera view.
+  useEffect(() => {
+    if (!camOpen) return
+    let cancelled = false
+    setCamError('')
+    navigator.mediaDevices
+      ?.getUserMedia({ video: { facingMode: 'environment' }, audio: false })
+      .then((stream) => {
+        if (cancelled) { stream.getTracks().forEach((t) => t.stop()); return }
+        streamRef.current = stream
+        if (videoRef.current) { videoRef.current.srcObject = stream; videoRef.current.play().catch(() => {}) }
+      })
+      .catch(() => { if (!cancelled) setCamError('Camera unavailable — check permission or use Attach Photo instead.') })
+    return () => {
+      cancelled = true
+      streamRef.current?.getTracks().forEach((t) => t.stop())
+      streamRef.current = null
+    }
+  }, [camOpen])
+
+  const closeCamera = () => { setCamOpen(false); setCamError('') }
+
+  const snapPhoto = () => {
+    const video = videoRef.current
+    if (!video || !video.videoWidth) return
+    const canvas = document.createElement('canvas')
+    canvas.width = video.videoWidth
+    canvas.height = video.videoHeight
+    canvas.getContext('2d')?.drawImage(video, 0, 0)
+    const dataUrl = canvas.toDataURL('image/jpeg', 0.85)
+    closeCamera()
+    if (photos.length >= 6) { toast('Maximum 6 photos allowed', 'error'); return }
+    setPhotos((prev) => [...prev, dataUrl])
+  }
 
   const inputCls = "w-full h-10 px-3 bg-white border border-[#e5e7eb] rounded-lg text-[13px] text-[#111827] placeholder-[#9ca3af] focus:outline-none focus:ring-2 focus:ring-[#1b8f84]/20 focus:border-[#1b8f84] transition-colors"
   const labelCls = "block text-[12.5px] font-semibold text-[#374151] mb-1.5"
@@ -505,7 +544,6 @@ export default function RegisterComplaintModal({ open, onClose, onSuccess, sourc
                 <label className={labelCls}>Attach Photo (Optional)</label>
                 <div className="flex gap-2.5 flex-wrap">
                   <input ref={fileInputRef} type="file" accept="image/*" multiple className="hidden" onChange={(e) => { addPhotoFiles(e.target.files); e.target.value = '' }} />
-                  <input ref={cameraInputRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => { addPhotoFiles(e.target.files); e.target.value = '' }} />
                   <button type="button" onClick={handleAttachPhoto} className="flex items-center gap-2 px-3.5 py-2 text-[13px] font-medium text-[#374151] bg-white border border-[#e5e7eb] rounded-lg hover:bg-[#f8fafc] transition-colors">
                     <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
                     Attach Photo
@@ -693,6 +731,31 @@ export default function RegisterComplaintModal({ open, onClose, onSuccess, sourc
                 </div>
               )}
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Camera Capture Modal */}
+      {camOpen && (
+        <div className="fixed inset-0 z-[80] bg-black flex flex-col items-center justify-center p-4" onClick={closeCamera}>
+          <div className="w-full max-w-lg" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between mb-3">
+              <h3 className="text-white text-[15px] font-bold">Take Photo</h3>
+              <button onClick={closeCamera} className="text-white/80 hover:text-white text-[13px] font-semibold px-3 py-1.5 rounded-lg bg-white/10">Cancel</button>
+            </div>
+            <div className="relative bg-[#111] rounded-2xl overflow-hidden aspect-[4/3]">
+              <video ref={videoRef} playsInline muted className="w-full h-full object-cover" />
+              {camError && (
+                <div className="absolute inset-0 flex items-center justify-center text-white/90 text-[13px] px-6 text-center bg-black/60">{camError}</div>
+              )}
+            </div>
+            <button
+              onClick={snapPhoto}
+              disabled={!!camError}
+              className="mt-4 w-full py-3 bg-[#0e9f6e] hover:bg-[#0b8a5f] disabled:opacity-50 text-white rounded-xl text-[14px] font-bold transition-colors"
+            >
+              Capture Photo
+            </button>
           </div>
         </div>
       )}

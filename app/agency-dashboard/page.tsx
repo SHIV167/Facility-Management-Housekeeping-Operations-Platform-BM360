@@ -896,9 +896,9 @@ const [fieldStaffFormOpen, setFieldStaffFormOpen] = useState(false)
                     >
                       <td className="px-4 py-3.5">
                         {(complaint.photos && complaint.photos.length > 0) ? (
-                          <div className="flex items-center">
+                          <div className="flex items-center gap-1.5 flex-wrap">
                             {complaint.photos.slice(0, 4).map((p: string, i: number) => (
-                              <a key={i} href={p} target="_blank" rel="noreferrer" title={`Photo ${i + 1} of ${complaint.photos.length}`} onClick={(e) => e.stopPropagation()} className={`relative ${i > 0 ? '-ml-2' : ''}`} style={{ zIndex: 4 - i }}>
+                              <a key={i} href={p} target="_blank" rel="noreferrer" title={`Photo ${i + 1} of ${complaint.photos.length}`} onClick={(e) => e.stopPropagation()} className="relative shrink-0">
                                 <img src={p} alt={`Evidence ${i + 1}`} className="w-11 h-11 rounded-lg object-cover border-2 border-white shadow-sm" />
                                 <span className={`absolute bottom-0 left-0 right-0 text-center text-[8px] font-bold text-white py-px rounded-b-md ${i === 0 ? 'bg-[#0e4c5e]' : 'bg-[#7c3aed]'}`}>
                                   {i === 0 ? 'ITPO' : String(complaint.agency || complaint.reportedBy || 'AGENCY').slice(0, 6).toUpperCase()}
